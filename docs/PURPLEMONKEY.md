@@ -333,9 +333,23 @@ Not done: the monkey, dog and llama still have the earlier, simpler choreography
 4. **USB names.** Rename the device to "PurpleMonkey FM-1" once an install has been tried, or keep upstream's?
 5. **The artwork's licence** before anything is distributed (see LICENSING.md).
 
-## Next
+## Next (the owner's order, 2026-12-20)
 
-Stage 3 is in (bounded macros, pattern levels, held-note and held-drum behaviour, voice bounds, transitions).
-Stage 4: the announcement state machine and speech once assets exist. Stage 5: more poses, ribbons and flowers, slow
-colour drift, LED trails under held keys, friends if the LCD budget allows. Stage 6: an install / rollback note
-written against a real unit, after a first supervised install.
+1. **Per-pet engines (M4).** Each pet gets its own engine instead of all four playing FM6: Monkey FM6, Cat
+   ANALOG, Dog TRIO, Llama PHYS (all already compiled in). Preset tables per engine; DX7 patches can be loaded
+   as FM6 presets over SysEx. Ambient presets ride along: PHYS's MODAL model is a singing bowl / gong (inharmonic
+   modes, endless ring, BOW sustains into a drone), ANALOG is a Moog-ish subtractive and its detuned saws a
+   musette accordion.
+2. **New friends.** Four new pets, each with its own music (sprite art through the rig pipeline is the long
+   pole, not code): the **stork** (Istanbul's leylek) with a Turkish makam scale, the **raccoon** with klezmer
+   (Freygish — the same intervals as Hicaz, so one scale table serves both; clarinet-ish 1:2 FM ratio, oom-pah
+   root-fifth bass), a joke **Atatürk** (owner's call; kalpak and moustache read at 240x240; kept
+   affectionate-absurd, never a caricature), and an original **adventurer** (cap-and-overalls *ish*, never
+   Nintendo's own characters) whose sounds are 8-bit NES-ish: ANALOG's pulse (SQR/PWM duty), triangle bass and
+   noise — the NES APU's ingredients — with a bitcrusher world for grit. The animal never carries the culture;
+   the music does.
+3. **Later, if wanted:** per-degree cents microtonality for the makams (Uşşak's second a third of a semitone
+   low, Rast's third and seventh flat — needs detune support in the key-to-note path, today fixed semitones);
+   studying or pulling from AISLING (stephencummins/fm1-aisling, GPL-3.0-only, license-compatible) which does
+   makam tunings and darbuka rhythms; and the joke version of JUNGLE that drops a drum-and-bass breakbeat
+   (needs tempo past the current 136 BPM cap and a DnB pattern row).

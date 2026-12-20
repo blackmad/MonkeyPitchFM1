@@ -8,8 +8,9 @@
  *   globals  the shared buses' own parameters (song.g: delay time / feedback / colour, reverb size / damp,
  *            chorus rate / depth), written when the new world takes over
  *   insert   a master insert on the full mix (synth, drums and the voice together), between fx.c's dry+wet sum
- *            and master_out: a bitcrusher, a state-variable filter and a 4-stage phaser, each world picking its
- *            own chain and parameters
+ *            and master_out: a noise bed (rain, rumble, and JUNGLE's critters — bird chirps, water drops,
+ *            insect shimmer, panned and only while the toy is played), a bitcrusher, a state-variable filter
+ *            and a 4-stage phaser, each world picking its own chain and parameters
  *
  * The insert's DSP is adapted from Skiff (illuminus5/Skiff, GPL-3.0-only, same Felucca fx.c lineage): the
  * phaser is its cho_mode PHASER branch (four first-order allpasses (a + z^-1) / (1 + a z^-1) swept by the LFO,
@@ -26,7 +27,7 @@
 /* ------------------------------------------------------------------ config --- */
 enum { PMFX_Crush = 1, PMFX_SVF = 2, PMFX_Phaser = 4, PMFX_Noise = 8 };   /* insert stages, in chain order */
 enum { PMFX_LP, PMFX_HP };                                 /* the SVF's output */
-enum { PMFX_NZ_RAIN = 1, PMFX_NZ_RUMBLE = 2 };             /* the noise bed's shapes (combinable) */
+enum { PMFX_NZ_RAIN = 1, PMFX_NZ_RUMBLE = 2, PMFX_NZ_CRITTER = 4 };   /* the noise bed's shapes (combinable) */
 #define PMFX_GDEF 0xff                                     /* a global field: keep the captured power-on default */
 #define PMFX_SLOPE 256                                     /* the wet share's glide per sample: 32768 / 256 = 128
                                                             * samples, ~2.9 ms (the project's SL_RAMP rate) */
@@ -34,6 +35,9 @@ enum { PMFX_NZ_RAIN = 1, PMFX_NZ_RUMBLE = 2 };             /* the noise bed's sh
                                                             * ~4.7 kHz each (Q15) */
 #define PMFX_RAIN_HP_K 3700                                /* .. its HP, ~800 Hz */
 #define PMFX_RUM_K 560                                     /* the rumble bed's cascaded LPs, ~120 Hz */
+#define PMFX_MS(ms) ((ms) * (FS / 100u) / 10u)             /* ms -> samples */
+#define PMFX_HZ (0xFFFFFFFFu / FS + 1u)                    /* a Hz as a phase increment (2^32 / FS, rounded up) */
+#define PMFX_CR_RETRY PMFX_MS(250u)                        /* not playing: check again for critters soon */
 #define PMFX_BED_HOLD (2u * FS)                            /* the bed plays on for 2 s after the last sound:
                                                             * the toy falls silent when nobody plays (the pet
                                                             * sleeps, the rain stops) */
@@ -92,10 +96,11 @@ static const pm_fx_cfg_t PM_FX_CFG[PM_NWORLD] = {
      * ~ 1.2 Hz, depth 40, send +40); a short bright sixteenth delay (colour 110, send +25); a little reverb. */
     {15, 25, 40, 0, {2, 30, 110, 80, PMFX_GDEF, 60, 40},
      PMFX_SVF, PMFX_HP, 47, 20, 0, 60, 0, 0, 0, 0, 0, 0, 0, 127},
-    /* JUNGLE: wet and green. The rain bed (band-passed noise, level 16 — the bed sits *under* the toy, not
-     * over it) under a short canopy slap (32nd, feedback 35, send +20) and a little reverb (+10). */
+    /* JUNGLE: wet and green. A soft rain bed (level 10) under the critters — bird chirps, water drops,
+     * insect shimmer (PMFX_NZ_CRITTER, panned, only while played) — a short canopy slap (32nd, feedback 35,
+     * send +20) and a little reverb (+10). */
     {10, 20, 0, 0, {3, 35, 80, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF},
-     PMFX_Noise, PMFX_LP, 0, 0, 0, 40, 0, 0, 0, 0, 0, PMFX_NZ_RAIN, 16, 127},
+     PMFX_Noise, PMFX_LP, 0, 0, 0, 40, 0, 0, 0, 0, 0, PMFX_NZ_RAIN | PMFX_NZ_CRITTER, 10, 127},
     /* STORM: rain and thunder. The rain bed plus a low rumble bed (both shapes, level 20) under a 1.5 kHz
      * low-pass (the whole mix, rain included, muffled), fully wet; a wide reverb (size 110, send +30); the
      * delay pulled back. */
@@ -134,6 +139,16 @@ static struct {
     uint32_t ccnt[2];                    /* .. samples left of the held one */
     uint32_t nz[2];                      /* the noise bed's xorshift states (never 0: seeded at apply) */
     int32_t nlp[2][5], nrum[2][2];       /* .. the rain's 2 average states + 2 LPs + HP tracker, the rumble's 2 LPs */
+    /* the critters (PMFX_NZ_CRITTER): bird chirps, water drops, insect shimmer, only while the toy is played */
+    uint32_t cr_rnd;                     /* their own xorshift (never 0: seeded at apply) */
+    uint32_t cr_wait;                    /* samples until the next event */
+    uint32_t cr_ph, cr_len;              /* the event's phase and length, samples */
+    uint32_t cr_f0, cr_phase;            /* the sweep's start increment, the oscillator's phase */
+    int32_t cr_dinc;                     /* the sweep's per-sample increment step (signed) */
+    uint32_t cr_pan, cr_inv, cr_inv2;    /* pan (0 left .. 32768 right), the envelope's ramps */
+    uint32_t cr_a, cr_b;                 /* chirp: sweep length, gap; drop: attack; insect: tremolo increment */
+    int32_t cr_amp, cr_lp;               /* the event's level (Q15), the insect's low-pass state */
+    uint8_t cr_type;                     /* 0 none, 1 chirp, 2 drop, 3 insect */
     int16_t gdef[PMFX_NG];               /* the globals' power-on defaults (pm_fx_init captures them) */
 } pmfx;
 
@@ -223,6 +238,102 @@ static int32_t pmfx_noise(uint32_t ch)
     return mulq15(out, pmfx.noise_q15);
 }
 
+/* the critters' random: xorshift32 on their own state */
+static uint32_t pmfx_cr_rnd(void)
+{
+    uint32_t s = pmfx.cr_rnd;
+    s ^= s << 13; s ^= s >> 17; s ^= s << 5;
+    pmfx.cr_rnd = s;
+    return s;
+}
+
+/* start a critter event: a bird's two-sweep chirp, a water drop's plink, or an insect's shimmer */
+static void pmfx_critter_start(void)
+{
+    uint32_t r = pmfx_cr_rnd(), kind = r % 100u, a;
+    pmfx.cr_ph = 0;
+    pmfx.cr_phase = 0;
+    pmfx.cr_pan = (r >> 9) & 32767u;
+    if (kind < 50u) {                                       /* a bird: two sweeps with a gap between */
+        uint32_t f0 = 1800u + (r >> 16) % 1500u, L = PMFX_MS(50u + (r >> 8) % 31u);
+        pmfx.cr_type = 1;
+        pmfx.cr_a = L;                                      /* a sweep's length */
+        pmfx.cr_b = PMFX_MS(30u + (r >> 20) % 31u);         /* the gap */
+        pmfx.cr_len = 2u * L + pmfx.cr_b;
+        pmfx.cr_f0 = f0 * PMFX_HZ;                          /* 1.8 .. 3.3 kHz */
+        a = (r >> 24) & 1u ? f0 + f0 / 3u : f0 - f0 / 3u;   /* the sweep's end, up or down */
+        pmfx.cr_dinc = ((int32_t)(a * PMFX_HZ) - (int32_t)pmfx.cr_f0) / (int32_t)L;
+        pmfx.cr_inv = 32768u / (L / 2u);                    /* the triangle envelope's ramp */
+        pmfx.cr_amp = 2000 + (int32_t)((r >> 4) % 1500u);
+    } else if (kind < 75u) {                                /* a water drop: a fast down-sweep plink */
+        uint32_t f0 = 1400u + (r >> 16) % 600u, L = PMFX_MS(40u + (r >> 8) % 31u);
+        pmfx.cr_type = 2;
+        pmfx.cr_len = L;
+        pmfx.cr_b = PMFX_MS(2u);                            /* the attack */
+        pmfx.cr_f0 = f0 * PMFX_HZ;
+        pmfx.cr_dinc = ((int32_t)(f0 / 3u * PMFX_HZ) - (int32_t)pmfx.cr_f0) / (int32_t)L;
+        pmfx.cr_inv = 32768u / pmfx.cr_b;                   /* the attack's ramp */
+        pmfx.cr_inv2 = 32768u / (L - pmfx.cr_b);            /* the decay's ramp */
+        pmfx.cr_amp = 2600 + (int32_t)((r >> 4) % 1400u);
+    } else {                                                /* insects: a tremolo shimmer of soft noise */
+        uint32_t L = PMFX_MS(400u + (r >> 16) % 800u);
+        pmfx.cr_type = 3;
+        pmfx.cr_len = L;
+        pmfx.cr_a = (22u + (r >> 8) % 17u) * PMFX_HZ;       /* the tremolo, 22 .. 38 Hz */
+        pmfx.cr_inv = 32768u / (L / 2u);                    /* the swell's ramp */
+        pmfx.cr_amp = 2500 + (int32_t)((r >> 4) % 1500u);   /* x5: the noise-gate-swell chain eats level */
+        pmfx.cr_lp = 0;
+    }
+}
+
+/* one critter sample (mono): advances the event; 0 when none is in flight */
+static int32_t pmfx_critter(void)
+{
+    uint32_t pos = pmfx.cr_ph;
+    int32_t env, inc, v = 0;
+    if (!pmfx.cr_type)
+        return 0;
+    if (++pmfx.cr_ph > pmfx.cr_len) {                       /* the event ends; the next in 0.7 .. 3.5 s */
+        pmfx.cr_type = 0;
+        pmfx.cr_wait = PMFX_MS(700u + pmfx_cr_rnd() % 2800u);
+        return 0;
+    }
+    switch (pmfx.cr_type) {
+    case 1: {                                               /* the bird: two sweeps with a gap */
+        uint32_t L = pmfx.cr_a, sp;
+        if (pos < L)
+            sp = pos;                                       /* the first sweep */
+        else if (pos < L + pmfx.cr_b)
+            return 0;                                       /* the gap */
+        else
+            sp = pos - L - pmfx.cr_b;                       /* the answer sweep */
+        env = sp < L / 2u ? (int32_t)(sp * pmfx.cr_inv) : (int32_t)((L - sp) * pmfx.cr_inv);
+        inc = (int32_t)pmfx.cr_f0 + pmfx.cr_dinc * (int32_t)sp;
+        if (pos >= L + pmfx.cr_b)                           /* the answer sweeps back */
+            inc = (int32_t)pmfx.cr_f0 + pmfx.cr_dinc * (int32_t)L - pmfx.cr_dinc * (int32_t)sp;
+        pmfx.cr_phase += (uint32_t)inc;
+        v = mulq15(osc_sine(pmfx.cr_phase), mulq15(env, pmfx.cr_amp));
+        break; }
+    case 2:                                                 /* the drop */
+        env = pos < pmfx.cr_b ? (int32_t)(pos * pmfx.cr_inv)
+                              : (int32_t)((pmfx.cr_len - pos) * pmfx.cr_inv2);
+        inc = (int32_t)pmfx.cr_f0 + pmfx.cr_dinc * (int32_t)pos;
+        pmfx.cr_phase += (uint32_t)inc;
+        v = mulq15(osc_sine(pmfx.cr_phase), mulq15(env, pmfx.cr_amp));
+        break;
+    default: {                                              /* the insects */
+        int32_t n = (int32_t)(pmfx_cr_rnd() >> 16) - 32768, gate;
+        pmfx.cr_lp += mulq15(n - pmfx.cr_lp, 8000);         /* soften the noise (~2.5 kHz) */
+        pmfx.cr_phase += pmfx.cr_a;                         /* the tremolo */
+        gate = (pmfx.cr_phase & 0x80000000u) ? 32768 : 6144;
+        env = pos < pmfx.cr_len / 2u ? (int32_t)(pos * pmfx.cr_inv)
+                                     : (int32_t)((pmfx.cr_len - pos) * pmfx.cr_inv);
+        v = mulq15(mulq15(pmfx.cr_lp, gate), mulq15(env, pmfx.cr_amp));
+        break; }
+    }
+    return v;
+}
+
 /* ---------------------------------------------------- the world's takeover --- */
 /* the new world's row -> the coefficients and the globals, at silence (the ISR) or at power-on (pm_fx_init) */
 static void pm_fx_apply(void)
@@ -253,6 +364,9 @@ static void pm_fx_apply(void)
                                                   * so this is click-free); playing sound restarts the hold
                                                   * within one block, and the gain glides back in ~3 ms */
     pmfx.bed_g = 0;
+    pmfx.cr_type = 0;                            /* the critters start fresh, the first soon after playing */
+    pmfx.cr_wait = PMFX_MS(400u);
+    pmfx.cr_rnd = 0x2545F491u;                   /* xorshift must not start at 0 */
 }
 
 /* the insert on the summed block, in place (mix_l / mix_r hold dry+wet at the master level, as fx.c's own
@@ -298,17 +412,34 @@ static void pm_fx_process(uint32_t n)
         else if (pmfx.bed_idle < PMFX_BED_HOLD + n)
             pmfx.bed_idle += n;
     }
+    /* the critters: an event every few seconds, but only while the toy is being played */
+    if ((c->insert & PMFX_Noise) && (pmfx.noise_mode & PMFX_NZ_CRITTER) && !pmfx.cr_type) {
+        if (pmfx.cr_wait > n)
+            pmfx.cr_wait -= n;
+        else if (pmfx.bed_g > 16384)
+            pmfx_critter_start();
+        else
+            pmfx.cr_wait = PMFX_CR_RETRY;
+    }
     for (i = 0; i < n; i++) {
-        int32_t bt;
+        int32_t bt, cm = 0, cl = 0, cr = 0;
         pmfx.w += clamp(pmfx.w_target - pmfx.w, -PMFX_SLOPE, PMFX_SLOPE);
         bt = pmfx.bed_idle < PMFX_BED_HOLD ? 32768 : 0;  /* the bed follows the playing, not the world's fade */
         pmfx.bed_g += clamp(bt - pmfx.bed_g, -PMFX_SLOPE, PMFX_SLOPE);
         pmfx.lfo += pmfx.lfo_inc;
+        if (pmfx.cr_type) {                           /* the critters fade with the activity gate, panned */
+            cm = mulq15(pmfx_critter(), pmfx.bed_g);
+            if (cm) {
+                cl = mulq15(cm, 32768 - (int32_t)pmfx.cr_pan);
+                cr = mulq15(cm, (int32_t)pmfx.cr_pan);
+            }
+        }
         for (ch = 0; ch < 2; ch++) {
             int32_t *b = ch ? mix_r : mix_l;
             int32_t dry = b[i], x = dry;
             if ((c->insert & PMFX_Noise) && (pmfx.bed_g || bt))
                 x += mulq15(pmfx_noise((uint32_t)ch), pmfx.bed_g);   /* the bed joins before the filters */
+            x += ch ? cr : cl;
             if (c->insert & PMFX_Crush)
                 x = pmfx_crush(x, pmfx.clp[ch], &pmfx.chold[ch], &pmfx.ccnt[ch]);
             if (c->insert & PMFX_SVF)

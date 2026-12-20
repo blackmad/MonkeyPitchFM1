@@ -30,6 +30,12 @@ alone only *shelves* up there, which left the noise hissing over everything) int
 and an HP tracker (~800 Hz): a patter sitting in 1..6 kHz. Thunder is two cascaded one-pole LPs at ~120 Hz
 (the second pole barely attenuates the first one's already-low output, so it needs almost no lift).
 
+JUNGLE also has **critters** (`PMFX_NZ_CRITTER`): every 0.7–3.5 s, while the toy is being played, one event —
+ a **bird chirp** (two frequency-swept sine sweeps, 1.8–3.3 kHz, up or down, with a gap; the answer sweep
+returns), a **water drop** (a fast down-sweep plink, 1.4–2 kHz → a third of that), or an **insect shimmer**
+(low-passed noise under a 22–38 Hz tremolo gate with a slow swell). Each is panned randomly and fades with the
+same activity gate as the bed.
+
 The bed plays **only while the toy is being played**: a block whose mix peak exceeds `PMFX_BED_PEAK` (400)
 restarts a 2 s hold (`PMFX_BED_HOLD`); silence past the hold glides the bed's gain to 0 over ~3 ms. The detector
 watches the dry sum, so the bed never triggers itself. The repeat's sung-back notes count as "being played" — the
@@ -47,7 +53,7 @@ rain plays on through them and fades ~2 s after the toy falls silent.
 | 5 | SNOW | crusher (10 bits taken, hold 4) → LP 3 kHz, full wet | reverb size 100, send +35; delay −20 | cold, crunchy lo-fi |
 | 6 | CANYON | gentle HP 150 Hz, full wet | quarter delay, feedback 65, dark colour 20, send +55; reverb −10 | big dry slap-back echoes |
 | 7 | CANDY | HP 300 Hz, full wet | fast light chorus (1.2 Hz, depth 40, +40); bright 16th delay (colour 110, +25); reverb size 80, +15 | sweet, bright sparkle |
-| 8 | JUNGLE | rain bed (level 16) | 32nd canopy slap (feedback 35, colour 80, +20); reverb +10 | wet green patter under the toy |
+| 8 | JUNGLE | soft rain bed (level 10) + critters: bird chirps, water drops, insect shimmer | 32nd canopy slap (feedback 35, colour 80, +20); reverb +10 | wet green patter, birds and bugs under the toy |
 | 9 | STORM | rain + rumble beds (level 20) → LP 1.5 kHz, full wet | reverb size 110, +30; delay −20 | muffled rain and thunder |
 | 10 | SPOOKY | slow shallow phaser (0.15 Hz, depth 60, fb 30, 3/4 wet) | slow deep chorus (0.19 Hz, depth 70, +30); long dark reverb (size 127, damp 100, +40); delay −30 | eerie, dark, swaying |
 | 11 | CIRCUS | none (sends only) | fast chorus (+35); 16th oom-pah delay (fb 45, colour 100, +30); reverb size 70, +15; drive +25 | bright, bouncy |
@@ -87,6 +93,10 @@ Recorded in `docs/UPSTREAM.md`.
   phrase, then fades to digital silence (per-second RMS 765 → 501 → 1).
 - Rain spectrum: energy concentrated in 2–6 kHz (0.47) with rolloff above 11 kHz; an earlier one-pole-only
   chain measured 0.62 of its energy above 6 kHz (hiss) — the moving averages fixed it.
+- Critters (A/B render, the CRITTER flag on vs off, everything else bit-identical): the difference track shows
+  bird chirps as exactly two sweeps with a gap (peaks ~900 over the ~480 rain bed), insect swells at RMS
+  120–170 with the tremolo's flicker, panned; a first insect level (amp 500–900) measured RMS 25–80 —
+  inaudible — and was raised x5.
 - Visuals: screenshots of all twelve worlds (decor: cacti, lollipops, vines, rain streaks, ghosts, tent
   stripes, crescent moon); event particles verified (CIRCUS confetti on notes, NIGHT bubbles, STORM rain);
   STORM's lightning caught on rapid shots — sky brightness 57 → 174 for ~150 ms every 2.5–7 s.

@@ -5,8 +5,8 @@
 
   tools/gen_pm_patches.py OUT.h
 
-The bank is four groups of four, one group a pet, the pet's own sound first in its group (pm_engine.h
-pm_preset_home: pet * 4): SOUND (the PRESETS knob) steps through all sixteen, HOME and a pet change go to the
+The bank is five groups of four, one group a pet, the pet's own sound first in its group (pm_engine.h
+pm_preset_home: pet * 4): SOUND (the PRESETS knob) steps through all twenty, HOME and a pet change go to the
 pet's own (the environment is WORLD's, the ALGORITHM knob: pm_ui.c). Each preset carries
   a voice   written here as operator settings with gen_fm6_patches.py's helpers (no factory ROM data of any
             instrument), voiced for small hands and a small speaker: an instant attack that says "you pressed a
@@ -24,7 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from gen_fm6_patches import op, voice, pack  # noqa: E402
 
-PETS = ["MONKEY", "CAT", "DOG", "LLAMA"]
+PETS = ["MONKEY", "CAT", "DOG", "LLAMA", "BIRD"]
 MORPH_KEYS = ["fb", "mlvl", "mrat", "meg", "vmod", "dtun", "len"]
 
 
@@ -202,12 +202,54 @@ BANK = [
          op(r=(54, 34, 24, 44), l=(99, 80, 76, 0), ol=44, fc=5, kvs=1, rs=2, det=8)],
          fb=0, lfs=26, lfd=20, lamd=8, lpmd=3, lfw=0, lpms=1),
      morph(dtun=6, len=1)),   # one voice .. a crowd
+
+    # ---- BIRD: chirps and warbles, in the marimba and bell family ----
+    ("BLORP", "a warm wooden note with a little chirp at the start",
+     voice("PM BLORP", 5, [
+         op(r=(99, 48, 32, 40), l=(99, 60, 0, 0), ol=99, kvs=2, rs=3),
+         op(r=(99, 88, 99, 99), l=(99, 0, 0, 0), ol=58, fc=2, kvs=4, rs=4),      # the chirp: a fast blip an octave up
+         op(r=(99, 54, 36, 42), l=(99, 44, 0, 0), ol=84, fc=1, kvs=2, rs=3, det=6),
+         op(r=(99, 84, 62, 62), l=(99, 18, 0, 0), ol=46, fc=4, kvs=4, rs=4),     # the bar's overtone, gone quick
+         op(r=(99, 44, 30, 38), l=(99, 62, 0, 0), ol=76, fc=0, kvs=1, rs=2),
+         op(r=(99, 66, 46, 50), l=(99, 26, 0, 0), ol=38, fc=1, kvs=3)],
+         fb=2),
+     morph(mlvl=2, len=1)),   # soft .. bright and ringing
+    ("COO", "a soft round coo that holds and gently wobbles",
+     voice("PM COO", 5, [
+         op(r=(92, 44, 34, 56), l=(99, 92, 88, 0), ol=98, kvs=1, rs=1),
+         op(r=(99, 60, 40, 60), l=(99, 26, 20, 0), ol=40, fc=1, kvs=2),
+         op(r=(88, 40, 30, 52), l=(99, 90, 86, 0), ol=80, fc=2, kvs=1, det=7),
+         op(r=(99, 70, 44, 60), l=(99, 18, 12, 0), ol=44, fc=3, kvs=3),
+         op(r=(84, 38, 28, 50), l=(99, 92, 88, 0), ol=66, fc=1, det=5, kvs=1),
+         op(r=(99, 80, 50, 64), l=(99, 12, 0, 0), ol=52, fc=2, kvs=3)],
+         fb=1, lfs=28, lfd=45, lpmd=9, lfw=0, lpms=2),
+     morph(mlvl=2, dtun=2)),   # still .. a wide warm wobble
+    ("PEEP", "a small quick chirp, bright but never sharp",
+     voice("PM PEEP", 5, [
+         op(r=(99, 58, 40, 46), l=(99, 54, 0, 0), ol=97, kvs=2, rs=3),
+         op(r=(99, 90, 70, 70), l=(99, 16, 0, 0), ol=50, fc=2, kvs=4, rs=4),
+         op(r=(99, 62, 42, 48), l=(99, 40, 0, 0), ol=82, fc=1, kvs=2, rs=3, det=8),
+         op(r=(99, 92, 74, 74), l=(99, 10, 0, 0), ol=36, fc=3, kvs=4, rs=4),
+         op(r=(99, 56, 38, 44), l=(99, 48, 0, 0), ol=70, fc=0, kvs=1, rs=2),
+         op(r=(99, 84, 60, 64), l=(99, 14, 0, 0), ol=30, fc=2, kvs=3)],
+         fb=1),
+     morph(mlvl=3, mrat=1)),   # round .. bright, and the chirp's ratio
+    ("WARBLE", "a wooden note whose wobble blooms after a moment",
+     voice("PM WARBLE", 5, [
+         op(r=(99, 46, 32, 40), l=(99, 62, 0, 0), ol=99, kvs=2, rs=3),
+         op(r=(99, 78, 56, 58), l=(99, 22, 0, 0), ol=60, fc=2, kvs=4, rs=4),
+         op(r=(99, 52, 36, 44), l=(99, 46, 0, 0), ol=86, fc=1, kvs=2, rs=3, det=7),
+         op(r=(99, 86, 64, 64), l=(99, 14, 0, 0), ol=44, fc=4, kvs=4, rs=4),
+         op(r=(99, 42, 30, 38), l=(99, 60, 0, 0), ol=78, fc=0, kvs=1, rs=2),
+         op(r=(99, 68, 48, 52), l=(99, 22, 0, 0), ol=36, fc=1, kvs=3)],
+         fb=1, lfs=36, lfd=30, lpmd=11, lfw=0, lpms=2),
+     morph(mlvl=2, meg=2, len=1)),   # dull mallets .. bright, and how long it rings
 ]
 
 
 def main(path):
-    assert len(BANK) == 16, "the bank is four groups of four (pm_engine.h PM_NPRESET)"
-    homes = ["KALIMBA", "XYLO", "BELLBOX", "PIPES"]           # each pet's own sound: first in its group
+    assert len(BANK) == 20, "the bank is five groups of four (pm_engine.h PM_NPRESET)"
+    homes = ["KALIMBA", "XYLO", "BELLBOX", "PIPES", "BLORP"]           # each pet's own sound: first in its group
     for i, h in enumerate(homes):
         assert BANK[i * 4][0] == h, f"{PETS[i]}'s own sound must be preset {i * 4}"
     for name, _, _, m in BANK:

@@ -33,7 +33,7 @@ BG_TOL = 20
 NIGHT = (22, 18, 46)              # what edge pixels are blended onto (the scene's sky, about)
 BOX = 120                         # a pose fits BOX x BOX
 NCOL = 63                         # + index 0: clear (an index is a byte: more colours cost only the palette)
-PETS = ["MONKEY", "CAT", "DOG", "LLAMA"]
+PETS = ["MONKEY", "CAT", "DOG", "LLAMA", "BIRD"]
 POSES = ["HELLO", "PLAY", "TOGETHER"]
 K = 1.254                         # the boxes were read off a 1000 px view of the 1254 px sheet
 BOXES = {
@@ -173,8 +173,10 @@ def main(path, sheet_out=None, names_only=False):
          f"#define PM_SPR_NCOL {NCOL + 1}u", f"#define PM_SPR_POSES {0 if names_only else 3}u"]
     pals, table, review, total = [], [], [], 0
     # --names-only (the firmware's build since the pets are rigs, tools/gen_pm_rig.py): the name titles alone; the
-    # whole-pose cut-outs stay reproducible from the sheet (run without it) but are not in the image
-    groups = [] if names_only else [(p, [fit(cut(sheet, b, SLACK[p])) for b in BOXES[p]]) for p in PETS]
+    # whole-pose cut-outs stay reproducible from the sheet (run without it) but are not in the image. A pet the
+    # sheet has no poses for (the bird: its body is a rig, tools/make_rig_bird_placeholder.py for now) still gets
+    # its name title; only the cut-outs are skipped
+    groups = [] if names_only else [(p, [fit(cut(sheet, b, SLACK[p])) for b in BOXES[p]]) for p in PETS if p in BOXES]
     groups.append(("NAMES", [title(p) for p in PETS]))
     for gi, (name, ims) in enumerate(groups):
         pal, idx = flatten(ims)
@@ -198,19 +200,20 @@ def main(path, sheet_out=None, names_only=False):
     for pal in pals:
         L.append("    {0, " + ", ".join(f"0x{rgb565(c):04X}" for c in pal) + "},")
     L.append("};")
-    L.append("/* [pet * 3 + pose], then the four names */")
+    L.append("/* [pet * 3 + pose] for the pets the sheet has poses for, then the names */")
     L.append(f"static const pm_sprite_t PM_SPR[{len(table)}] = {{")
     L += table
     L.append("};")
-    L.append(f"#define PM_SPR_NAME {0 if names_only else len(PETS) * 3}u")
+    nposes = sum(len(ims) for name, ims in groups if name != "NAMES")
+    L.append(f"#define PM_SPR_NAME {0 if names_only else nposes}u")
     Path(path).write_text("\n".join(L) + "\n")
     print(f"pm sprites: {len(table)}, {total} B of pixels and rows -> {path}")
     if sheet_out and not names_only:
         W = 3 * (BOX + 8) + 8
         out = Image.new("RGB", (W + 216, 4 * (BOX + 8) + 8), NIGHT)
-        for i, im in enumerate(review[:12]):
+        for i, im in enumerate(review[:nposes]):
             out.paste(im, (8 + (i % 3) * (BOX + 8), 8 + (i // 3) * (BOX + 8)))
-        for i, im in enumerate(review[12:]):         # the names, down the right
+        for i, im in enumerate(review[nposes:]):         # the names, down the right
             out.paste(im, (W, 8 + i * (BOX + 8) + (BOX - im.height) // 2))
         Path(sheet_out).parent.mkdir(parents=True, exist_ok=True)
         out.save(sheet_out)

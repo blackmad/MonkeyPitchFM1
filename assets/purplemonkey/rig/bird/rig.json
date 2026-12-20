@@ -1,0 +1,313 @@
+{
+ "note": "the bird's stand-in rig: tools/make_rig_bird_placeholder.py (not artwork). Angles in degrees, clockwise on the screen, relative to the parent.",
+ "feet": 10,
+ "parts": [
+  {
+   "name": "body",
+   "file": "body.png",
+   "pivot": [
+    18,
+    28
+   ],
+   "parent": null,
+   "at": null
+  },
+  {
+   "name": "tail",
+   "file": "tail.png",
+   "pivot": [
+    2,
+    8
+   ],
+   "parent": "body",
+   "at": [
+    3,
+    24
+   ]
+  },
+  {
+   "name": "leg_l",
+   "file": "leg_l.png",
+   "pivot": [
+    2,
+    1
+   ],
+   "parent": "body",
+   "at": [
+    13,
+    29
+   ]
+  },
+  {
+   "name": "leg_r",
+   "file": "leg_r.png",
+   "pivot": [
+    2,
+    1
+   ],
+   "parent": "body",
+   "at": [
+    23,
+    29
+   ]
+  },
+  {
+   "name": "arm_l",
+   "file": "arm_l.png",
+   "pivot": [
+    4,
+    2
+   ],
+   "parent": "body",
+   "at": [
+    4,
+    12
+   ]
+  },
+  {
+   "name": "head",
+   "file": "head.png",
+   "pivot": [
+    11,
+    21
+   ],
+   "parent": "body",
+   "at": [
+    18,
+    5
+   ]
+  },
+  {
+   "name": "arm_r",
+   "file": "arm_r.png",
+   "pivot": [
+    4,
+    2
+   ],
+   "parent": "body",
+   "at": [
+    32,
+    12
+   ]
+  }
+ ],
+ "order": [
+  "tail",
+  "leg_l",
+  "leg_r",
+  "arm_l",
+  "body",
+  "head",
+  "arm_r"
+ ],
+ "anims": {
+  "idle": [
+   {
+    "ms": 1200,
+    "root": [
+     0,
+     0
+    ],
+    "a": {
+     "head": -3,
+     "arm_l": 4,
+     "arm_r": -4,
+     "tail": -6
+    }
+   },
+   {
+    "ms": 1200,
+    "root": [
+     0,
+     1
+    ],
+    "a": {
+     "head": 3,
+     "arm_l": 8,
+     "arm_r": -8,
+     "tail": 6
+    }
+   },
+   {
+    "ms": 300,
+    "root": [
+     0,
+     0
+    ],
+    "a": {
+     "head": 8,
+     "arm_l": 30,
+     "arm_r": -30
+    }
+   },
+   {
+    "ms": 250,
+    "root": [
+     0,
+     0
+    ],
+    "a": {
+     "head": 8,
+     "arm_l": -10,
+     "arm_r": 10
+    }
+   },
+   {
+    "ms": 250,
+    "root": [
+     0,
+     0
+    ],
+    "a": {
+     "head": 6,
+     "arm_l": 35,
+     "arm_r": -35
+    }
+   },
+   {
+    "ms": 400,
+    "root": [
+     0,
+     0
+    ],
+    "a": {
+     "head": 0,
+     "arm_l": 4,
+     "arm_r": -4
+    }
+   }
+  ],
+  "play": [
+   {
+    "ms": 150,
+    "root": [
+     0,
+     2
+    ],
+    "a": {
+     "body": -4,
+     "head": 5,
+     "arm_l": 55,
+     "arm_r": -20,
+     "leg_l": 6,
+     "leg_r": -3,
+     "tail": 16
+    }
+   },
+   {
+    "ms": 150,
+    "root": [
+     0,
+     -2
+    ],
+    "a": {
+     "body": 0,
+     "head": -3,
+     "arm_l": 15,
+     "arm_r": -60,
+     "leg_l": 0,
+     "leg_r": 0,
+     "tail": -8
+    }
+   },
+   {
+    "ms": 150,
+    "root": [
+     0,
+     2
+    ],
+    "a": {
+     "body": 4,
+     "head": -5,
+     "arm_l": 20,
+     "arm_r": -55,
+     "leg_l": 3,
+     "leg_r": -6,
+     "tail": -16
+    }
+   },
+   {
+    "ms": 150,
+    "root": [
+     0,
+     -2
+    ],
+    "a": {
+     "body": 0,
+     "head": 3,
+     "arm_l": 60,
+     "arm_r": -15,
+     "leg_l": 0,
+     "leg_r": 0,
+     "tail": 8
+    }
+   }
+  ],
+  "dance": [
+   {
+    "ms": 140,
+    "root": [
+     -3,
+     0
+    ],
+    "a": {
+     "body": -8,
+     "head": -6,
+     "arm_l": 120,
+     "arm_r": -110,
+     "leg_l": 18,
+     "leg_r": -4,
+     "tail": 24
+    }
+   },
+   {
+    "ms": 140,
+    "root": [
+     0,
+     -5
+    ],
+    "a": {
+     "body": 0,
+     "head": 0,
+     "arm_l": 95,
+     "arm_r": -95,
+     "leg_l": -8,
+     "leg_r": 8,
+     "tail": 0
+    }
+   },
+   {
+    "ms": 140,
+    "root": [
+     3,
+     0
+    ],
+    "a": {
+     "body": 8,
+     "head": 6,
+     "arm_l": 110,
+     "arm_r": -120,
+     "leg_l": 4,
+     "leg_r": -18,
+     "tail": -24
+    }
+   },
+   {
+    "ms": 140,
+    "root": [
+     0,
+     -5
+    ],
+    "a": {
+     "body": 0,
+     "head": 0,
+     "arm_l": 95,
+     "arm_r": -95,
+     "leg_l": -8,
+     "leg_r": 8,
+     "tail": 0
+    }
+   }
+  ]
+ }
+}

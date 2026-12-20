@@ -83,7 +83,7 @@ NCOL = 31
 MAXP = 24
 ANIMS = ["idle", "play", "dance"]
 EXPRS = ["neutral", "blink", "happy", "sing", "surprised", "sleepy"]      # pm_rig.c PM_RF_*
-PETS = ["monkey", "cat", "dog", "llama"]                                  # pm_engine.h PM_MONKEY .. PM_LLAMA
+PETS = ["monkey", "cat", "dog", "llama", "bird"]                            # pm_engine.h PM_MONKEY .. PM_BIRD
 # the parts that change picture (pm_rig.c PM_RL_*) and their variants, in the firmware's order
 LAYERS = [("eyes", ["open", "blink", "happy", "surprised"]), ("mouth", ["smile", "sing", "happy", "sleepy"]),
           ("nose", ["neutral", "scrunch", "tilt"]), ("ear_l", ["relaxed", "perk", "droop", "flick"]),
@@ -420,8 +420,8 @@ def main(out, dirs):
             f"     {{" + ", ".join(rrows) + "},\n     {" + ", ".join(brows) + f"}}}},   /* {d.name} */")
     names = [d.name for d in dirs]
     L.append(f"#define PM_NRIG {len(table)}u")
-    L.append("/* a pet's rig by its folder's name (PM_MONKEY .. PM_LLAMA), -1 = it has none (and is not drawn) */")
-    L.append("static const int8_t PM_RIG_OF_PET[4] = {" + ", ".join(str(names.index(n)) if n in names else "-1" for n in PETS) + "};")
+    L.append("/* a pet's rig by its folder's name (PM_MONKEY .. PM_BIRD), -1 = it has none (and is not drawn) */")
+    L.append(f"static const int8_t PM_RIG_OF_PET[{len(PETS)}] = {{" + ", ".join(str(names.index(n)) if n in names else "-1" for n in PETS) + "};")
     L.append(f"#define PM_RIG_PLACEHOLDER {names.index('placeholder') if 'placeholder' in names else -1}")
     L.append(f"static const pm_rig_t PM_RIGS[{max(1, len(table))}] = {{")
     L += table or ["    {0}"]

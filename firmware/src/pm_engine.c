@@ -116,7 +116,8 @@ const pm_tune_t *pm_tune(const pm_t *pm) { return &PM_TUNE[pm_tune_of(pm->pet, (
 
 /* the song: a chord a bar, four bars round, the pet's own: the chords' roots as semitones above C (I 0, IV 5, V 7,
  * vi 9: every note of C major pentatonic fits each of them), and the bass note under each (C2 .. A2) */
-static const uint8_t PM_PROG[PM_NPET][4] = {[PM_MONKEY] = {0, 5, 0, 7}, [PM_CAT] = {0, 9, 5, 7}, [PM_DOG] = {0, 7, 9, 5}, [PM_LLAMA] = {0, 5, 9, 5}};
+static const uint8_t PM_PROG[PM_NPET][4] = {[PM_MONKEY] = {0, 5, 0, 7}, [PM_CAT] = {0, 9, 5, 7}, [PM_DOG] = {0, 7, 9, 5}, [PM_LLAMA] = {0, 5, 9, 5},
+    [PM_BIRD] = {0, 5, 0, 7}};                   /* the bird shares the monkey's (one progression is enough) */
 uint32_t pm_chord_root(const pm_t *pm)
 {
     if (pm->style == PM_ST_TUNE)
@@ -206,6 +207,14 @@ static const pm_row_t PM_PATTERN[PM_NPET][PM_ROWS] = {
         {PM_L_CHH,      52, "....4.......4.......4.......4..."},
         {PM_L_COWBELL,  50, "......6.......6.......6.......6."},
         {PM_L_TOMHI,    66, ".............7.7.............7.7"},
+    },
+    [PM_BIRD] = {                           /* the cat's light groove for now (shared, like its progression) */
+        {PM_L_KICK,    100, "1.......1.4.....1.......1.4...6."},
+        {PM_L_SNARE,    90, "....1.......1.......1.......1..7"},
+        {PM_L_CHH,      62, "3.2.3.2.3.2.3.2.3.2.3.2.3.2.3.2."},
+        {PM_L_SHAKER,   44, ".5.5.5.5.5.5.5.5.5.5.5.5.5.5.5.5"},
+        {PM_L_CONGA,    72, "......6..6........6...6..6.6...."},
+        {PM_L_OHH,      58, "..............7...............7."},
     },
 };
 

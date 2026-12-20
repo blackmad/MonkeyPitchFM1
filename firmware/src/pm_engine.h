@@ -35,7 +35,7 @@
 #define PM_STEP_HITS 5u          /* drum hits a step, the backing pattern's and the repeats' together */
 #define PM_PHRASE_MS 500u        /* two or more keys held this long: the bloom's bass opens */
 #define PM_REPEAT_MS 280u        /* a drum key held this long: its repeat */
-#define PM_NPRESET 16u           /* the sounds (tools/gen_pm_patches.py): four a pet, the pet's own first */
+#define PM_NPRESET 20u           /* the sounds (tools/gen_pm_patches.py): four a pet, the pet's own first */
 #define PM_NWORLD 12u            /* the environments (pm_ui.c PM_WORLDS): night, sea, balloons, space, meadow, snow,
                                   * canyon, candy, jungle, storm, spooky, circus */
 #define PM_REP_VEL 46u           /* the repeat's velocity (a key's is 104 .. 76) */
@@ -45,7 +45,7 @@
 #define PM_REP_VOICES 8u         /* the repeat's notes sounding at once (the oldest lets go for a newer) */
 
 enum { PM_SYNTH, PM_DRUMS };
-enum { PM_MONKEY, PM_CAT, PM_DOG, PM_LLAMA, PM_NPET };
+enum { PM_MONKEY, PM_CAT, PM_DOG, PM_LLAMA, PM_BIRD, PM_NPET };   /* PM_BIRD last: saved settings keep the old values */
 enum { PM_SRC_KEY, PM_SRC_REPEAT, PM_SRC_BEAT };      /* who asked for a drum hit */
 /* the kit's sounds (pm_drum_synth.c's lanes, tools/gen_drumkits.py LANES) */
 enum { PM_L_KICK, PM_L_SNARE, PM_L_CLAP, PM_L_CHH, PM_L_OHH, PM_L_TOMLO, PM_L_TOMHI, PM_L_CRASH, PM_L_RIDE,
@@ -59,7 +59,8 @@ enum { PM_K_SPEED, PM_K_BUSY, PM_K_BOUNCE, PM_K_SQUISH, PM_K_SOUND, PM_K_TONE, P
 typedef struct { int8_t min, max, def, wrap; } pm_knob_t;
 extern const pm_knob_t PM_KNOB[PM_NKNOB];
 #define pm_preset_home(pet) ((uint32_t)((pet) % PM_NPET) * 4u)
-#define pm_world_home(pet) ((uint32_t)(((pet) % PM_NPET) == 0u ? 4u : ((pet) % PM_NPET) == 1u ? 0u : ((pet) % PM_NPET) == 2u ? 2u : 3u))
+#define pm_world_home(pet) ((uint32_t)(((pet) % PM_NPET) == 0u ? 4u : ((pet) % PM_NPET) == 1u ? 0u : ((pet) % PM_NPET) == 2u ? 2u : ((pet) % PM_NPET) == 3u ? 3u : 4u))
+                                         /* Monkey MEADOW, Cat NIGHT, Dog BALLOONS, Llama SPACE, Bird MEADOW (shared) */
 int32_t pm_knob_def(uint32_t id, uint32_t pet);       /* a knob's HOME setting for this pet */
 enum { PM_ST_KEYS, PM_ST_TUNE, PM_ST_TALK, PM_NSTYLE };
 /* a nursery tune: notes (MIDI, in C), each its length in sixteenths and the chord root under it (semitones above C) */

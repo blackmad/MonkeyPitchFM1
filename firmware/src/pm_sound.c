@@ -53,7 +53,7 @@ static void pm_sound_patch(uint32_t preset, int32_t length, int32_t wobble, int 
 static void pm_sound_apply(uint32_t pet, int32_t preset, int32_t tone, int32_t wobble, int32_t space, int32_t length,
                            int32_t world)
 {
-    static const uint8_t REV[PM_NPET] = {[PM_MONKEY] = 26, [PM_CAT] = 30, [PM_DOG] = 44, [PM_LLAMA] = 56};
+    static const uint8_t REV[PM_NPET] = {[PM_MONKEY] = 26, [PM_CAT] = 30, [PM_DOG] = 44, [PM_LLAMA] = 56, [PM_BIRD] = 34};
     track_t *t = &trk[PM_PART];
     const int8_t *w;
     int32_t len, morph = tone, rev_off, dly_off, chor_off, dist_off;

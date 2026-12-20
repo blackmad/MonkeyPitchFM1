@@ -60,7 +60,7 @@ OUT_SHIFT = 6                   # pm_speech.c: the lattice's output >> this is t
 # on it; the pets after YAY in the order of the pets (pm_ui.c: PM_W_MONKEY + pet)
 WORDS = [(c, c, c) for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"] + [
     ("YAY", "YAY", "yay"), ("MONKEY", "MONKEY", "monkey"), ("CAT", "CAT", "cat"), ("DOG", "DOG", "dog"),
-    ("LLAMA", "LLAMA", "llama"), ("HELLO", "HELLO", "hello"), ("BYE", "BYE", "bye")]
+    ("LLAMA", "LLAMA", "llama"), ("BIRD", "BIRD", "bird"), ("HELLO", "HELLO", "hello"), ("BYE", "BYE", "bye")]
 SAID = {"Z": "zee"}             # (a British voice would say zed)
 
 

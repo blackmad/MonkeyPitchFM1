@@ -95,7 +95,7 @@ never restarted by a mode or pet change.
 Dog the 808 kit, Llama the JAZZ kit. The synth's sound is one of a bank of 16 (`tools/gen_pm_patches.py`), four
 a pet with the pet's own first: Monkey a kalimba, marimba, toy piano, steel pan; Cat its xylophone, a glockenspiel,
 a toy organ, a harp; Dog a music box, wind chimes, vibes, a rubbery bass; Llama pipes, a soft pad, a flute, a small
-choir. SOUND steps through all sixteen, round and round; a pet change and HOME go to the pet's own. In SYNTH the four
+choir; Bird blorp, coo, peep, warble (the chirp-marimba family). SOUND steps through all twenty, round and round; a pet change and HOME go to the pet's own. In SYNTH the four
 KNOBs are the sound's: TONE is one knob per sound with its own recipe of FM6's bounded macros (modulator level,
 ratio and envelope, feedback, detune spread, decay and release), so at either end the sound is still the sound;
 WOBBLE adds vibrato; SPACE moves the reverb around the pet's own and adds a delay past the middle; LENGTH shortens
@@ -262,10 +262,11 @@ clock, not measured, and if the real panel is slower the animation rate or the p
 
 ## Rigged pets
 
-All four pets are rigs: body parts turned about joints by the firmware (`firmware/src/pm_rig.c`), built from the
+All five pets are rigs: body parts turned about joints by the firmware (`firmware/src/pm_rig.c`), built from the
 articulated set `assets/purplemonkey/rig-64-modular/` (its README has the art's own notes). Monkey and cat have 21
 parts, the dog 20, the llama 22: upper and lower limbs, hands, feet, and a head made of a blank shape with separate
-ears, eyes, nose and mouth. The cat's head comes from `assets/purplemonkey/rig-64-cat-v4/` (the cute face-only
+ears, eyes, nose and mouth. The bird (added 2026-12-20) is the stand-in rig `assets/purplemonkey/rig/bird/` from
+`tools/make_rig_bird_placeholder.py` — a round canary drawn from ellipses, NOT artwork — until real parts exist. The cat's head comes from `assets/purplemonkey/rig-64-cat-v4/` (the cute face-only
 revision: new head shape, ears, eyes, nose and mouth on the same body, tail, limbs and xylophone; `OVERRIDES` in
 `tools/gen_pm_rig.py` looks there before the sets), and its choreography is still `rig-64-modular/moves.json`,
 the two having the same parts. The earlier sets (`rig-64/`, `rig/`, the placeholder doll, the rejected
@@ -313,8 +314,8 @@ in the image.
   head tips with each beat and turns over the bar, per pet; the built-in ones apply where a pet has none.
 - **Other motion** as before: play and dance loops locked to the beat (`moves.json`, `beats`), heads tipping
   with each beat and turning over the bar, the dog's and llama's bar-long breakdance.
-- **Cost.** 54,555 B of part pixels and 23,436 B of variants for the four pets (the cat: 13,898 B and 5,184 B,
-  29 of its 31 colours used).
+- **Cost.** 56,474 B of part pixels and 23,946 B of variants for the five pets (the cat: 13,898 B and 5,184 B,
+  29 of its 31 colours used; the bird's stand-in: about 1,900 B, seven parts, no face variants yet).
 - **LCD.** Only the parts that moved, turned or changed picture are repainted, at most 112 tiles (about 38 ms of
   SPI by calculation) a frame. Still the first number to measure on a unit.
 
@@ -335,22 +336,28 @@ Not done: the monkey, dog and llama still have the earlier, simpler choreography
 
 ## Next (the owner's order, 2026-12-20)
 
-1. **Per-pet engines (M4).** Each pet gets its own engine instead of all four playing FM6: Monkey FM6, Cat
+1. **Per-pet engines (M4).** Each pet gets its own engine instead of all five playing FM6: Monkey FM6, Cat
    ANALOG, Dog TRIO, Llama PHYS (all already compiled in). Preset tables per engine; DX7 patches can be loaded
    as FM6 presets over SysEx. Ambient presets ride along: PHYS's MODAL model is a singing bowl / gong (inharmonic
    modes, endless ring, BOW sustains into a drone), ANALOG is a Moog-ish subtractive and its detuned saws a
    musette accordion.
-2. **New friends.** Five new pets, each with its own music (sprite art through the rig pipeline is the long
+2. **New friends.** Four more new pets, each with its own music (sprite art through the rig pipeline is the long
    pole, not code): the **stork** (Istanbul's leylek) with a Turkish makam scale, the **raccoon** with klezmer
    (Freygish — the same intervals as Hicaz, so one scale table serves both; clarinet-ish 1:2 FM ratio, oom-pah
    root-fifth bass), a joke **Atatürk** (owner's call; kalpak and moustache read at 240x240; kept
-   affectionate-absurd, never a caricature), an original **adventurer** (cap-and-overalls *ish*, never
+   affectionate-absurd, never a caricature), and an original **adventurer** (cap-and-overalls *ish*, never
    Nintendo's own characters) whose sounds are 8-bit NES-ish: ANALOG's pulse (SQR/PWM duty), triangle bass and
-   noise — the NES APU's ingredients — with a bitcrusher world for grit, and a **chirpy songbird** whose voice
-   reuses the JUNGLE critters' chirp synthesizer (each key a chirp on the scale; storks clatter, songbirds
-   chirp, so both can live in the flock). The bird can take the minimal path first: placeholder art (the rig
-   pipeline's ellipse example), shared chord progression, home world and backing pattern, with only its art
-   and chirp voice new. The animal never carries the culture; the music does.
+   noise — the NES APU's ingredients — with a bitcrusher world for grit. The animal never carries the culture;
+   the music does.
+   Done 2026-12-20: the **chirpy songbird** is wired as the fifth pet (PM_BIRD, appended last in the enum so
+   saved settings keep their values). Its voice is four FM6 presets in the marimba/bell family — BLORP (a warm
+   wooden note with a chirp at the attack), COO (a soft round held coo with a delayed wobble), PEEP (a small
+   quick chirp), WARBLE (a wooden note whose wobble blooms) — chosen after the owner heard realistic 2-4 kHz
+   chirp demos and found them annoying (their real cat agreed): the chirp works as an articulation on a musical
+   tone, not as a sound effect. It shares the monkey's chord progression, the cat's backing pattern and the
+   LATIN kit, and its home world is MEADOW (shared); its body is the ellipse stand-in rig until real art
+   exists. Its spoken name was spliced into the checked-in speech header by `tools/gen_pm_speech_word.py`
+   (quantised against the header's existing tables, so no other word's bytes changed).
 3. **Later, if wanted:** per-degree cents microtonality for the makams (Uşşak's second a third of a semitone
    low, Rast's third and seventh flat — needs detune support in the key-to-note path, today fixed semitones);
    studying or pulling from AISLING (stephencummins/fm1-aisling, GPL-3.0-only, license-compatible) which does

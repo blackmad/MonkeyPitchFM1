@@ -24,54 +24,92 @@
  * master_out and dsp.c's helpers are above; pm_engine.h's PM_NWORLD too). */
 
 /* ------------------------------------------------------------------ config --- */
-enum { PMFX_Crush = 1, PMFX_SVF = 2, PMFX_Phaser = 4 };   /* insert stages, in chain order */
+enum { PMFX_Crush = 1, PMFX_SVF = 2, PMFX_Phaser = 4, PMFX_Noise = 8 };   /* insert stages, in chain order */
 enum { PMFX_LP, PMFX_HP };                                 /* the SVF's output */
+enum { PMFX_NZ_RAIN = 1, PMFX_NZ_RUMBLE = 2 };             /* the noise bed's shapes (combinable) */
 #define PMFX_GDEF 0xff                                     /* a global field: keep the captured power-on default */
 #define PMFX_SLOPE 256                                     /* the wet share's glide per sample: 32768 / 256 = 128
                                                             * samples, ~2.9 ms (the project's SL_RAMP rate) */
+#define PMFX_RAIN_LP_K 16000                               /* the rain bed's two one-pole LPs after the averages,
+                                                            * ~4.7 kHz each (Q15) */
+#define PMFX_RAIN_HP_K 3700                                /* .. its HP, ~800 Hz */
+#define PMFX_RUM_K 560                                     /* the rumble bed's cascaded LPs, ~120 Hz */
+#define PMFX_BED_HOLD (2u * FS)                            /* the bed plays on for 2 s after the last sound:
+                                                            * the toy falls silent when nobody plays (the pet
+                                                            * sleeps, the rain stops) */
+#define PMFX_BED_PEAK 400                                  /* a block this loud counts as "being played" */
 enum { PMFX_G_DTIME, PMFX_G_DFDBK, PMFX_G_DCOLOR, PMFX_G_RSIZE, PMFX_G_RDAMP, PMFX_G_CRATE, PMFX_G_CDEPTH,
        PMFX_NG };                                           /* the song.g globals a world owns, in row order */
 
 typedef struct {
-    int8_t rev_off, dly_off, chor_off;     /* the part's send offsets (pm_sound_apply adds them to its own base) */
+    int8_t rev_off, dly_off, chor_off, dist_off; /* the part's send offsets (pm_sound_apply adds them to its own base) */
     uint8_t g[PMFX_NG];                    /* absolute song.g values; PMFX_GDEF = the captured default */
-    uint8_t insert;                        /* PMFX_* stages that run, in chain order crush -> svf -> phaser */
+    uint8_t insert;                        /* PMFX_* stages that run, in chain order noise -> crush -> svf -> phaser */
     uint8_t svf_mode, svf_cut, svf_reso;   /* the filter: PMFX_LP / PMFX_HP, cutoff index (30 Hz..16 kHz log),
                                            * resonance 0..127 */
     int8_t svf_wob;                        /* the cutoff's LFO wobble, index steps (+-), 0 = steady */
     uint8_t lfo_rate;                      /* the wobble's / the phaser's LFO (LFO_INC index, 0.05..40 Hz log) */
     uint8_t ph_depth, ph_fb;               /* the phaser: sweep depth 0..127, feedback 0..127 (x240 Q15) */
     uint8_t crush_sh, crush_hold, crush_lp; /* the crusher: bits taken, sample-hold (1/2/4/8), post-LP 0..127 */
+    uint8_t noise_mode, noise_level;       /* the noise bed: PMFX_NZ_* shapes, level 0..127 (x258 Q15) */
     uint8_t wet;                           /* the wet share 0..127 (x258 Q15); 0 = the world bypasses the insert */
 } pm_fx_cfg_t;
 
-/* the worlds, in pm_ui.c PM_WORLDS order: NIGHT, SEA, BALLOONS, SPACE, MEADOW, SNOW.
- * Cutoff indices: 32 ~ 150 Hz, 47 ~ 300 Hz, 57 ~ 500 Hz, 93 ~ 3 kHz (30 Hz..16 kHz log over 0..127).
- * LFO rates: 34 ~ 0.3 Hz, 44 ~ 0.5 Hz (0.05..40 Hz log over 0..127). */
+/* the worlds, in pm_ui.c PM_WORLDS order: NIGHT, SEA, BALLOONS, SPACE, MEADOW, SNOW, CANYON, CANDY, JUNGLE,
+ * STORM, SPOOKY, CIRCUS.
+ * Cutoff indices: 32 ~ 150 Hz, 47 ~ 300 Hz, 57 ~ 500 Hz, 79 ~ 1.5 kHz, 93 ~ 3 kHz (30 Hz..16 kHz log over 0..127).
+ * LFO rates: 21 ~ 0.15 Hz, 34 ~ 0.3 Hz, 44 ~ 0.5 Hz, 60 ~ 1.2 Hz (0.05..40 Hz log over 0..127). */
 static const pm_fx_cfg_t PM_FX_CFG[PM_NWORLD] = {
     /* NIGHT: clean. No insert, no offsets, every global at its power-on default. */
-    {0, 0, 0, {PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF},
-     0, PMFX_LP, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, {PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF},
+     0, PMFX_LP, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
     /* SEA: underwater. A resonant low-pass ~500 Hz whose cutoff wobbles +-12 steps at 0.3 Hz (the burble),
      * fully wet; a huge reverb (size 127, send +40); the delay send killed even with SPACE turned up. */
-    {40, -50, 0, {PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, 127, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF},
-     PMFX_SVF, PMFX_LP, 57, 100, 12, 34, 0, 0, 0, 0, 0, 127},
+    {40, -50, 0, 0, {PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, 127, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF},
+     PMFX_SVF, PMFX_LP, 57, 100, 12, 34, 0, 0, 0, 0, 0, 0, 0, 127},
     /* BALLOONS: floating. A gentle 300 Hz high-pass (thin, light), fully wet; a slow deep chorus (rate 30
      * ~ 0.24 Hz, depth 90, send +50); a short sixteenth delay (time 2, feedback 40) and a little reverb. */
-    {10, 20, 50, {2, 40, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, 30, 90},
-     PMFX_SVF, PMFX_HP, 47, 30, 0, 30, 0, 0, 0, 0, 0, 127},
+    {10, 20, 50, 0, {2, 40, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, 30, 90},
+     PMFX_SVF, PMFX_HP, 47, 30, 0, 30, 0, 0, 0, 0, 0, 0, 0, 127},
     /* SPACE: cosmic. The 4-stage phaser at 0.5 Hz, deep, a third fed back, half wet (the notches need the dry
      * beside it); a quarter-note delay with long feedback (time 0, fdbk 90, send +30); a huge reverb (+30). */
-    {30, 30, 0, {0, 90, PMFX_GDEF, 127, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF},
-     PMFX_Phaser, PMFX_LP, 0, 0, 0, 44, 100, 40, 0, 0, 0, 64},
+    {30, 30, 0, 0, {0, 90, PMFX_GDEF, 127, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF},
+     PMFX_Phaser, PMFX_LP, 0, 0, 0, 44, 100, 40, 0, 0, 0, 0, 0, 64},
     /* MEADOW: open, airy. A gentle 150 Hz high-pass (no rumble), fully wet; a very short bright 32nd slap
      * (time 3, feedback 30, colour 100, send +10); less reverb than the pet's own (-20); a little chorus. */
-    {-20, 10, 15, {3, 30, 100, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF},
-     PMFX_SVF, PMFX_HP, 32, 20, 0, 40, 0, 0, 0, 0, 0, 127},
+    {-20, 10, 15, 0, {3, 30, 100, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF},
+     PMFX_SVF, PMFX_HP, 32, 20, 0, 40, 0, 0, 0, 0, 0, 0, 0, 127},
     /* SNOW: cold, digital. The crusher (10 bits taken = 6 left, each sample held 4) into a 3 kHz low-pass,
      * fully wet; a big reverb (size 100, send +35); the delay send pulled back. */
-    {35, -20, 0, {PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, 100, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF},
-     PMFX_Crush | PMFX_SVF, PMFX_LP, 93, 40, 0, 40, 0, 0, 10, 4, 60, 127},
+    {35, -20, 0, 0, {PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, 100, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF},
+     PMFX_Crush | PMFX_SVF, PMFX_LP, 93, 40, 0, 40, 0, 0, 10, 4, 60, 0, 0, 127},
+    /* CANYON: big and dry. A gentle 150 Hz high-pass (thin desert air), fully wet; a long dark quarter-note
+     * slap-back (time 0, feedback 65, colour 20 = dark tail, send +55 — echoes that walk back to you);
+     * little reverb (-10). */
+    {-10, 55, 0, 0, {0, 65, 20, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF},
+     PMFX_SVF, PMFX_HP, 32, 20, 0, 40, 0, 0, 0, 0, 0, 0, 0, 127},
+    /* CANDY: sweet and bright. A 300 Hz high-pass (thin sparkle), fully wet; a fast light chorus (rate 60
+     * ~ 1.2 Hz, depth 40, send +40); a short bright sixteenth delay (colour 110, send +25); a little reverb. */
+    {15, 25, 40, 0, {2, 30, 110, 80, PMFX_GDEF, 60, 40},
+     PMFX_SVF, PMFX_HP, 47, 20, 0, 60, 0, 0, 0, 0, 0, 0, 0, 127},
+    /* JUNGLE: wet and green. The rain bed (band-passed noise, level 16 — the bed sits *under* the toy, not
+     * over it) under a short canopy slap (32nd, feedback 35, send +20) and a little reverb (+10). */
+    {10, 20, 0, 0, {3, 35, 80, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF},
+     PMFX_Noise, PMFX_LP, 0, 0, 0, 40, 0, 0, 0, 0, 0, PMFX_NZ_RAIN, 16, 127},
+    /* STORM: rain and thunder. The rain bed plus a low rumble bed (both shapes, level 20) under a 1.5 kHz
+     * low-pass (the whole mix, rain included, muffled), fully wet; a wide reverb (size 110, send +30); the
+     * delay pulled back. */
+    {30, -20, 0, 0, {PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, 110, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF},
+     PMFX_Noise | PMFX_SVF, PMFX_LP, 79, 30, 0, 40, 0, 0, 0, 0, 0, PMFX_NZ_RAIN | PMFX_NZ_RUMBLE, 20, 127},
+    /* SPOOKY: eerie. A slow shallow phaser (0.15 Hz, depth 60, feedback 30, ~3/4 wet); a slow deep chorus
+     * (rate 25 ~ 0.19 Hz, depth 70, send +30); a long dark reverb (size 127, damp 100, send +40). */
+    {40, -30, 30, 0, {PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, 127, 100, 25, 70},
+     PMFX_Phaser, PMFX_LP, 0, 0, 0, 21, 60, 30, 0, 0, 0, 0, 0, 96},
+    /* CIRCUS: bright and bouncy. No insert: a fast light chorus (rate 50, depth 50, send +35), a sixteenth
+     * oom-pah delay (feedback 45, colour 100, send +30), a medium bright reverb (size 70, send +15), and a
+     * slight drive on the part (dist +25). */
+    {15, 30, 35, 25, {2, 45, 100, 70, PMFX_GDEF, 50, 50},
+     0, PMFX_LP, 0, 0, 0, 50, 0, 0, 0, 0, 0, 0, 0, 0},
 };
 
 /* ------------------------------------------------------------------- state --- */
@@ -85,11 +123,17 @@ static struct {
     int32_t ph_a, ph_fb;                 /* the phaser's coefficient this block (Q15), its feedback (Q15) */
     int32_t crush_k;                     /* the crusher's post-LP coefficient, Q15 */
     uint32_t crush_sh, crush_hm;         /* .. bits taken, the hold mask (hold - 1) */
+    uint8_t noise_mode;                  /* the noise bed's shapes (PMFX_NZ_*) */
+    int32_t noise_q15;                   /* .. its level, Q15 */
+    uint32_t bed_idle;                   /* samples since the mix was last above PMFX_BED_PEAK (capped) */
+    int32_t bed_g;                       /* the bed's gain now, Q15 (glides at PMFX_SLOPE) */
     /* per-channel state, L then R */
     int32_t z[2][2];                     /* the SVF's two integrators */
     int32_t phs[2][4], phy[2];           /* the phaser's four allpass states and its last output (the feedback) */
     int32_t clp[2][2], chold[2];         /* the crusher's post-LP poles and held sample */
     uint32_t ccnt[2];                    /* .. samples left of the held one */
+    uint32_t nz[2];                      /* the noise bed's xorshift states (never 0: seeded at apply) */
+    int32_t nlp[2][5], nrum[2][2];       /* .. the rain's 2 average states + 2 LPs + HP tracker, the rumble's 2 LPs */
     int16_t gdef[PMFX_NG];               /* the globals' power-on defaults (pm_fx_init captures them) */
 } pmfx;
 
@@ -142,6 +186,43 @@ static int32_t pmfx_crush(int32_t x, int32_t *lp, int32_t *hold, uint32_t *cnt)
     return lp[1];
 }
 
+/* one noise-bed sample, per channel: xorshift32 white noise through the world's shape — RAIN: two moving
+ * averages (each (x + x')/2, a zero at Nyquist — a one-pole LP alone only *shelves* up there, which left the
+ * noise hissing over everything) into two one-pole LPs (~4.7 kHz) and an HP tracker (~800 Hz): a patter
+ * sitting in 1..6 kHz, lifted x1.5 (the averages and poles cost amplitude); RUMBLE: two cascaded LPs
+ * (~120 Hz), lifted x2 (the second pole barely attenuates the first one's already-low output, so the rumble
+ * needs no big lift — just enough to feel the thunder). Returned at the world's level; the caller adds it to the
+ * signal before the filtering stages, so a world's filter shapes the bed too (STORM's low-pass muffles its
+ * own rain). */
+static int32_t pmfx_noise(uint32_t ch)
+{
+    uint32_t s = pmfx.nz[ch];
+    int32_t n, out = 0;
+    s ^= s << 13; s ^= s >> 17; s ^= s << 5;
+    pmfx.nz[ch] = s;
+    n = (int32_t)(s >> 16) - 32768;                     /* white, Q15-ish */
+    if (pmfx.noise_mode & PMFX_NZ_RAIN) {
+        int32_t m1, m, v;
+        m1 = (n + pmfx.nlp[ch][0]) >> 1;                /* the first moving average */
+        pmfx.nlp[ch][0] = n;
+        m = (m1 + pmfx.nlp[ch][1]) >> 1;                /* the second, on the first one's output */
+        pmfx.nlp[ch][1] = m1;
+        pmfx.nlp[ch][2] += mulq15(m - pmfx.nlp[ch][2], PMFX_RAIN_LP_K);
+        pmfx.nlp[ch][3] += mulq15(pmfx.nlp[ch][2] - pmfx.nlp[ch][3], PMFX_RAIN_LP_K);
+        pmfx.nlp[ch][4] += mulq15(pmfx.nlp[ch][3] - pmfx.nlp[ch][4], PMFX_RAIN_HP_K);
+        v = pmfx.nlp[ch][3] - pmfx.nlp[ch][4];
+        out += v + (v >> 1);                            /* x1.5: the patter's level back */
+    }
+    if (pmfx.noise_mode & PMFX_NZ_RUMBLE) {
+        pmfx.nrum[ch][0] += mulq15(n - pmfx.nrum[ch][0], PMFX_RUM_K);
+        pmfx.nrum[ch][1] += mulq15(pmfx.nrum[ch][0] - pmfx.nrum[ch][1], PMFX_RUM_K);
+        out += pmfx.nrum[ch][1] * 2;                /* x2: the second pole barely attenuates the first
+                                                            * one's already-low output, so the rumble needs
+                                                            * no big lift — just enough to feel the thunder */
+    }
+    return mulq15(out, pmfx.noise_q15);
+}
+
 /* ---------------------------------------------------- the world's takeover --- */
 /* the new world's row -> the coefficients and the globals, at silence (the ISR) or at power-on (pm_fx_init) */
 static void pm_fx_apply(void)
@@ -154,6 +235,10 @@ static void pm_fx_apply(void)
     pmfx.crush_hm = c->crush_hold ? c->crush_hold - 1u : 0u;   /* (unused without the crush stage) */
     pmfx.crush_k = 2000 + c->crush_lp * 240;                      /* Q15: 0 ~ 430 Hz .. 127 ~ open */
     pmfx.lfo_inc = LFO_INC[c->lfo_rate & 127] / CTL;              /* per sample, as fx.c's chorus */
+    pmfx.noise_mode = c->noise_mode;
+    pmfx.noise_q15 = c->noise_level * 258;
+    pmfx.nz[0] = 0x12345678u;                                     /* xorshift must not start at 0 */
+    pmfx.nz[1] = 0x9ABCDEF0u;
     for (i = 0; i < PMFX_NG; i++)                                 /* the buses' own parameters */
         song.g[PMFX_GID[i]] = c->g[i] == PMFX_GDEF ? pmfx.gdef[i] : (int16_t)c->g[i];
     memset(pmfx.z, 0, sizeof pmfx.z);
@@ -162,6 +247,12 @@ static void pm_fx_apply(void)
     memset(pmfx.clp, 0, sizeof pmfx.clp);
     memset(pmfx.chold, 0, sizeof pmfx.chold);
     memset(pmfx.ccnt, 0, sizeof pmfx.ccnt);
+    memset(pmfx.nlp, 0, sizeof pmfx.nlp);
+    memset(pmfx.nrum, 0, sizeof pmfx.nrum);
+    pmfx.bed_idle = PMFX_BED_HOLD;               /* a new world's bed starts off (the swap happens at w = 0,
+                                                  * so this is click-free); playing sound restarts the hold
+                                                  * within one block, and the gain glides back in ~3 ms */
+    pmfx.bed_g = 0;
 }
 
 /* the insert on the summed block, in place (mix_l / mix_r hold dry+wet at the master level, as fx.c's own
@@ -192,12 +283,32 @@ static void pm_fx_process(uint32_t n)
         int32_t lfo = (osc_sine(pmfx.lfo) + 32768) >> 1;      /* 0 .. 32767 */
         pmfx.ph_a = -31130 + mulq15(lfo, 3000 + c->ph_depth * 205);   /* -0.95 .. up (Q15), as Skiff */
     }
+    /* the noise bed only while the toy is being played: this block's peak (mix_l / mix_r hold the sum at the
+     * master level) restarts the hold; silence for PMFX_BED_HOLD samples fades the bed out */
+    {
+        int32_t pk = 0, a;
+        for (i = 0; i < n; i++) {
+            a = mix_l[i] < 0 ? -mix_l[i] : mix_l[i];
+            if (a > pk) pk = a;
+            a = mix_r[i] < 0 ? -mix_r[i] : mix_r[i];
+            if (a > pk) pk = a;
+        }
+        if (pk > PMFX_BED_PEAK)
+            pmfx.bed_idle = 0;
+        else if (pmfx.bed_idle < PMFX_BED_HOLD + n)
+            pmfx.bed_idle += n;
+    }
     for (i = 0; i < n; i++) {
+        int32_t bt;
         pmfx.w += clamp(pmfx.w_target - pmfx.w, -PMFX_SLOPE, PMFX_SLOPE);
+        bt = pmfx.bed_idle < PMFX_BED_HOLD ? 32768 : 0;  /* the bed follows the playing, not the world's fade */
+        pmfx.bed_g += clamp(bt - pmfx.bed_g, -PMFX_SLOPE, PMFX_SLOPE);
         pmfx.lfo += pmfx.lfo_inc;
         for (ch = 0; ch < 2; ch++) {
             int32_t *b = ch ? mix_r : mix_l;
             int32_t dry = b[i], x = dry;
+            if ((c->insert & PMFX_Noise) && (pmfx.bed_g || bt))
+                x += mulq15(pmfx_noise((uint32_t)ch), pmfx.bed_g);   /* the bed joins before the filters */
             if (c->insert & PMFX_Crush)
                 x = pmfx_crush(x, pmfx.clp[ch], &pmfx.chold[ch], &pmfx.ccnt[ch]);
             if (c->insert & PMFX_SVF)
@@ -262,10 +373,11 @@ static void pm_fx_set_world(uint32_t world)
 }
 
 /* the part's send offsets for a world (pm_sound_apply adds them to its own pet / SPACE base) */
-static void pm_fx_sends(uint32_t world, int32_t *rev, int32_t *dly, int32_t *chor)
+static void pm_fx_sends(uint32_t world, int32_t *rev, int32_t *dly, int32_t *chor, int32_t *dist)
 {
     const pm_fx_cfg_t *c = &PM_FX_CFG[world % PM_NWORLD];
     *rev = c->rev_off;
     *dly = c->dly_off;
     *chor = c->chor_off;
+    *dist = c->dist_off;
 }

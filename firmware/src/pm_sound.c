@@ -56,9 +56,9 @@ static void pm_sound_apply(uint32_t pet, int32_t preset, int32_t tone, int32_t w
     static const uint8_t REV[PM_NPET] = {[PM_MONKEY] = 26, [PM_CAT] = 30, [PM_DOG] = 44, [PM_LLAMA] = 56};
     track_t *t = &trk[PM_PART];
     const int8_t *w;
-    int32_t len, morph = tone, rev_off, dly_off, chor_off;
+    int32_t len, morph = tone, rev_off, dly_off, chor_off, dist_off;
     world %= PM_NWORLD;
-    pm_fx_sends((uint32_t)world, &rev_off, &dly_off, &chor_off);
+    pm_fx_sends((uint32_t)world, &rev_off, &dly_off, &chor_off, &dist_off);
     preset = clamp(preset, 0, (int32_t)PM_NPRESET - 1);
     w = PM_MORPH[preset];
     len = clamp(tone * w[PMM_LEN] + length, -16, 16);
@@ -71,6 +71,7 @@ static void pm_sound_apply(uint32_t pet, int32_t preset, int32_t tone, int32_t w
         t->p[P_REV] = (int16_t)clamp(REV[pet % PM_NPET] + space * 7 + rev_off, 0, 127);
         t->p[P_DLY] = (int16_t)clamp((space > 0 ? space * 12 : 0) + dly_off, 0, 127);
         t->p[P_CHOR] = (int16_t)clamp(chor_off, 0, 127);   /* the chorus send is the world's own */
+        t->p[P_DIST] = (int16_t)clamp(dist_off, 0, 127);   /* .. and so is the drive */
     }
     t->p[P_E1] = (int16_t)clamp(morph * w[PMM_FB] / 8, -7, 7);
     t->p[P_E2] = (int16_t)clamp(morph * w[PMM_MLVL], -64, 63);

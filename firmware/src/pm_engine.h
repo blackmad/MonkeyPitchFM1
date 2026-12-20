@@ -39,7 +39,8 @@
 #define PM_PHRASE_MS 500u        /* two or more keys held this long: the phrase */
 #define PM_REPEAT_MS 280u        /* a drum key held this long: its repeat */
 #define PM_NPRESET 16u           /* the sounds (tools/gen_pm_patches.py): four a pet, the pet's own first */
-#define PM_NWORLD 6u             /* the environments (pm_ui.c PM_WORLDS): night, sea, balloons, space, meadow, snow */
+#define PM_NWORLD 12u            /* the environments (pm_ui.c PM_WORLDS): night, sea, balloons, space, meadow, snow,
+                                  * canyon, candy, jungle, storm, spooky, circus */
 #define PM_ECHO_VEL 46u          /* the echo's velocity (a key's is 104 .. 76) */
 #define PM_MASH_MS 260u          /* three presses within this: a run */
 #define PM_RUN_N 6u              /* a run's notes (sixteenths) */

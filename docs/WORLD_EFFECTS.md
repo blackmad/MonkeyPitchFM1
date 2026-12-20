@@ -1,19 +1,21 @@
 # World-Based Effects Chains
 
-The WORLD knob (ALGORITHM) changes both the scene and the sound. Each of the six environments has its own
+The WORLD knob (ALGORITHM) changes both the scene and the sound. Each of the twelve environments has its own
 audio chain, applied to the full mix (synth, drums and the spoken voice together). Implemented in
 `firmware/src/pm_fx.c`; the DSP is adapted from **Skiff** (illuminus5/Skiff, GPL-3.0-only, same Felucca `fx.c`
 lineage), credited in the file header.
 
 ## What a world changes
 
-1. **Sends** — offsets on the synth part's reverb / delay sends and its chorus send (which is wholly the
-   world's). Added in `pm_sound.c` `pm_sound_apply()` on top of the pet's own reverb base and the SPACE knob.
+1. **Sends** — offsets on the synth part's reverb / delay / chorus / drive sends. Added in `pm_sound.c`
+   `pm_sound_apply()` on top of the pet's own base and the SPACE knob.
 2. **Globals** — the shared buses' parameters (`song.g`: delay time / feedback / colour, reverb size / damp,
    chorus rate / depth), written when the new world takes over. Power-on defaults are captured by
    `pm_fx_init()` and restored by worlds that don't override a field.
 3. **Insert** — a master insert on the summed mix, between `fx.c`'s dry+wet sum and `master_out()` (the same
-   place `perform.c`'s `perf_master` inserts the FX hold layer). Three stages, each world picking its chain:
+   place `perform.c`'s `perf_master` inserts the FX hold layer). Four stages, each world picking its chain:
+   - **Noise bed** — a xorshift32 white source shaped per world (below), added to the signal *before* the
+     filtering stages so a world's filter shapes its own bed (STORM's low-pass muffles its own rain).
    - **Crusher** — bit reduction (rounded, Skiff's `ins_shape` IT_CRUSH), sample-hold (1/2/4/8 samples) and a
      two-pole post low-pass.
    - **SVF** — the trapezoidal state-variable filter of `dsp.c` as Skiff's `ins_filter` runs it: LP or HP
@@ -21,26 +23,49 @@ lineage), credited in the file header.
    - **Phaser** — four first-order allpasses swept by an LFO (Skiff's `cho_mode` PHASER branch), run at an
      eighth of the input for headroom, with feedback.
 
-## The six worlds
+## The noise bed (JUNGLE, STORM)
 
-| World | Insert | Sends / globals | Character |
-| --- | --- | --- | --- |
-| NIGHT | none (bypass, bit-identical) | defaults | clean, the pet's own reverb + SPACE delay |
-| SEA | resonant LP ~500 Hz, cutoff wobbling ±12 steps at 0.3 Hz, full wet | reverb size 127, send +40; delay send killed | underwater, burbly |
-| BALLOONS | gentle HP 300 Hz, full wet | chorus rate 30 / depth 90, send +50; 16th delay, feedback 40 | floating, thin and dreamy |
-| SPACE | 4-stage phaser, 0.5 Hz, deep, feedback 40, half wet | quarter delay, feedback 90, send +30; reverb size 127, +30 | cosmic, swirling, long tails |
-| MEADOW | gentle HP 150 Hz, full wet | 32nd bright slap (colour 100), feedback 30; reverb −20; chorus +15 | open, airy, dry |
-| SNOW | crusher (10 bits taken, hold 4) → LP 3 kHz, full wet | reverb size 100, send +35; delay −20 | cold, crunchy lo-fi |
+Rain is white noise through two moving averages (each `(x + x')/2` — a true zero at Nyquist; a one-pole LP
+alone only *shelves* up there, which left the noise hissing over everything) into two one-pole LPs (~4.7 kHz)
+and an HP tracker (~800 Hz): a patter sitting in 1..6 kHz. Thunder is two cascaded one-pole LPs at ~120 Hz
+(the second pole barely attenuates the first one's already-low output, so it needs almost no lift).
+
+The bed plays **only while the toy is being played**: a block whose mix peak exceeds `PMFX_BED_PEAK` (400)
+restarts a 2 s hold (`PMFX_BED_HOLD`); silence past the hold glides the bed's gain to 0 over ~3 ms. The detector watches the dry sum, so the bed never triggers itself. Note the toy's idle random melodies count as
+"being played" — the rain plays on through them and fades ~2 s after the toy falls silent (M3 replaces those
+melodies with the smart echo).
+
+## The twelve worlds
+
+| # | World | Insert | Sends / globals | Character |
+| --- | --- | --- | --- | --- |
+| 0 | NIGHT | none (bypass, bit-identical) | defaults | clean, the pet's own reverb + SPACE delay |
+| 1 | SEA | resonant LP ~500 Hz, cutoff wobbling ±12 steps at 0.3 Hz, full wet | reverb size 127, send +40; delay send killed | underwater, burbly |
+| 2 | BALLOONS | gentle HP 300 Hz, full wet | chorus rate 30 / depth 90, send +50; 16th delay, feedback 40 | floating, thin and dreamy |
+| 3 | SPACE | 4-stage phaser, 0.5 Hz, deep, feedback 40, half wet | quarter delay, feedback 90, send +30; reverb size 127, +30 | cosmic, swirling, long tails |
+| 4 | MEADOW | gentle HP 150 Hz, full wet | 32nd bright slap (colour 100), feedback 30; reverb −20; chorus +15 | open, airy, dry |
+| 5 | SNOW | crusher (10 bits taken, hold 4) → LP 3 kHz, full wet | reverb size 100, send +35; delay −20 | cold, crunchy lo-fi |
+| 6 | CANYON | gentle HP 150 Hz, full wet | quarter delay, feedback 65, dark colour 20, send +55; reverb −10 | big dry slap-back echoes |
+| 7 | CANDY | HP 300 Hz, full wet | fast light chorus (1.2 Hz, depth 40, +40); bright 16th delay (colour 110, +25); reverb size 80, +15 | sweet, bright sparkle |
+| 8 | JUNGLE | rain bed (level 16) | 32nd canopy slap (feedback 35, colour 80, +20); reverb +10 | wet green patter under the toy |
+| 9 | STORM | rain + rumble beds (level 20) → LP 1.5 kHz, full wet | reverb size 110, +30; delay −20 | muffled rain and thunder |
+| 10 | SPOOKY | slow shallow phaser (0.15 Hz, depth 60, fb 30, 3/4 wet) | slow deep chorus (0.19 Hz, depth 70, +30); long dark reverb (size 127, damp 100, +40); delay −30 | eerie, dark, swaying |
+| 11 | CIRCUS | none (sends only) | fast chorus (+35); 16th oom-pah delay (fb 45, colour 100, +30); reverb size 70, +15; drive +25 | bright, bouncy |
 
 Cutoff indices are the `dsp.c` log scale (0..127 → 30 Hz..16 kHz): 32 ≈ 150 Hz, 47 ≈ 300 Hz, 57 ≈ 500 Hz,
-93 ≈ 3 kHz. LFO rates are `LFO_INC` indices (0.05..40 Hz log): 34 ≈ 0.3 Hz, 44 ≈ 0.5 Hz.
+79 ≈ 1.5 kHz, 93 ≈ 3 kHz. LFO rates are `LFO_INC` indices (0.05..40 Hz log): 21 ≈ 0.15 Hz, 34 ≈ 0.3 Hz,
+44 ≈ 0.5 Hz, 60 ≈ 1.2 Hz. Delay times are `fx.c`'s `DIV_DEN` divisions of a quarter note: 0 = quarter,
+2 = sixteenth, 3 = 32nd.
+
+The pets' home worlds (`pm_world_home`: Monkey→MEADOW, Cat→NIGHT, Dog→BALLOONS, Llama→SPACE) all sit in the
+original six — unchanged by the six new worlds.
 
 ## Click-free switching
 
 The UI thread only posts the new world (`pmfx.pending`). The audio ISR fades the insert's wet share to 0 over
 ~2.9 ms (`PMFX_SLOPE` 256/sample), swaps the configuration and clears all states at silence, then fades back to
-the new world's wet share. A world with wet share 0 (NIGHT) leaves `pm_fx_active()` false and `fx.c`'s own mix
-loop runs, bit-identical. Measured: max sample step at a switch 123–229 vs 1471–2902 while sounding.
+the new world's wet share. A world with wet share 0 (NIGHT, CIRCUS) leaves `pm_fx_active()` false and `fx.c`'s
+own mix loop runs, bit-identical. Measured: max sample step at a switch 123–229 vs 1471–2902 while sounding.
 
 ## The fx.c hook
 
@@ -52,22 +77,27 @@ Recorded in `docs/UPSTREAM.md`.
 
 ## Verification (host emulator, 2026-12-20)
 
-- All six worlds rendered to WAV with identical note scripts; measured differences: spectral centroid
-  647 Hz (SEA) .. 2099 Hz (BALLOONS) vs 998 Hz (NIGHT); SEA's 2–6 kHz band energy 0.098 → 0.018 (LP working);
-  BALLOONS' <300 Hz band 0.425 → 0.131 (HP working); SPACE tail RMS 1298 vs NIGHT 969 (long delay + reverb).
-- SEA's wobble: spectral centroid oscillates 1207–2983 Hz over successive windows.
-- SNOW's crusher: A/B render with the stage disabled — 77.6% of samples differ; algorithm replica confirms
-  exact 4-sample hold and 1024-multiple quantization levels.
-- Phaser: algorithm replica shows deep moving notches at 50% wet.
-- CPU: heaviest load (8 FM6 voices, phrase, busiest beat, 13 drum keys) in SPACE (the most expensive insert):
-  device estimate max 1390 µs of the 2902 µs block budget (48%), zero blocks over 80%. Light scripts with
-  inserts active: 15–20%.
-- `tests/run_pm_tests.sh` passes; the device unit syntax-checks clean.
+- All twelve worlds rendered to WAV with identical note scripts; every world measures distinct (RMS, decay
+  tail, spectral centroid, band energies). Highlights vs NIGHT (centroid 998 Hz, tail RMS 67): SEA 647 Hz /
+  628 (dark, huge reverb); BALLOONS 2099 Hz / 36 (thin, short); SPACE 1073 Hz / 430 (phaser + long delay);
+  CANYON 1723 Hz / 298 (quarter-note echo bumps visible in the envelope); CANDY 1939 Hz / 33; SPOOKY 754 Hz /
+  470 (dark, long); JUNGLE 3343 Hz with the rain bed under the mix (bed-only RMS 816 vs the full NIGHT mix's
+  1620); STORM 988 Hz, bed-only RMS 581, >6 kHz band 0.022 (its own LP muffles the rain).
+- The bed's activity gate: after the last note the bed holds ~2 s, plays on through the toy's idle melody
+  phrase, then fades to digital silence (per-second RMS 765 → 501 → 1).
+- Rain spectrum: energy concentrated in 2–6 kHz (0.47) with rolloff above 11 kHz; an earlier one-pole-only
+  chain measured 0.62 of its energy above 6 kHz (hiss) — the moving averages fixed it.
+- Visuals: screenshots of all twelve worlds (decor: cacti, lollipops, vines, rain streaks, ghosts, tent
+  stripes, crescent moon); event particles verified (CIRCUS confetti on notes, NIGHT bubbles, STORM rain);
+  STORM's lightning caught on rapid shots — sky brightness 57 → 174 for ~150 ms every 2.5–7 s.
+- CPU: noise worlds 16–17% avg / 27% max of the 2902 µs block budget; the full test suite's heaviest load
+  peaks at 48%; zero blocks over budget; at most 112 of 225 LCD tiles in a frame.
+- `tests/run_pm_tests.sh` passes (439,253 checks, 0 failed); the device unit syntax-checks clean.
 - Not yet verified: listening on real hardware, and the exact effect intensities (the config table in
   `pm_fx.c` is meant to be tuned by ear).
 
 ## Memory
 
-The insert is state-only: ~200 bytes of RAM (filter integrators, phaser states, crush hold), no new buffers.
-All worlds share one set of processors — a world is a parameter row, not its own DSP. The sends and globals
-reuse the existing buses and their buffers.
+The insert is state-only: ~250 bytes of RAM (filter integrators, phaser states, crush hold, noise filter
+states), no new buffers. All worlds share one set of processors — a world is a parameter row, not its own DSP.
+The sends and globals reuse the existing buses and their buffers.

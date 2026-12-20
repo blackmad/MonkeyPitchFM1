@@ -40,7 +40,8 @@
 /* a sound's particles (BUBBLE .. PUFF: a note's, by the world; POP a drum's; RIPPLE a kick's), then the world's own
  * movers (from CLOUD), which a sound's never push out */
 enum { PMP_FREE, PMP_BUBBLE, PMP_AIR, PMP_BALLOON, PMP_STAR, PMP_FLOWER, PMP_PUFF, PMP_POP, PMP_FIREWORK, PMP_RIPPLE,
-       PMP_CLOUD, PMP_FLAKE, PMP_FIREFLY, PMP_BAND, PMP_FISH, PMP_SHOOT, PMP_BUTTERFLY };
+       PMP_CLOUD, PMP_FLAKE, PMP_FIREFLY, PMP_BAND, PMP_FISH, PMP_SHOOT, PMP_BUTTERFLY,
+       PMP_RAIN, PMP_SPRINKLE, PMP_CONFETTI, PMP_GHOST, PMP_DUST };   /* from PMP_CLOUD: the world's movers */
 typedef struct {
     uint8_t type, r;                              /* r: a bubble's radius, a pop's first radius */
     int16_t x, y;                                 /* where it began */
@@ -86,6 +87,7 @@ static struct {
     uint8_t far_y[240], near_y[240];
     const pm_world_t *world;                      /* WORLD's (PM_WORLDS): its colours, its ground and what moves in it */
     uint32_t drift_t, drift_ph, seed;             /* the sky's slow drift towards the accent: its clock and phase; a PRNG */
+    uint32_t flash_t0, flash_next;                /* STORM's lightning: when the last flash began, the next one's delay */
     uint8_t drift_row;                            /* the tile row recoloured next */
     uint32_t frames, tiles, tiles_max;            /* diagnostics: frames drawn, tiles sent, the most in a frame */
 } pu;
@@ -260,7 +262,8 @@ static void pm_foot_dirty(void) { pm_dirty(0, PM_DOTS_Y - 12, 240, 24); }
  * (the moon and stars, a sun, a ringed planet, seaweed up from the ground), what moves about in it (the movers: so
  * many of a kind) and what a synth note sends up */
 enum { PMG_HILLS, PMG_SEABED, PMG_MOON };
-enum { PMD_NONE, PMD_MOONSTARS, PMD_STARS, PMD_SUN, PMD_PLANET, PMD_SEAWEED };
+enum { PMD_NONE, PMD_MOONSTARS, PMD_STARS, PMD_SUN, PMD_PLANET, PMD_SEAWEED,
+       PMD_CACTUS, PMD_LOLLIPOP, PMD_VINES, PMD_STRIPES, PMD_LIGHTNING };
 struct pm_world { const char *name; uint16_t top, bottom, accent, far, near; uint8_t ground, decor, mover, nmover, note; };
 static const pm_world_t PM_WORLDS[PM_NWORLD] = {
     {"NIGHT", PM_RGB(24, 16, 66), PM_RGB(78, 48, 128), PM_RGB(110, 70, 170), PM_RGB(48, 32, 102), PM_RGB(30, 20, 72), PMG_HILLS, PMD_MOONSTARS, PMP_FIREFLY, 2, PMP_BUBBLE},
@@ -269,6 +272,12 @@ static const pm_world_t PM_WORLDS[PM_NWORLD] = {
     {"SPACE", PM_RGB(4, 2, 18), PM_RGB(26, 10, 54), PM_RGB(120, 60, 200), PM_RGB(78, 74, 92), PM_RGB(54, 50, 66), PMG_MOON, PMD_PLANET, PMP_SHOOT, 1, PMP_STAR},
     {"MEADOW", PM_RGB(120, 190, 240), PM_RGB(200, 232, 250), PM_RGB(255, 240, 160), PM_RGB(112, 192, 92), PM_RGB(72, 152, 62), PMG_HILLS, PMD_SUN, PMP_BUTTERFLY, 3, PMP_FLOWER},
     {"SNOW", PM_RGB(16, 24, 60), PM_RGB(92, 112, 164), PM_RGB(200, 220, 255), PM_RGB(192, 202, 232), PM_RGB(152, 166, 212), PMG_HILLS, PMD_STARS, PMP_FLAKE, 5, PMP_PUFF},
+    {"CANYON", PM_RGB(70, 130, 200), PM_RGB(250, 190, 120), PM_RGB(255, 220, 150), PM_RGB(190, 110, 60), PM_RGB(150, 80, 40), PMG_HILLS, PMD_CACTUS, PMP_DUST, 2, PMP_PUFF},
+    {"CANDY", PM_RGB(255, 170, 210), PM_RGB(255, 220, 240), PM_RGB(255, 255, 255), PM_RGB(240, 150, 200), PM_RGB(210, 120, 180), PMG_HILLS, PMD_LOLLIPOP, PMP_SPRINKLE, 3, PMP_STAR},
+    {"JUNGLE", PM_RGB(10, 60, 40), PM_RGB(40, 120, 70), PM_RGB(120, 220, 140), PM_RGB(20, 90, 50), PM_RGB(10, 60, 35), PMG_HILLS, PMD_VINES, PMP_RAIN, 5, PMP_FLOWER},
+    {"STORM", PM_RGB(30, 34, 50), PM_RGB(70, 80, 100), PM_RGB(180, 190, 220), PM_RGB(40, 46, 62), PM_RGB(25, 30, 42), PMG_HILLS, PMD_LIGHTNING, PMP_RAIN, 6, PMP_PUFF},
+    {"SPOOKY", PM_RGB(30, 10, 50), PM_RGB(60, 90, 70), PM_RGB(140, 255, 170), PM_RGB(40, 30, 60), PM_RGB(25, 20, 40), PMG_HILLS, PMD_MOONSTARS, PMP_GHOST, 2, PMP_PUFF},
+    {"CIRCUS", PM_RGB(200, 40, 60), PM_RGB(250, 200, 120), PM_RGB(255, 220, 100), PM_RGB(180, 60, 70), PM_RGB(140, 40, 50), PMG_HILLS, PMD_STRIPES, PMP_CONFETTI, 4, PMP_FIREWORK},
 };
 /* the sky's colour at row y: the world's top .. bottom, drifting slowly towards its accent in a wave that
  * travels down the sky (the drift: one tile row a tick, so the whole sky washes over in a few seconds) */
@@ -415,6 +424,33 @@ static int pm_part_at(const pm_part_t *p, uint32_t now, int32_t *x, int32_t *y, 
         *y = p->y + ((sine_i(age << 21) * 9) >> 15);
         *r = (age / 90u) & 1u ? 3 : 2;
         return *x < 250;
+    case PMP_RAIN:                                                   /* fast, near-vertical streaks */
+        *y = p->y + (int32_t)(age * 230u / 1000u);
+        *x = p->x + ((sine_i(age << 23) * 2) >> 15);
+        *r = 1;
+        return *y < 208;
+    case PMP_SPRINKLE:                                               /* a slow pastel fall, swaying */
+        *y = p->y + (int32_t)(age * 22u / 1000u);
+        *x = p->x + ((sine_i(age << 21) * 5) >> 15);
+        *r = 1;
+        return *y < 160;
+    case PMP_CONFETTI:                                               /* a fluttering fall */
+        *y = p->y + (int32_t)(age * 38u / 1000u);
+        *x = p->x + ((sine_i(age << 20) * 12) >> 15);
+        *r = 2;
+        return *y < 205;
+    case PMP_GHOST:                                                  /* drifts up, swaying, 9 s */
+        if (age >= 9000u)
+            return 0;
+        *y = p->y - (int32_t)(age * 10u / 1000u);
+        *x = p->x + ((sine_i(age << 21) * 9) >> 15);
+        *r = p->r;
+        return *y > PM_HUD_H + 12;
+    case PMP_DUST:                                                   /* a tumbleweed along the ground */
+        *x = p->x + (int32_t)(age * 26u / 1000u);
+        *y = p->y - ((sine_i(age << 22) * 5) >> 15) - 2;
+        *r = p->r;
+        return *x < 252;
     default:
         return 0;
     }
@@ -448,6 +484,12 @@ static void pm_world_movers(uint32_t now)
             p->col = PM_C_DOT[(r >> 14) % 4u]; break;
         case PMP_SHOOT: p->x = (int16_t)(10 + r % 120u); p->y = (int16_t)(PM_HUD_H + 4 + (r >> 8) % 40u); p->r = 2; p->col = PM_C_CREAM; break;
         case PMP_BUTTERFLY: p->x = (int16_t)(r % 160u); p->y = (int16_t)(60 + (r >> 8) % 90u); p->r = 3; p->col = PM_C_NOTE[(r >> 14) % 5u]; break;
+        case PMP_RAIN: p->x = (int16_t)(r % 240u); p->y = (int16_t)(PM_HUD_H + 2); p->r = 1; p->col = pm_mix(pu.world->accent, PM_C_CREAM, 110); break;
+        case PMP_SPRINKLE: p->x = (int16_t)(r % 240u); p->y = (int16_t)(PM_HUD_H + 2); p->r = 1; p->col = PM_C_NOTE[(r >> 14) % 5u]; break;
+        case PMP_CONFETTI: p->x = (int16_t)(r % 240u); p->y = (int16_t)(PM_HUD_H + 2); p->r = 2; p->col = PM_C_DOT[(r >> 14) % 4u]; break;
+        case PMP_GHOST: p->x = (int16_t)(20 + r % 200u); p->y = (int16_t)(130 + (r >> 8) % 60u); p->r = (uint8_t)(5 + (r >> 12) % 3u);
+            p->col = pm_mix(pu.world->accent, PM_C_CREAM, 150); break;
+        case PMP_DUST: p->x = -8; p->y = (int16_t)(188 + (r >> 8) % 12u); p->r = 3; p->col = pm_mix(pu.world->accent, pu.hill_near, 70); break;
         default: p->x = (int16_t)(r % 60u); p->y = (int16_t)(34 + (r >> 6) % 50u); p->r = (uint8_t)(5 + (r >> 12) % 3u); break;
         }
         pm_part_dirty(p, now);
@@ -476,6 +518,8 @@ static void pm_part_dirty(const pm_part_t *p, uint32_t now)
         pm_dirty(x - r - 2, y - r - 1, 2 * r + 5, 2 * r + 3);
     else if (p->type == PMP_FIREWORK)
         pm_dirty(x - r - 3, y - r - 3, 2 * r + 7, 2 * r + 7);
+    else if (p->type == PMP_RAIN)
+        pm_dirty(x - 1, y - 12, 4, 16);
     else
         pm_dirty(x - r - 1, y - r - 1, 2 * r + 3, 2 * r + 3);
 }
@@ -694,6 +738,9 @@ static const char *const PM_KNOB_NAME[PM_NKNOB] = {"SPEED", "BUSY", "BOUNCE", "S
 static const int8_t PM_RING[20][2] = {{28, 0}, {27, 3}, {23, 5}, {17, 7}, {9, 9}, {0, 9}, {-9, 9}, {-17, 7}, {-23, 5}, {-27, 3},
                                        {-28, 0}, {-27, -3}, {-23, -5}, {-17, -7}, {-9, -9}, {0, -9}, {9, -9}, {17, -7}, {23, -5}, {27, -3}};
 static const uint8_t PM_WEED_X[4] = {28, 62, 186, 214};
+static const uint8_t PM_CACTUS_X[3] = {34, 128, 206};       /* CANYON's cacti */
+static const uint8_t PM_LOLLI_X[2] = {62, 172};             /* CANDY's lollipops */
+static const uint8_t PM_VINE_X[4] = {28, 84, 156, 212};     /* JUNGLE's vines */
 #define PM_SUN_X 196
 #define PM_SUN_Y 46
 
@@ -707,10 +754,20 @@ static void pm_scene_paint(int32_t x0, int32_t y0, int32_t w, int32_t h, uint32_
     pg.w = w;
     pg.h = h;
     for (y = 0; y < h; y++) {                     /* the sky and the hills */
-        uint16_t *row = cv_px + y * w, sky = swap16(pu.sky[y0 + y]);
-        uint16_t far = swap16(pm_mix(pu.hill_far, pu.sky[y0 + y], 60)), near = swap16(pu.hill_near);
+        uint16_t *row = cv_px + y * w;
+        uint16_t sk = pu.sky[y0 + y], sky, sky2 = 0, far, near;
+        int flash = pu.flash_t0 && now - pu.flash_t0 < 130u;   /* STORM's lightning brightens everything */
+        if (flash)
+            sk = pm_mix(sk, PM_C_CREAM, 170);
+        sky = swap16(sk);
+        far = swap16(pm_mix(pu.hill_far, sk, 60));
+        near = swap16(flash ? pm_mix(pu.hill_near, PM_C_CREAM, 60) : pu.hill_near);
+        if (pu.world->decor == PMD_STRIPES)       /* CIRCUS's tent stripes, in the sky only */
+            sky2 = swap16(pm_mix(sk, pu.world->accent, 90));
         for (x = 0; x < w; x++)
-            row[x] = y0 + y >= pu.near_y[x0 + x] ? near : y0 + y >= pu.far_y[x0 + x] ? far : sky;
+            row[x] = y0 + y >= pu.near_y[x0 + x] ? near :
+                     y0 + y >= pu.far_y[x0 + x] ? far :
+                     (sky2 && (((x0 + x) / 20u) & 1u)) ? sky2 : sky;
     }
     if (pu.world->ground == PMG_MOON && y0 + h > 160) {   /* craters on the moon's surface */
         static const uint8_t CR[5][3] = {{30, 211, 6}, {90, 216, 4}, {158, 213, 7}, {205, 217, 4}, {120, 219, 3}};
@@ -726,6 +783,42 @@ static void pm_scene_paint(int32_t x0, int32_t y0, int32_t w, int32_t h, uint32_
                 int32_t sx = PM_WEED_X[i] + ((sine_i(((uint32_t)y << 25) + (now << 17) + ((uint32_t)i << 29)) * (212 - y)) >> 18);
                 pg_px(sx, y, pm_mix(pu.world->accent, pu.hill_near, 110));
                 pg_px(sx + 1, y, pm_mix(pu.world->accent, pu.hill_near, 150));
+            }
+        }
+    }
+    if (pu.world->decor == PMD_CACTUS && y0 + h > 150) {   /* CANYON: three cacti on the desert floor */
+        uint16_t col = pm_mix(PM_RGB(70, 150, 80), pu.world->accent, 40);
+        for (i = 0; i < 3; i++) {
+            int32_t cx = PM_CACTUS_X[i], base = pu.near_y[cx] + 2, top = base - 26 - (i & 1u) * 10, yy, ay;
+            for (yy = top; yy < base; yy++) { pg_px(cx, yy, col); pg_px(cx + 1, yy, col); }
+            pg_disc(cx, top, 2, 0, 8, col);                    /* the rounded top */
+            ay = base - 12 - (i & 1u) * 4;                     /* one arm, alternating sides */
+            if (i & 1u) {
+                for (yy = cx + 2; yy <= cx + 6; yy++) pg_px(yy, ay, col);
+                for (yy = ay; yy > ay - 9; yy--) pg_px(cx + 6, yy, col);
+            } else {
+                for (yy = cx - 6; yy < cx - 1; yy++) pg_px(yy, ay, col);
+                for (yy = ay; yy > ay - 9; yy--) pg_px(cx - 6, yy, col);
+            }
+        }
+    }
+    if (pu.world->decor == PMD_LOLLIPOP && y0 + h > 150) {     /* CANDY: two lollipops in the field */
+        for (i = 0; i < 2; i++) {
+            int32_t cx = PM_LOLLI_X[i], base = pu.near_y[cx] + 2, top = base - 22, yy;
+            for (yy = top; yy < base; yy++) pg_px(cx, yy, PM_C_CREAM);   /* the stick */
+            pg_disc(cx, top - 6, 8, 0, 8, pu.world->accent);              /* the head: a concentric swirl */
+            pg_disc(cx, top - 6, 5, 0, 8, pm_mix(pu.world->accent, PM_C_CREAM, 90));
+            pg_disc(cx - 1, top - 7, 2, 0, 8, PM_C_CREAM);
+        }
+    }
+    if (pu.world->decor == PMD_VINES && y0 < 150) {            /* JUNGLE: vines hanging from the canopy */
+        for (i = 0; i < 4; i++) {
+            int32_t len = 46 + (i & 1u) * 30, yy;
+            for (yy = PM_HUD_H; yy < PM_HUD_H + len; yy++) {
+                int32_t sx = PM_VINE_X[i] + ((sine_i(((uint32_t)yy << 25) + (now << 17) + ((uint32_t)i << 29)) * 6) >> 15);
+                pg_px(sx, yy, pm_mix(PM_RGB(40, 120, 60), pu.world->accent, 50));
+                if ((yy - PM_HUD_H) % 14 == 0)
+                    pg_px(sx + 1, yy, pm_mix(PM_RGB(60, 160, 80), pu.world->accent, 40));   /* a leaf */
             }
         }
     }
@@ -789,6 +882,31 @@ static void pm_scene_paint(int32_t x0, int32_t y0, int32_t w, int32_t h, uint32_
             pg_disc(px - r + 1, py, r, 0, 8, p->col);
             pg_disc(px + r - 1, py, r, 0, 8, p->col);
             pg_px(px, py, PM_C_CREAM);
+            break;
+        case PMP_RAIN: {                           /* a falling streak */
+            int32_t k;
+            for (k = 0; k < 6; k++)
+                pg_px(px, py - k * 2, p->col);
+            break; }
+        case PMP_SPRINKLE:                         /* a sprinkle: two pixels */
+            pg_px(px, py, p->col);
+            pg_px(px + 1, py, p->col);
+            break;
+        case PMP_CONFETTI:                         /* a 2x2 flutter */
+            pg_px(px, py, p->col); pg_px(px + 1, py, p->col);
+            pg_px(px, py + 1, p->col); pg_px(px + 1, py + 1, p->col);
+            break;
+        case PMP_GHOST: {                          /* a round head, a wavy skirt, two eyes */
+            int32_t k;
+            pg_disc(px, py - r / 3, r * 3 / 4, 0, 8, p->col);
+            for (k = -r * 3 / 4; k <= r * 3 / 4; k++)
+                pg_px(px + k, py + r / 2 + (((k + (int32_t)(now / 120u)) & 2) ? 1 : 0), p->col);
+            pg_px(px - r / 3, py - r / 3, pu.world->top);
+            pg_px(px + r / 3, py - r / 3, pu.world->top);
+            break; }
+        case PMP_DUST:                             /* a tumbleweed with a wisp behind */
+            pg_disc(px, py, r, 0, 8, p->col);
+            pg_px(px - r - 2, py + 1, pm_mix(p->col, pu.sky[py < 240 && py >= 0 ? py : 0], 120));
             break;
         default: pg_disc(px, py, r, 0, 8, p->col); break;   /* a flake */
         }
@@ -1087,6 +1205,14 @@ static void pm_ui_frame(void)
         pm_fx_set_world(pu.s_world);               /* its audio chain too (the ISR fades and swaps) */
         pm_dirty_all();
     }
+    if (pu.world->decor == PMD_LIGHTNING) {       /* STORM's lightning: a flash every few seconds */
+        if (!pu.flash_t0 || now - pu.flash_t0 >= pu.flash_next) {
+            pu.flash_t0 = now;
+            pu.flash_next = 2500u + pm_rnd() % 4500u;
+        }
+        if (now - pu.flash_t0 < 150u)
+            pm_dirty_all();                       /* during the flash and just after: repaint the sky */
+    }
     if (pu.name_due && (int32_t)(now - pu.name_due) >= 0) {   /* the pet's name, the turning over */
         pu.name_due = 0;
         if (pm_post(PME_SAY, PM_W_MONKEY + (pu.pet % PM_NPET), 0))
@@ -1226,6 +1352,9 @@ static void pm_ui_frame(void)
         if (pu.world->decor == PMD_SEAWEED && (pu.frames & 3u) == 0u)   /* the seaweed sways: its columns, now and then */
             for (i = 0; i < 4; i++)
                 pm_dirty(PM_WEED_X[i] - 10, 148, 22, 66);
+        if (pu.world->decor == PMD_VINES && (pu.frames & 3u) == 0u)     /* the vines sway too */
+            for (i = 0; i < 4; i++)
+                pm_dirty(PM_VINE_X[i] - 8, PM_HUD_H, 18, 82);
         if (now - pu.drift_t >= 320u) {           /* the sky drifts: one tile row recoloured a tick */
             uint32_t y, ty = pu.drift_row;
             pu.drift_t = now;

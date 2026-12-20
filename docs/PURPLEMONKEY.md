@@ -21,7 +21,7 @@ been installed on a unit; no unit with the newer chip has been available.
 | PLAY | BEAT: the backing pattern on / off | orange LED lit while it plays, the green one on each beat |
 | HOME | every knob but WORLD back to its familiar setting | pet, mode, beat and world stay |
 | SELECT | PET: Monkey, Cat, Dog, Llama, round and round | its name shows for a second |
-| ENV | KEYS | the keys play the scale (the echo, blooms, runs): lit when so |
+| ENV | KEYS | the keys play the scale (the bloom's bass, the repeat): lit when so |
 | LFO | TUNE | any key plays the next note of a nursery tune; lit when so. Pressed again: the next of the three tunes the pet has in this world |
 | PRESETS | SOUND | the synth's sound: a bank of 16, four a pet (the pet's own first), round and round; its name shows; HOME and a pet change go to the pet's own |
 | ALGORITHM | WORLD | the environment: night, sea, balloons, space, meadow, snow, round and round; neither HOME nor a pet change touches it |
@@ -39,14 +39,12 @@ been installed on a unit; no unit with the newer chip has been available.
 It powers on as the Cat in SYNTH with the beat stopped. There is no menu, nothing to save, nothing to erase.
 
 **SYNTH.** The white keys climb C major pentatonic from C3 to C6 (16 notes, three octaves); a black key plays the
-note of the white key on its left. A press is a note at once, and the pet sings it back: a bar later, softly, on
-the step it was played on (the echo; once), so random tapping comes round as a phrase. Two or more keys held for
-half a second bloom. With the beat on, the bloom is a motif a bar long in eighths over the held notes and the
-octave above them (four shapes, one a bar, each ending on the lowest held note). Without the beat, the lowest held
-note sounds an octave down under the rest (an open voicing; it stays until the keys go and does not chase the
-fingers) and long soft quarter notes walk up and down the held notes an octave up, overlapping: a texture more than
-a tune. Letting go ends it. At most five notes sound from held keys (a sixth releases the oldest; its key stays
-lit); each further note is a little softer. Five keys, the bass and two phrase notes are the eight FM6 voices.
+note of the white key on its left. A press is a note at once. Two or more keys held for half a second open a bass
+an octave under the lowest held note (the bloom: a drone under the fingers that stays until the keys go and does
+not chase them); nothing plays itself over the held notes. When the playing stops for two seconds, the pet sings
+back what it just heard — the last phrase, softly, with its own timing (the repeat; it yields at once to any new
+press, and sings once). At most five notes sound from held keys (a sixth releases the oldest; its key stays
+lit); each further note is a little softer. Five keys and the bass are six of the eight FM6 voices.
 
 **SONG.** With the beat on, a chord a bar goes round, four bars long and the pet's own (Monkey I IV I V, Cat I vi
 IV V, Dog I V vi IV, Llama I IV vi IV in C), and a bass note plays the chord's root on beats 1 and 3 (C2 .. A2).
@@ -75,16 +73,13 @@ sound like that voice; the project's owner's judgement is that this raises no li
 with it. To use another voice, record the 33 words and run `tools/gen_pm_speech.py --src DIR`. Nothing from a Speak &
 Spell is in here: no ROM, no table of its chip; the frame layout follows the TMS5100's, the numbers are the tool's.
 
-**RUNS.** Three keys within a quarter second (a mash, nothing held) start a run: six sixteenths up the scale from
-the last key if the keys climbed, down if they fell; one a bar at most.
-
 **TUNE (LFO).** Any key plays the next note of a nursery tune, so mashing one key plays the whole melody; a held
 key plays it on by itself at SPEED (KNOB 1 in TUNE); the high half of the keyboard an octave up. The tune's
 name takes the mode word's place; at its end it comes round. Each pet has three tunes in each world (24
 combinations, drawn from a library of twelve: Twinkle, Mary Had a Little Lamb, Row Your Boat, Frère Jacques,
 Old MacDonald, London Bridge, Hot Cross Buns, Itsy Bitsy Spider, Three Blind Mice, Ode to Joy, Jingle Bells,
 Skip to My Lou); TUNE again steps to the next, a new world starts at its first. The song's bass follows the
-tune's own chords. KEYS (ENV) brings the scale back. There is no echo and no bloom in TUNE.
+tune's own chords. KEYS (ENV) brings the scale back. There is no repeat and no bloom in TUNE.
 
 **DRUMS.** Nine sounds three times over (kick, hat, snare, low tom, rim, high tom, conga, shaker, cowbell; the second
 and third groups vary them and tune the toms and congas higher). A press is a hit at once, never moved to the grid.
@@ -118,7 +113,7 @@ Dog's BALLOONS, the Llama's SPACE, the Monkey's MEADOW.
 **Screen.** The pet stands in its world and is never still. Its face is exactly what the Face editor makes it
 (the firmware swaps nothing of its own: no ear flick on a note, no nose scrunch on a snare). Its three drawn poses are key frames: HELLO
 at rest; PLAY while anything sounds, with TOGETHER as a flourish every fourth accent; TOGETHER and PLAY in turn,
-turning round every four accents, with three keys held or a bloom running. Between the key frames it is moved, not
+turning round every four accents, with three keys held or the repeat singing. Between the key frames it is moved, not
 redrawn: every hit squashes it into its knees and a spring throws it back up past its height; it leans to the other
 side on each beat; a ripple runs up its body while it plays; at rest it breathes and waves every six seconds. It also
 hops on every hit (highest for a snare); a bubble rises for each synth
@@ -186,9 +181,10 @@ upstream DSP file was edited for it.
 
 `sh tests/run_pm_tests.sh` (about two minutes):
 
-- **Engine** (`tests/pm_engine_test.c`, built with `-Werror` and the address / undefined sanitizers; 388,176 checks):
+- **Engine** (`tests/pm_engine_test.c`, built with `-Werror` and the address / undefined sanitizers; 452,419 checks):
   every key gives a note or hit on the press; notes are pentatonic and in range; six-note bound; softer with more
-  notes; phrase timing with and without the beat; repeats only on their lane's steps; at most five hits and one per
+  notes; the bloom opens only its bass; the repeat fires after the pause, keeps the phrase's timing, sings once and
+  yields to a press; drum repeats only on their lane's steps; at most five hits and one per
   sound in a step; BEAT starts on its first kick; the step sequence is unbroken through 40 mode changes and 30 pet
   changes; each BUSY level contains the one below; BUSY waits for the beat; every knob clamps; tempo and step counts at
   both ends; 50 stop / starts; 400,000 random actions followed by hands off leave no note on, no repeat running and
@@ -227,7 +223,7 @@ not a measurement of this firmware on the device.**
 | first slice | 10 % | 31 % |
 | every key, both modes | 12 % | 29 % |
 | 60 s random playing | 23 % | 36 % |
-| heaviest: 8 FM6 voices (the cap) held with the bloom, busiest beat at the fastest tempo, then 13 drum keys repeating | 31 % | 48 % |
+| heaviest: FM6 voices at their cap, keys held with the bloom's bass, busiest beat at the fastest tempo, then 13 drum keys repeating | 31 % | 49 % |
 
 The worst-block figure moves by a few points between runs (the host's instruction counter); ChoralRoot's own
 worst-case scripts, run in the same emulator from this tree, peak at 20 to 49 % (eight scripts, recorded in
@@ -284,7 +280,7 @@ in the image.
   (neutral, scrunch, tilt) and each ear (relaxed, perk, droop, flick) are parts with their own pictures; the pose
   picks one per layer, separately. Only the pixels change: joint, parent and place in the order stay, and a swap
   repaints just that part. `face-variants.json`'s six combinations give the expressions (surprised on arrival,
-  happy with three keys or a bloom, sing on a held note, sleepy after 20 s, a blink every 3.9 s, neutral; a face
+  happy with three keys or the repeat singing, sing on a held note, sleepy after 20 s, a blink every 3.9 s, neutral; a face
   holds 350 ms before a lesser one replaces it), and on top of them single layers answer on their own: the ear on
   the side that just struck flicked and the nose scrunched at a snare, until the Face editor made those its own: the
   firmware now shows only what the face animations say.

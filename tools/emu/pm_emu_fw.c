@@ -238,7 +238,7 @@ void emu_fw_dump(void)
             dv += pmd.on[i];
         printf("  pm: held %07X voiced %07X notes-on %u (engine holds %u) phrase %u  synth voices %u drum voices %u\n",
                (unsigned)pm.held, (unsigned)pm.voiced, (unsigned)pm.n_note_on, (unsigned)pm_notes_on(&pm),
-               (unsigned)(pm.ph_note[0] | pm.ph_note[1] | pm.ph_bass), (unsigned)sv, (unsigned)dv);
+               (unsigned)(pm.ph_bass | (pm.rep_playing ? 0x80u : 0u)), (unsigned)sv, (unsigned)dv);
     }
     printf("  pm: drum hits %u (voices taken %u) steps %u  events lost %u  ui: frames %u tiles %u (most in a frame %u)\n",
            (unsigned)pm.n_drum, (unsigned)pmd.steals, (unsigned)pm.n_step, (unsigned)pm_evq_lost, (unsigned)pu.frames,

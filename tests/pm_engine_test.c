@@ -124,7 +124,7 @@ static void test_synth_bounds(void)
     CHECK(pm.held == (1u << PM_NKEY) - 1u, "a held key is not known as held (its LED)");
     CHECK(vmin >= 60u && vmin < 104u, "more notes are not softer (lowest velocity %u)", vmin);
     run_ms(3000);
-    CHECK(nsounding() <= PM_MAX_HELD + 3u, "%u notes on with every key held and the bloom running", nsounding());
+    CHECK(nsounding() <= PM_MAX_HELD + 1u, "%u notes on with every key held and the bloom's bass", nsounding());
     for (k = 0; k < PM_NKEY; k++)
         pm_key(&pm, k, 0);
     run_ms(1000);
@@ -135,44 +135,44 @@ static void test_synth_bounds(void)
 static void test_phrase(void)
 {
     uint32_t a;
-    printf("synth: held keys grow a phrase\n");
+    printf("synth: held keys open a bass drone, and nothing plays itself over them\n");
     reset();
-    pm_key(&pm, 7, 1);                           /* one key: no phrase however long; the echo sings it back once */
+    pm_key(&pm, 7, 1);                           /* one key: no bloom however long, and no repeat while held */
     run_ms(3000);
-    CHECK(n_on == 2u, "a single held key played %u notes (the note and its echo a bar later)", n_on);
+    CHECK(n_on == 1u, "a single held key played %u notes (its own only)", n_on);
     pm_key(&pm, 11, 1);
     pm_key(&pm, 14, 1);
     a = n_on;
     run_ms(PM_PHRASE_MS - 60u);
-    CHECK(n_on == a, "the phrase began before %u ms", PM_PHRASE_MS);
+    CHECK(n_on == a, "the bloom's bass opened before %u ms", PM_PHRASE_MS);
     run_ms(4000);
-    /* beat off: the bass once, then a note a quarter (577 ms at 104 BPM): about 8 in 4 s; long notes: two overlap */
-    CHECK(n_on - a >= 6u && n_on - a <= 9u, "the bloom played %u notes in 4 s without the beat", n_on - a);
+    /* beat off: the bass once, then nothing but the held keys (nothing plays itself over them) */
+    CHECK(n_on - a == 1u, "the bloom played %u notes in 4 s (its bass only)", n_on - a);
     CHECK(sounding[pm_key_note(&pm, 7) - 12u], "no bass an octave under the lowest held note");
-    CHECK(nsounding() >= 5u && nsounding() <= 6u, "%u notes on: three keys, the bass, one or two phrase notes", nsounding());
+    CHECK(nsounding() == 4u, "%u notes on: three keys and the bass", nsounding());
     pm_set_beat(&pm, 1);
     a = n_on;
-    run_ms(4000);                                /* beat on: a motif of 5 .. 7 eighths a bar, the song's bass twice a bar */
-    CHECK(n_on - a >= 10u && n_on - a <= 18u, "the phrase played %u notes in 4 s with the beat", n_on - a);
-    CHECK(sounding[36u + pm_chord_root(&pm)] || nsounding() <= 5u, "the song's bass is not the bar's chord root");
+    run_ms(4000);                                /* beat on: only the song's bass, on beats 1 and 3 */
+    CHECK(n_on - a >= 2u && n_on - a <= 5u, "the beat played %u notes in 4 s (the song's bass only)", n_on - a);
+    CHECK(sounding[36u + pm_chord_root(&pm)] || nsounding() <= 4u, "the song's bass is not the bar's chord root");
     pm_set_beat(&pm, 0);
     pm_key(&pm, 7, 0);
     pm_key(&pm, 11, 0);
     a = n_on;
     run_ms(2000);
-    CHECK(n_on == a, "the phrase went on with one key left");
-    CHECK(nsounding() == 1u, "%u notes on with one key left (the bass and the phrase should be gone)", nsounding());
+    CHECK(n_on == a, "anything played with one key left held");
+    CHECK(nsounding() == 1u, "%u notes on with one key left (the bass should be gone)", nsounding());
     pm_key(&pm, 14, 0);
     run_ms(700);
-    CHECK(nsounding() == 0, "a note left after the phrase");
+    CHECK(nsounding() == 0, "a note left after the keys went");
 }
 
 static void test_song(void)
 {
     uint32_t a, roots = 0, i;
-    printf("synth: the echo sings a bar back; the song's bass under the beat; SOUND is the pet's own at HOME\n");
+    printf("synth: the repeat sings the phrase back after a pause, and yields to a new press; the song's bass under the beat\n");
     reset();
-    pm_key(&pm, 3, 1);                           /* two taps a beat apart .. */
+    pm_key(&pm, 3, 1);                           /* two taps 580 ms apart .. */
     run_ms(80);
     pm_key(&pm, 3, 0);
     run_ms(500);
@@ -180,13 +180,33 @@ static void test_song(void)
     run_ms(80);
     pm_key(&pm, 9, 0);
     a = n_on;
-    run_ms(1400);                                /* .. nothing for the rest of the bar */
-    CHECK(n_on == a, "something played before the echo was due (%u notes)", n_on - a);
-    run_ms(1600);                                /* a bar (2308 ms at 104 BPM) after each tap: its echo */
-    CHECK(n_on - a == 2u, "the echo played %u notes for two taps", n_on - a);
-    run_ms(4000);
-    CHECK(n_on - a == 2u, "the echo went on: %u notes (it is sung back once)", n_on - a);
-    CHECK(nsounding() == 0, "an echo note left on");
+    run_ms(1400);                                /* .. less than the pause: nothing plays itself */
+    CHECK(n_on == a, "something played before the pause was over (%u notes)", n_on - a);
+    run_ms(700);                                 /* 2.1 s after the last release: the repeat begins */
+    CHECK(n_on - a == 1u, "the repeat began with %u notes (the first of two)", n_on - a);
+    CHECK(nsounding() == 1u, "%u notes on as the repeat begins", nsounding());
+    run_ms(500);                                 /* the second tap follows with the taps' own timing (580 ms) */
+    CHECK(n_on - a == 2u, "the repeat played %u notes for two taps", n_on - a);
+    run_ms(500);
+    CHECK(n_on - a == 2u, "the repeat went on: %u notes (it is sung back once)", n_on - a);
+    CHECK(nsounding() == 0, "a repeat note left on");
+    run_ms(2000);
+    CHECK(n_on - a == 2u, "the repeat played again unasked (%u notes)", n_on - a);
+    /* a new press mid-repeat: it yields at once, and the press starts a new phrase */
+    reset();
+    pm_key(&pm, 5, 1);
+    run_ms(100);
+    pm_key(&pm, 5, 0);
+    run_ms(2100);                                /* the pause over: the repeat sounds its one note */
+    CHECK(nsounding() == 1u && pm.rep_playing, "the repeat did not begin");
+    a = n_on;
+    pm_key(&pm, 7, 1);                           /* a new press while it sings */
+    CHECK(!pm.rep_playing && nsounding() == 1u && sounding[pm_key_note(&pm, 7)],
+          "the repeat did not yield at once (%u on, playing %u)", nsounding(), pm.rep_playing);
+    CHECK(n_on == a + 1u, "the yielding press did not sound");
+    pm_key(&pm, 7, 0);
+    run_ms(2400);                                /* the new phrase (one note) sings back once and ends */
+    CHECK(n_on == a + 2u && nsounding() == 0, "the new phrase did not sing back once (%u notes)", n_on - a);
     pm_set_beat(&pm, 1);                         /* the song: a bass note on beats 1 and 3, the chord going round */
     for (i = 0; i < 8u; i++) {                   /* eight half bars */
         run_ms(100);
@@ -218,11 +238,11 @@ static void test_song(void)
     }
 }
 
-static void test_tune_and_runs(void)
+static void test_tune(void)
 {
     uint32_t a, i, n0;
     const pm_tune_t *t;
-    printf("synth: TUNE plays the pet's nursery tune a note a press; a mash runs up the scale\n");
+    printf("synth: TUNE plays the pet's nursery tune a note a press; a mash plays only its own notes\n");
     reset();
     pm_set_style(&pm, PM_ST_TUNE);
     t = pm_tune(&pm);
@@ -237,7 +257,7 @@ static void test_tune_and_runs(void)
     }
     CHECK(pm.song_note == 0 || pm.song_note == t->note[6].note, "the seventh note is %u, the tune's is %u", pm.song_note, t->note[6].note);
     run_ms(3000);
-    CHECK(n_on - a == 7u, "the echo or a phrase played in TUNE (%u notes)", n_on - a);
+    CHECK(n_on - a == 7u, "anything played itself in TUNE (%u notes)", n_on - a);
     CHECK(nsounding() == 0, "a tune note left on");
     n0 = n_on;
     pm_key(&pm, 20, 1);                          /* a high key: the next note an octave up */
@@ -275,20 +295,12 @@ static void test_tune_and_runs(void)
     pm_set_style(&pm, PM_ST_KEYS);
     run_ms(500);
     CHECK(nsounding() == 0, "a note left after leaving TUNE");
-    a = n_on;                                    /* a mash: three keys within a quarter second, then a run of PM_RUN_N */
+    a = n_on;                                    /* a mash: three quick presses play only their own notes */
     pm_key(&pm, 2, 1); run_ms(50); pm_key(&pm, 2, 0);
     pm_key(&pm, 5, 1); run_ms(50); pm_key(&pm, 5, 0);
     pm_key(&pm, 9, 1); run_ms(50); pm_key(&pm, 9, 0);
-    CHECK(pm.run_left >= PM_RUN_N - 1u && pm.run_dir == 1, "no run after a rising mash (left %u dir %d)", pm.run_left, pm.run_dir);
     run_ms(1200);
-    CHECK(n_on - a == 3u + PM_RUN_N, "the mash and its run played %u notes (3 + %u expected)", n_on - a, PM_RUN_N);
-    CHECK(pm.run_left == 0, "the run did not end");
-    pm_key(&pm, 9, 1); run_ms(50); pm_key(&pm, 9, 0);
-    pm_key(&pm, 5, 1); run_ms(50); pm_key(&pm, 5, 0);
-    pm_key(&pm, 2, 1); run_ms(50); pm_key(&pm, 2, 0);
-    CHECK(pm.run_left == 0, "a second run within the bar");
-    run_ms(4000);
-    CHECK(nsounding() == 0, "a note left after the runs");
+    CHECK(n_on - a == 3u, "a mash played %u notes (its three, and no run)", n_on - a);
     pm_set_style(&pm, PM_ST_TALK);
     a = n_on;
     pm_key(&pm, 7, 1); run_ms(100); pm_key(&pm, 7, 0);
@@ -530,7 +542,9 @@ static void test_mash(void)
         if (pm.mode == PM_DRUMS)
             CHECK(nsounding() == 0, "a synth note on in DRUMS at action %u", i);
     }
-    CHECK(worst <= PM_MAX_HELD + 3u && worst <= 8u, "%u notes on at once", worst);
+    /* the repeat sounds only while no key is held (a press yields it at once), so the worst is the keys'
+     * bound or a repeat chord; the repeat caps itself at PM_REP_VOICES */
+    CHECK(worst <= PM_MAX_HELD + 1u || worst <= PM_REP_VOICES, "%u notes on at once", worst);
     CHECK(step_hits_max <= PM_STEP_HITS, "%u pattern and repeat hits in a step", step_hits_max);
     CHECK(lane_twice == 0, "a sound hit twice in a step");
     CHECK(off_unsounded == 0, "%u note-offs for notes that were not on", off_unsounded);
@@ -540,9 +554,12 @@ static void test_mash(void)
     {
         uint32_t a = n_hit;
         run_ms(3000);
+        /* hands off: the repeat may fire after the pause and sing the last phrase back; wait it out */
+        run_ms(PM_REP_SPAN + 3000u);
         CHECK(nsounding() == 0 && pm_notes_on(&pm) == 0, "%u notes stuck after random playing", nsounding());
         CHECK(n_hit == a, "%u hits with nothing held and the beat off", n_hit - a);
         CHECK(pm.held == 0 && pm.voiced == 0 && pm.norder == 0, "a key still held with every key up");
+        CHECK(!pm.rep_playing && pm.rep_n == 0, "the repeat still running or holding a phrase");
     }
     printf("  (most notes on at once %u, most pattern + repeat hits in a step %u, %u note-ons, %u hits)\n", worst,
            step_hits_max, n_on, n_hit);
@@ -570,7 +587,7 @@ static void test_long(void)
     pm_key(&pm, 5, 1);
     pm.multi_age = PM_AGE_MAX - 10u;
     run_ms(3000);
-    CHECK(pm.multi_age <= PM_AGE_MAX + 64u, "the phrase's hold time ran away");
+    CHECK(pm.multi_age <= PM_AGE_MAX + 64u, "the bloom's hold time ran away");
     pm_key(&pm, 2, 0);
     pm_key(&pm, 5, 0);
     run_ms(1000);
@@ -583,7 +600,7 @@ int main(void)
     test_synth_bounds();
     test_phrase();
     test_song();
-    test_tune_and_runs();
+    test_tune();
     test_drum_keys();
     test_beat();
     test_knobs();

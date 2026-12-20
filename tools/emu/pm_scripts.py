@@ -7,9 +7,10 @@
   pm_keys.txt   every one of the 27 keys, in SYNTH and in DRUMS, with the beat off (each press must sound, and
                 light its LED) and with the beat on
   pm_mash.txt   a small child at the panel: 60 s of random keys (up to ten at once, some held for seconds), every
-                button, every knob; then hands off for 6 s (fixed seed: the same every run)
-  pm_load.txt   the most this firmware can be asked for at once: the sustained sound with the keys full, its phrase
-                running, the busiest beat at the fastest tempo, knobs turning, pets changing
+                button, every knob; then hands off, long enough for the repeat to sing the last phrase back and
+                end (fixed seed: the same every run)
+  pm_load.txt   the most this firmware can be asked for at once: the sustained sound with the keys full and the
+                bloom's bass under them, the busiest beat at the fastest tempo, knobs turning, pets changing
 """
 import random
 import sys
@@ -73,7 +74,7 @@ def mash(seed=27, secs=60):
     L += ["wait 100", "shot build/emu/pm/mash_end.ppm", "btn HOME", "wait 100"]
     if beat:
         L += ["expect led PLAY on", "btn PLAY", "wait 100"]
-    L += ["expect led PLAY dim", "wait 6000", "dump"]
+    L += ["expect led PLAY dim", "wait 14000", "dump"]   # hands off long enough for the repeat to sing the last phrase back and end
     return L
 
 

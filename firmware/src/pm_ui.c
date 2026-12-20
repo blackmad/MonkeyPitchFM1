@@ -13,7 +13,7 @@
  * does nothing here (OCT- + OCT+ held stays the platform's update entry, main.c). No menus, nothing to save.
  *
  * The screen: a night scene in the pet's colours with the pet in front, drawn from the music: its pose (HELLO at
- * rest, PLAY while something sounds, TOGETHER with three keys held or a phrase running), a hop on every hit, a
+ * rest, PLAY while something sounds, TOGETHER with three keys held or the repeat singing), a hop on every hit, a
  * bubble for a synth note, a ripple under its feet for a kick, a twinkling star for a hat, a coloured pop for the
  * other drums, four dots for the beat. A pet change shows its name for PM_TITLE_MS. Nothing fills the screen at
  * once: the scene is repainted in 16 px tiles, only where it changed, at most PM_TILE_BUDGET a frame (the LCD takes
@@ -550,7 +550,7 @@ static void pm_spawn(uint32_t type, int32_t x, int32_t y, uint32_t r, uint16_t c
 
 /* The rigged pet's face (pm_rig.c PM_RF_*), from what is going on, highest first:
  *   SURPRISED  the first PM_FACE_HELLO_MS after the pet arrives (a pet change, power-on)
- *   HAPPY      three or more keys held, or a bloom running
+ *   HAPPY      three or more keys held, the bloom's bass, or the repeat singing
  *   SING       a synth note held from the keys
  *   SLEEPY     nothing played and nothing touched for PM_FACE_SLEEP_MS
  *   BLINK      PM_FACE_BLINK_MS every PM_FACE_BLINK_EVERY_MS, only out of NEUTRAL
@@ -595,7 +595,7 @@ static uint32_t pm_face(uint32_t now, uint32_t party, uint32_t playing)
 
 /* the pet's motion, once an animation tick: everything that makes it more than a picture. The three drawn poses
  * are its key frames (HELLO at rest; PLAY while it plays, with TOGETHER as a flourish every fourth accent; TOGETHER
- * and PLAY in turn, turning round every four, with three keys held or a phrase running); between them it is moved,
+ * and PLAY in turn, turning round every four, with three keys held or the repeat singing); between them it is moved,
  * not redrawn: see pg_pet. Repaints its box only when something about it changed */
 static void pm_pet_move(uint32_t now)
 {

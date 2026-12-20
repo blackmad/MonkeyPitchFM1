@@ -6,6 +6,8 @@
 #define PM_STEP_UNITS (PM_FS * 15u)                    /* a straight sixteenth, in samples x BPM */
 #define PM_MS(ms) ((ms) * (PM_FS / 100u) / 10u)        /* ms -> samples */
 #define PM_AGE_MAX 0x40000000u
+#define PM_REP_MIN PM_MS(120u)                         /* a repeated note sounds at least this long */
+#define PM_REP_MAX PM_MS(600u)                         /* .. at most this long */
 static uint32_t pm_step_len(const pm_t *pm, uint32_t step);
 
 /* SPEED: 72 .. 136 BPM around 104. BUSY: the pattern's level 1 .. 7. BOUNCE: straight .. a 2 : 1 shuffle.
@@ -121,15 +123,6 @@ uint32_t pm_chord_root(const pm_t *pm)
         return pm->song_root;                         /* the tune's own chord */
     return PM_PROG[pm->pet % PM_NPET][pm->bar % 4u];
 }
-/* the bloom's motifs with the beat on: a bar of eighths, each an index into the held notes and the octave above
- * them (0 = the lowest held note an octave up, 1 the next ..; - below it) or a rest; the last sounding one is 0 */
-#define PM_REST 99
-static const int8_t PM_MOTIF[4][8] = {
-    {0, 1, 2, 1, 0, -1, 0, PM_REST},              /* a little arch */
-    {0, PM_REST, 1, 0, 2, PM_REST, 0, PM_REST},   /* bouncy */
-    {2, 1, 0, PM_REST, 2, 1, 0, PM_REST},         /* falling twice */
-    {0, 2, 1, 3, 2, 1, 0, PM_REST},               /* climb and fall */
-};
 
 /* ------------------------------------------------------------ the keys --- */
 /* a key's white-key number (F3 = 0 .. G5 = 15); a black key: the white key left of it */
@@ -247,13 +240,6 @@ static uint32_t pm_count(uint32_t m)
         n++;
     return n;
 }
-static void pm_phrase_off1(pm_t *pm, uint32_t i)
-{
-    if (pm->ph_note[i])
-        pm_note_off(pm, pm->ph_note[i]);
-    pm->ph_note[i] = 0;
-    pm->ph_left[i] = 0;
-}
 static void pm_bass_off(pm_t *pm)
 {
     if (pm->ph_bass)
@@ -261,18 +247,30 @@ static void pm_bass_off(pm_t *pm)
     pm->ph_bass = 0;
     pm->bass_song = 0;
 }
-static void pm_phrase_off(pm_t *pm)               /* the bloom ends: its phrase notes and its bass (not the song's) */
+/* the repeat's sounding note i ends (or is stolen for a newer): the rest close up, oldest first */
+static void pm_rep_snd_drop(pm_t *pm, uint32_t i)
 {
-    pm_phrase_off1(pm, 0);
-    pm_phrase_off1(pm, 1);
-    if (!pm->bass_song)
-        pm_bass_off(pm);
+    pm_note_off(pm, pm->rep_snd[i]);
+    for (; i + 1u < pm->rep_nsnd; i++) {
+        pm->rep_snd[i] = pm->rep_snd[i + 1u];
+        pm->rep_snd_off[i] = pm->rep_snd_off[i + 1u];
+    }
+    pm->rep_nsnd--;
 }
-static void pm_echo_forget(pm_t *pm)
+static void pm_repeat_stop(pm_t *pm)   /* the repeat yields: its notes off now, the phrase spent */
 {
-    uint32_t s;
-    for (s = 0; s < PM_NSTEP; s++)
-        pm->ek_note[s] = 0;
+    while (pm->rep_nsnd)
+        pm_rep_snd_drop(pm, 0);
+    pm->rep_playing = 0;
+    pm->rep_n = 0;
+    pm->rep_i = 0;
+}
+static void pm_rep_drop0(pm_t *pm)     /* the phrase's oldest entry drops out (span or full) */
+{
+    uint32_t j;
+    for (j = 0; j + 1u < pm->rep_n; j++)
+        pm->rep[j] = pm->rep[j + 1u];
+    pm->rep_n--;
 }
 static void pm_song_off(pm_t *pm)
 {
@@ -281,7 +279,6 @@ static void pm_song_off(pm_t *pm)
     pm->song_note = 0;
     pm->song_left = 0;
 }
-static void pm_run_off(pm_t *pm) { pm->run_left = 0; }
 static void pm_tune_next(pm_t *pm, uint32_t key)   /* the tune's next note (the high keys an octave up); it ends: round again */
 {
     const pm_tune_t *t = pm_tune(pm);
@@ -294,21 +291,6 @@ static void pm_tune_next(pm_t *pm, uint32_t key)   /* the tune's next note (the 
     if (++pm->tune_pos >= t->n)
         pm->tune_pos = 0;
 }
-/* the scale: the pentatonic note a step above or below one (the notes the keys play, C3 .. C6 and round) */
-static uint32_t pm_scale_step(uint32_t note, int32_t dir)
-{
-    static const uint8_t PENT[5] = {0, 2, 4, 7, 9};
-    int32_t oct = (int32_t)note / 12, i, best = 0;
-    for (i = 0; i < 5; i++)
-        if (PENT[i] <= note % 12u)
-            best = i;
-    best += dir;
-    if (best < 0) { best = 4; oct--; }
-    if (best > 4) { best = 0; oct++; }
-    note = (uint32_t)(oct * 12 + PENT[best]);
-    return note < 48u ? note + 12u : note > 96u ? note - 12u : note;
-}
-
 /* ------------------------------------------------------------ the keys --- */
 static void pm_order_drop(pm_t *pm, uint32_t key)
 {
@@ -324,9 +306,10 @@ static void pm_release_keys(pm_t *pm)                 /* every key's note off, e
     for (k = 0; k < PM_NKEY; k++)
         if ((pm->voiced >> k) & 1u)
             pm_note_off(pm, pm_key_note(pm, k));
-    pm_phrase_off(pm);
+    if (!pm->bass_song)
+        pm_bass_off(pm);                              /* (the song's bass belongs to the beat, not the keys) */
     pm_song_off(pm);
-    pm_run_off(pm);
+    pm_repeat_stop(pm);
     pm->held = pm->voiced = 0;
     pm->norder = 0;
     pm->multi_age = 0;
@@ -339,10 +322,22 @@ void pm_key(pm_t *pm, uint32_t key, int down)
         return;
     bit = 1u << key;
     if (!down) {
+        uint32_t i;
         if (!(pm->held & bit))
             return;                                   /* (a key from before the mode change, or never seen) */
         pm->held &= ~bit;
         pm_order_drop(pm, key);
+        if (pm->mode == PM_SYNTH && pm->style == PM_ST_KEYS)   /* its phrase entry ends, singable length */
+            for (i = pm->rep_n; i > 0u; i--)
+                if (pm->rep[i - 1u].key == key && !pm->rep[i - 1u].off) {
+                    uint32_t dur = pm->t_samples - pm->rep[i - 1u].on;
+                    if (dur < PM_REP_MIN)
+                        dur = PM_REP_MIN;
+                    if (dur > PM_REP_MAX)
+                        dur = PM_REP_MAX;
+                    pm->rep[i - 1u].off = pm->rep[i - 1u].on + dur;
+                    break;
+                }
         if (pm->voiced & bit) {
             pm->voiced &= ~bit;
             pm_note_off(pm, pm_key_note(pm, key));
@@ -355,6 +350,9 @@ void pm_key(pm_t *pm, uint32_t key, int down)
     pm->held |= bit;
     pm->age[key] = 0;
     pm->order[pm->norder++] = (uint8_t)key;
+    if (pm->rep_playing)
+        pm_repeat_stop(pm);                           /* any press: the repeat yields at once */
+    pm->rep_idle = 0;
     if (pm->mode == PM_DRUMS) {
         int32_t semi;
         uint32_t lane = pm_key_lane(key, &semi);
@@ -372,22 +370,6 @@ void pm_key(pm_t *pm, uint32_t key, int down)
         pm_tune_next(pm, key);
         return;
     }
-    {   /* a mash: three presses within PM_MASH_MS start a run from this key, up if the keys climbed, else down;
-         * one a bar */
-        uint32_t i = pm->press_i % 3u, n = 0;
-        pm->press_t[i] = pm->t_samples | 1u;
-        pm->press_i++;
-        for (i = 0; i < 3u; i++)
-            if (pm->press_t[i] && pm->t_samples - pm->press_t[i] < PM_MS(PM_MASH_MS))
-                n++;
-        if (n >= 3u && !pm->run_left && pm->n_step - pm->run_bar >= 16u) {
-            pm->run_dir = key >= pm->last_key ? 1 : -1;
-            pm->run_note = (uint8_t)pm_key_note(pm, key);
-            pm->run_left = PM_RUN_N;
-            pm->run_bar = pm->n_step;
-        }
-        pm->last_key = (uint8_t)key;
-    }
     {   /* SYNTH: at most PM_MAX_HELD notes from the keys: the oldest sounding key lets go (it stays held) */
         uint32_t i, n = pm_count(pm->voiced), vel;
         for (i = 0; n >= PM_MAX_HELD && i < pm->norder; i++) {
@@ -401,12 +383,17 @@ void pm_key(pm_t *pm, uint32_t key, int down)
         vel = 104u - 7u * n;                          /* more notes: each a little softer */
         pm->voiced |= bit;
         pm_note_on(pm, pm_key_note(pm, key), vel);
-        {   /* remembered at the step it is nearest to, for the echo a bar later */
-            uint32_t s = pm->step;
-            if (pm->pos * 2u >= pm_step_len(pm, s))
-                s = (s + 1u) % PM_NSTEP;
-            pm->ek_note[s] = (uint8_t)pm_key_note(pm, key);
-            pm->ek_at[s] = pm->n_step;
+        {   /* remembered for the repeat: after a pause the pet sings the phrase back with its own timing */
+            uint32_t now = pm->t_samples;
+            while (pm->rep_n && now - pm->rep[0].on > PM_MS(PM_REP_SPAN))   /* only the last seconds */
+                pm_rep_drop0(pm);
+            if (pm->rep_n >= PM_REP_N)             /* full: the oldest drops out */
+                pm_rep_drop0(pm);
+            pm->rep[pm->rep_n].key = (uint8_t)key;
+            pm->rep[pm->rep_n].note = (uint8_t)pm_key_note(pm, key);
+            pm->rep[pm->rep_n].on = now;
+            pm->rep[pm->rep_n].off = 0;
+            pm->rep_n++;
         }
     }
 }
@@ -472,7 +459,6 @@ void pm_panic(pm_t *pm)
     uint32_t n;
     pm_release_keys(pm);
     pm_bass_off(pm);
-    pm_echo_forget(pm);
     for (n = 0; n < 128u; n++)
         if (pm->cnt[n]) {
             pm->cnt[n] = 1;
@@ -517,26 +503,6 @@ static void pm_step(pm_t *pm)                         /* step pm->step begins */
     } else if (pm->bass_song) {
         pm_bass_off(pm);
     }
-    if (pm->mode == PM_SYNTH && pm->run_left) {       /* a run: the next note up or down the scale, a sixteenth each */
-        uint32_t slot = pm->ph_slot ^= 1u;
-        pm->run_note = (uint8_t)pm_scale_step(pm->run_note, pm->run_dir);
-        pm_phrase_off1(pm, slot);
-        pm->ph_note[slot] = pm->run_note;
-        pm->ph_left[slot] = PM_STEP_UNITS / pm_bpm(pm) * 9u / 10u;
-        pm_note_on(pm, pm->run_note, 72u + 4u * pm->run_left);
-        pm->run_left--;
-    }
-    if (pm->mode == PM_SYNTH && pm->style == PM_ST_KEYS && pm->norder < 2u && !pm->run_left) {   /* the echo: what a key played a bar ago, sung back softly */
-        uint32_t q = (s + 16u) % PM_NSTEP, age = pm->n_step - pm->ek_at[q];
-        if (pm->ek_note[q] && age >= 15u && age <= 17u) {
-            uint32_t slot = pm->ph_slot ^= 1u;
-            pm_phrase_off1(pm, slot);
-            pm->ph_note[slot] = pm->ek_note[q];
-            pm->ph_left[slot] = 2u * PM_STEP_UNITS / pm_bpm(pm) * 4u / 5u;
-            pm_note_on(pm, pm->ph_note[slot], PM_ECHO_VEL);
-            pm->ek_note[q] = 0;
-        }
-    }
     if (pm->beat) {
         const pm_row_t *row = PM_PATTERN[pm->pet % PM_NPET];
         for (i = 0; i < PM_ROWS; i++) {
@@ -570,57 +536,20 @@ static void pm_step(pm_t *pm)                         /* step pm->step begins */
         }
         return;
     }
-    {   /* SYNTH: the phrase, up and down the held notes an octave above them */
-        uint32_t div = pm->beat ? 2u : 4u, m = 0, period;
-        uint8_t arr[PM_NKEY];
-        if (pm->style != PM_ST_KEYS || pm->norder < 2u || pm->multi_age < PM_MS(PM_PHRASE_MS) || s % div)
+    {   /* SYNTH: the bloom — two or more keys held this long open a bass an octave under the lowest held
+         * note (a drone under the fingers; nothing plays itself over them). With the beat on the song's bass
+         * covers it. */
+        uint32_t lowest = 127u;
+        if (pm->style != PM_ST_KEYS || pm->norder < 2u || pm->multi_age < PM_MS(PM_PHRASE_MS))
             return;
-        for (i = 0; i < pm->norder; i++) {            /* the held notes, each once, rising */
-            uint32_t note = pm_key_note(pm, pm->order[i]), j, at = m;
-            for (j = 0; j < m; j++) {
-                if (arr[j] == note)
-                    break;
-                if (arr[j] > note && at == m)
-                    at = j;
-            }
-            if (j < m)
-                continue;
-            for (j = m; j > at; j--)
-                arr[j] = arr[j - 1u];
-            arr[at] = (uint8_t)note;
-            m++;
+        for (i = 0; i < pm->norder; i++) {
+            uint32_t n = pm_key_note(pm, pm->order[i]);
+            if (n < lowest)
+                lowest = n;
         }
-        if (m < 2u)
-            return;
-        if (!pm->ph_bass && !pm->beat) {          /* the bloom opens: the lowest note an octave down, once */
-            pm->ph_bass = (uint8_t)(arr[0] - 12u);
+        if (!pm->ph_bass && !pm->beat) {
+            pm->ph_bass = (uint8_t)(lowest - 12u);
             pm_note_on(pm, pm->ph_bass, 56);
-        }
-        if (pm->beat) {                           /* a motif a bar long over the held notes and the octave above */
-            const int8_t *mo = PM_MOTIF[(pm->bar + pm->pet) % 4u];
-            int32_t ix = mo[(s % 16u) / 2u], note;
-            uint32_t len = 2u * PM_STEP_UNITS / pm_bpm(pm);
-            if (ix == PM_REST)
-                return;
-            ix += (int32_t)m;                     /* 0 = the lowest held note an octave up */
-            ix = ix < 0 ? 0 : ix >= 2 * (int32_t)m ? 2 * (int32_t)m - 1 : ix;
-            note = arr[ix % (int32_t)m] + (ix >= (int32_t)m ? 12 : 0);
-            pm_phrase_off1(pm, 1);
-            pm_phrase_off1(pm, 0);
-            pm->ph_note[0] = (uint8_t)(note > 96 ? note - 12 : note);
-            pm->ph_left[0] = len * 4u / 5u;
-            pm_note_on(pm, pm->ph_note[0], 62u + (s % 8u == 0u ? 8u : 0u));
-            return;
-        }
-        period = 2u * m - 2u;
-        pm->ph_idx = (uint8_t)((pm->ph_idx + 1u) % period);
-        i = pm->ph_idx < m ? pm->ph_idx : period - pm->ph_idx;
-        {   /* without the beat: long notes up and down, each over the next */
-            uint32_t slot = pm->ph_slot ^= 1u, len = div * PM_STEP_UNITS / pm_bpm(pm);
-            pm_phrase_off1(pm, slot);
-            pm->ph_note[slot] = (uint8_t)(arr[i] + 12u > 96u ? arr[i] : arr[i] + 12u);
-            pm->ph_left[slot] = len * 9u / 5u;
-            pm_note_on(pm, pm->ph_note[slot], 50u + (s % 8u == 0u ? 8u : 0u));
         }
     }
 }
@@ -662,13 +591,40 @@ void pm_tick(pm_t *pm, uint32_t n)
     } else {
         pm->multi_age = 0;
     }
-    for (k = 0; k < 2u; k++)
-        if (pm->ph_note[k]) {
-            if (pm->ph_left[k] <= n)
-                pm_phrase_off1(pm, k);
-            else
-                pm->ph_left[k] -= n;
+    /* the repeat's clock: quiet counts only while no key is held */
+    if (pm->norder)
+        pm->rep_idle = 0;
+    else if (pm->rep_idle < PM_AGE_MAX)
+        pm->rep_idle += n;
+    if (pm->rep_playing) {                      /* the phrase sings back, with its own timing */
+        uint32_t el = pm->t_samples - pm->rep_t0, i;
+        while (pm->rep_i < pm->rep_n && pm->rep[pm->rep_i].on - pm->rep_base <= el) {
+            uint32_t off = pm->rep[pm->rep_i].off;
+            if (pm->rep_nsnd >= PM_REP_VOICES)   /* full: the oldest repeat note lets go, as the keys do */
+                pm_rep_snd_drop(pm, 0);
+            pm->rep_snd[pm->rep_nsnd] = pm->rep[pm->rep_i].note;
+            pm->rep_snd_off[pm->rep_nsnd] = (off ? off : pm->rep[pm->rep_i].on + PM_REP_MAX) - pm->rep_base;
+            pm->rep_nsnd++;
+            pm_note_on(pm, pm->rep[pm->rep_i].note, PM_REP_VEL);
+            pm->rep_i++;
         }
+        for (i = 0; i < pm->rep_nsnd; )
+            if (pm->rep_snd_off[i] <= el)
+                pm_rep_snd_drop(pm, i);
+            else
+                i++;
+        if (pm->rep_i >= pm->rep_n && !pm->rep_nsnd) {   /* sung once: the phrase is spent */
+            pm->rep_playing = 0;
+            pm->rep_n = 0;
+        }
+    } else if (pm->mode == PM_SYNTH && pm->style == PM_ST_KEYS && pm->rep_n && !pm->norder &&
+               pm->rep_idle >= PM_MS(PM_REPEAT_WAIT)) {
+        pm->rep_playing = 1;                    /* the pause is over: the pet sings back */
+        pm->rep_i = 0;
+        pm->rep_nsnd = 0;
+        pm->rep_t0 = pm->t_samples;
+        pm->rep_base = pm->rep[0].on;
+    }
     if (pm->ph_bass && !pm->bass_song && pm->norder < 2u)   /* the keys went: the bloom's bass with them */
         pm_bass_off(pm);
     pm->pos += n * pm_bpm(pm);

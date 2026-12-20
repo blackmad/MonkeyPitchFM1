@@ -352,7 +352,7 @@ static void pm_snapshot(void)
     pm_snap.n_say = pm.n_say + pm_said.n;        /* letters from the keys and words the UI asked for */
     pm_snap.last_say = spk.word;                 /* the word said last (or being said) */
     pm_snap.talking = (uint8_t)pm_speech_busy();
-    pm_snap.ph_note = pm.ph_note[0] | pm.ph_note[1] | pm.ph_bass;
+    pm_snap.ph_note = (uint8_t)((pm.ph_bass != 0) | (pm.rep_playing ? 2u : 0u));   /* something autonomous sounds */
     memcpy(pm_snap.lane_hits, pm.lane_hits, sizeof pm_snap.lane_hits);
     pm_snap.synth_voices = pm_snap.drum_voices = 0;
     for (i = 0; i < NVOICE; i++)

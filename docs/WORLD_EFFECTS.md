@@ -31,9 +31,9 @@ and an HP tracker (~800 Hz): a patter sitting in 1..6 kHz. Thunder is two cascad
 (the second pole barely attenuates the first one's already-low output, so it needs almost no lift).
 
 The bed plays **only while the toy is being played**: a block whose mix peak exceeds `PMFX_BED_PEAK` (400)
-restarts a 2 s hold (`PMFX_BED_HOLD`); silence past the hold glides the bed's gain to 0 over ~3 ms. The detector watches the dry sum, so the bed never triggers itself. Note the toy's idle random melodies count as
-"being played" — the rain plays on through them and fades ~2 s after the toy falls silent (M3 replaces those
-melodies with the smart echo).
+restarts a 2 s hold (`PMFX_BED_HOLD`); silence past the hold glides the bed's gain to 0 over ~3 ms. The detector
+watches the dry sum, so the bed never triggers itself. The repeat's sung-back notes count as "being played" — the
+rain plays on through them and fades ~2 s after the toy falls silent.
 
 ## The twelve worlds
 
@@ -83,7 +83,7 @@ Recorded in `docs/UPSTREAM.md`.
   CANYON 1723 Hz / 298 (quarter-note echo bumps visible in the envelope); CANDY 1939 Hz / 33; SPOOKY 754 Hz /
   470 (dark, long); JUNGLE 3343 Hz with the rain bed under the mix (bed-only RMS 816 vs the full NIGHT mix's
   1620); STORM 988 Hz, bed-only RMS 581, >6 kHz band 0.022 (its own LP muffles the rain).
-- The bed's activity gate: after the last note the bed holds ~2 s, plays on through the toy's idle melody
+- The bed's activity gate: after the last note the bed holds ~2 s, plays on through the repeat's sung-back
   phrase, then fades to digital silence (per-second RMS 765 → 501 → 1).
 - Rain spectrum: energy concentrated in 2–6 kHz (0.47) with rolloff above 11 kHz; an earlier one-pole-only
   chain measured 0.62 of its energy above 6 kHz (hiss) — the moving averages fixed it.

@@ -5,16 +5,12 @@
  * runs it in the audio ISR (pm_out.c: pm_tick at the top of every block); tests/pm_engine_test.c runs it on a host.
  *
  *   SYNTH  a key plays its note of a pentatonic scale (white keys rising, a black key the note of the white key left
- *          of it) at once, and the pet sings it back: a bar later, softly, at the step it was played on (the echo:
- *          random tapping becomes a phrase that repeats). Two or more keys held for PM_PHRASE_MS bloom: a phrase
- *          on the step clock over the held notes and the octave above them. With the beat on it is a motif a bar
- *          long (PM_MOTIF: rhythm and shape, ending on the lowest held note) in eighths; without it long soft
- *          quarters up and down that overlap, a texture more than a tune, with the lowest held note an octave
- *          down under the rest (kept until the keys go: it does not follow the fingers).
+ *          of it) at once. Two or more keys held for PM_PHRASE_MS open a bass an octave under the lowest held note
+ *          (the bloom: a drone under the fingers, nothing plays itself over them). When the playing stops for
+ *          PM_REPEAT_WAIT the pet sings back what it just heard, softly, with the phrase's own timing (the repeat:
+ *          it yields at once to any new press, and sings once).
  *   SONG   with the beat on, a chord a bar goes round (PM_PROG: the pet's own four bars of I, IV, V, vi), and a
  *          bass note plays its root on beats 1 and 3: every key of the scale fits whatever bar it lands in
- *   RUNS   three keys within PM_MASH_MS (a mash, no holding needed): a run of PM_RUN_N sixteenths up or down the
- *          scale from the last key, once a bar at most
  *   STYLE  what the keys are in SYNTH (pm_set_style): KEYS as above; TUNE: any key plays the next note of a
  *          nursery tune (PM_TUNE: mash one key and the whole melody comes out; hold a key and it plays on by
  *          itself at SPEED; the high keys an octave up; the song's bass follows the tune's own chords). The pet
@@ -25,8 +21,9 @@
  *          groove, not a roll
  *   BEAT   a backing pattern on the same clock, in either mode; BUSY picks how much of it plays, BOUNCE swings the
  *          clock, SPEED is its tempo
- * Bounds: at most PM_MAX_HELD synth notes sound from the keys, three more from the bloom (an older one is released for a newer), a lane hits
- * once a step whatever asks for it, at most PM_STEP_HITS hits a step; every counter saturates or wraps safely. */
+ * Bounds: at most PM_MAX_HELD synth notes sound from the keys (plus the bloom's bass), the repeat sounds at most
+ * PM_REP_VOICES notes at once and only while no key is held, a lane hits once a step whatever asks for it, at most
+ * PM_STEP_HITS hits a step; every counter saturates or wraps safely. */
 #ifndef PM_ENGINE_H
 #define PM_ENGINE_H
 #include <stdint.h>
@@ -34,16 +31,18 @@
 #define PM_NKEY 27u
 #define PM_FS 44100u
 #define PM_NSTEP 32u             /* the pattern: two bars of sixteenths */
-#define PM_MAX_HELD 5u           /* synth notes sounding from held keys (+ the bloom's bass and two phrase notes: 8) */
+#define PM_MAX_HELD 5u           /* synth notes sounding from held keys (+ the bloom's bass: 6) */
 #define PM_STEP_HITS 5u          /* drum hits a step, the backing pattern's and the repeats' together */
-#define PM_PHRASE_MS 500u        /* two or more keys held this long: the phrase */
+#define PM_PHRASE_MS 500u        /* two or more keys held this long: the bloom's bass opens */
 #define PM_REPEAT_MS 280u        /* a drum key held this long: its repeat */
 #define PM_NPRESET 16u           /* the sounds (tools/gen_pm_patches.py): four a pet, the pet's own first */
 #define PM_NWORLD 12u            /* the environments (pm_ui.c PM_WORLDS): night, sea, balloons, space, meadow, snow,
                                   * canyon, candy, jungle, storm, spooky, circus */
-#define PM_ECHO_VEL 46u          /* the echo's velocity (a key's is 104 .. 76) */
-#define PM_MASH_MS 260u          /* three presses within this: a run */
-#define PM_RUN_N 6u              /* a run's notes (sixteenths) */
+#define PM_REP_VEL 46u           /* the repeat's velocity (a key's is 104 .. 76) */
+#define PM_REPEAT_WAIT 2000u     /* ms of quiet after the last key before the pet sings the phrase back */
+#define PM_REP_N 16u             /* the notes the repeat remembers (older ones drop out) */
+#define PM_REP_SPAN 8000u        /* ms: the phrase is only the last this long */
+#define PM_REP_VOICES 8u         /* the repeat's notes sounding at once (the oldest lets go for a newer) */
 
 enum { PM_SYNTH, PM_DRUMS };
 enum { PM_MONKEY, PM_CAT, PM_DOG, PM_LLAMA, PM_NPET };
@@ -78,6 +77,10 @@ typedef struct {
     void (*say)(void *ud, uint8_t word);                 /* TALK: a key's letter (0 .. 25 = A .. Z, 26 = yay); may be 0 */
 } pm_out_t;
 
+/* one note of the repeat's phrase: the key it came from (its release closes the entry), the note, and its
+ * press and release in t_samples (the release clamped to a singable length) */
+typedef struct { uint8_t key, note; uint32_t on, off; } pm_rep_note_t;
+
 typedef struct {
     const pm_out_t *out;
     void *ud;
@@ -90,25 +93,21 @@ typedef struct {
     uint8_t order[PM_NKEY];      /* the held keys, oldest first */
     uint8_t norder;
     /* the synth's notes */
-    uint8_t cnt[128];            /* who sounds a note: keys and the phrase (off at 0) */
+    uint8_t cnt[128];            /* who sounds a note: keys, the bloom's bass and the repeat (off at 0) */
     uint32_t voiced;             /* bit k: key k's note is on */
     uint32_t multi_age;          /* samples with two or more keys held, saturating */
-    uint8_t ph_note[2];          /* the phrase's sounding notes, 0 = none (two: without the beat they overlap) */
-    uint8_t ph_idx, ph_slot;
-    uint32_t ph_left[2];         /* samples until each one's note-off */
     uint8_t ph_bass;             /* the bass: the bloom's (the lowest held note an octave down, while the keys stay) or,
                                   * with the beat on, the song's (the bar's chord root on beats 1 and 3); 0 = none */
     uint8_t bass_song;           /* 1: ph_bass is the song's */
     uint8_t bar;                 /* bars since the beat began (the chord: PM_PROG[pet][bar % 4]) */
-    /* the echo: what the keys played in the last two bars, by step; sung back a bar later */
-    uint8_t ek_note[PM_NSTEP];   /* the note pressed at that step, 0 = none */
-    uint32_t ek_at[PM_NSTEP];    /* n_step when it was pressed (an echo only of the bar before) */
-    /* the runs: the last presses' times, the run playing */
-    uint32_t press_t[3];         /* samples since power-on of the last three presses (wraps) */
-    uint8_t press_i, last_key;
-    uint8_t run_note, run_left;  /* the run's next note, notes to go (0 = none) */
-    int8_t run_dir;
-    uint32_t run_bar;            /* n_step the last run began at (one a bar) */
+    /* the repeat: what the keys played lately, sung back after PM_REPEAT_WAIT of quiet with its own timing */
+    pm_rep_note_t rep[PM_REP_N]; /* the phrase, in played order (the oldest drops out) */
+    uint8_t rep_n, rep_i;        /* how many are recorded, the next to sound */
+    uint32_t rep_idle;           /* samples since the last press, and while no key is held (saturating) */
+    uint8_t rep_playing, rep_nsnd;/* the repeat sounding; how many of its notes are on */
+    uint32_t rep_t0, rep_base;   /* t_samples the repeat began; the phrase's first onset */
+    uint8_t rep_snd[PM_REP_VOICES];       /* the repeat's sounding notes, oldest first */
+    uint32_t rep_snd_off[PM_REP_VOICES];  /* .. their note-offs, in samples since the repeat began */
     /* the tune (TUNE style) */
     uint8_t tune_i, tune_pos;    /* which of the pet's tunes, where in it */
     uint8_t song_note;           /* the tune note sounding, 0 = none */

@@ -346,8 +346,8 @@ Not done: the monkey, dog and llama still have the earlier, simpler choreography
    change is live). **Caveat: PHYS sounds at most 3 notes at once** (its poly) — big chords on the llama steal
    voices; put to the owner, who tunes by ear. DX7 patches can still be loaded as FM6 presets
    over SysEx. Verified by tools/emu/scripts/pm_engines.txt (test_pm.sh: each pet lands on its engine).
-2. **New friends.** Four more new pets, each with its own music (sprite art through the rig pipeline is the long
-   pole, not code): the **stork** (Istanbul's leylek) with a Turkish makam scale, the **raccoon** with klezmer
+2. **New friends.** Three more new pets to go, each with its own music (sprite art through the rig pipeline is
+   the long pole, not code): the **raccoon** with klezmer
    (Freygish — the same intervals as Hicaz, so one scale table serves both; clarinet-ish 1:2 FM ratio, oom-pah
    root-fifth bass), a joke **Atatürk** (owner's call; kalpak and moustache read at 240x240; kept
    affectionate-absurd, never a caricature), and an original **adventurer** (cap-and-overalls *ish*, never
@@ -363,8 +363,22 @@ Not done: the monkey, dog and llama still have the earlier, simpler choreography
    LATIN kit, and its home world is MEADOW (shared); its body is the ellipse stand-in rig until real art
    exists. Its spoken name was spliced into the checked-in speech header by `tools/gen_pm_speech_word.py`
    (quantised against the header's existing tables, so no other word's bytes changed).
-3. **Later, if wanted:** per-degree cents microtonality for the makams (Uşşak's second a third of a semitone
-   low, Rast's third and seventh flat — needs detune support in the key-to-note path, today fixed semitones);
-   studying or pulling from AISLING (stephencummins/fm1-aisling, GPL-3.0-only, license-compatible) which does
-   makam tunings and darbuka rhythms; and the joke version of JUNGLE that drops a drum-and-bass breakbeat
-   (needs tempo past the current 136 BPM cap and a DnB pattern row).
+   Done 2026-12-21: the **stork** (leylek) is the sixth pet (PM_STORK, appended last), carrying the Turkish
+   makams — HICAZ, RAST and USSAK presets (ANALOG lead) plus LEYLEK, a PHYS bowed drone on the Hicaz scale.
+   Each preset now owns a **scale with per-degree cents**: voice.c gained a `voice_fine_map[]` hook (a per-track
+   const cents map, 1 cent ≈ 2.367 fine units, added in voice_start and the mono legato branch; FM6 hears it
+   via m->plog, the inc engines via m->inc), and the SOUND-knob change in the ISR applies `pm_set_scale` plus
+   the map, so the same keys play differently-tuned notes per preset. The makam values are Arel-Ezgi-Uzdilek
+   commas (tonic D) in the CENTS dict of tools/gen_pm_patches.py — editable; Rast's 17-comma third is
+   corroborated by two sources, Uşşak is least certain, and the owner's wife is the final judge. A stuck-note
+   bug (scale change while a key is held strands the voice) was fixed with `knote[PM_NKEY]` in pm_t, and
+   eng_analog.c's osc2 was dropping fine (half-strength cents on detuned presets) — both fixed and verified by
+   A/B render + autocorrelation pitch measurement (Uşşak E3 = 163.03 Hz vs 163.01 target; Hicaz F#3 within
+   measurement resolution). The stork's body is a stand-in rig (white body, black wingtips, long orange
+   beak/legs) from tools/make_rig_stork_placeholder.py until real art exists; its spoken name is spliced in
+   (35 words). Caveats: PHYS sympathetic strings and eng_phase inc2 recompute pitch without fine (inert today —
+   no preset combines them with a nonzero map); PHYS poly=3 is shared by the llama and the stork drone.
+3. **Later, if wanted:** per-degree cents microtonality for the makams — **done 2026-12-21** (see New friends:
+   the stork); studying or pulling from AISLING (stephencummins/fm1-aisling, GPL-3.0-only, license-compatible)
+   which does makam tunings and darbuka rhythms; and the joke version of JUNGLE that drops a drum-and-bass
+   breakbeat (needs tempo past the current 136 BPM cap and a DnB pattern row).

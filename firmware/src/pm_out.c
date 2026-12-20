@@ -26,6 +26,8 @@ static volatile uint8_t panic_req;               /* bit per part: its notes rele
 static uint32_t kb_out_tick;                     /* (audio.c: seq.c's key latency stamp; nothing reads it here) */
 #endif
 
+#include "pm_fm6.h"                              /* the bank: each preset's engine, scale and tuning map */
+
 /* ------------------------------------------------------------ the drums --- */
 #define PM_NDRUM 6u
 #include "pm_drum_synth.c"
@@ -37,7 +39,8 @@ static uint32_t kb_out_tick;                     /* (audio.c: seq.c's key latenc
 #define PM_DRUM_SEND 2600                        /* Q15: a little of the room */
 #endif
 /* a pet's kit (tools/build.py: pm_drumkits.h = VINTAGE, LATIN, 808, JAZZ) */
-static const uint8_t PM_PET_KIT[PM_NPET] = {[PM_MONKEY] = 1, [PM_CAT] = 0, [PM_DOG] = 2, [PM_LLAMA] = 3, [PM_BIRD] = 1};   /* the bird shares the monkey's LATIN kit */
+static const uint8_t PM_PET_KIT[PM_NPET] = {[PM_MONKEY] = 1, [PM_CAT] = 0, [PM_DOG] = 2, [PM_LLAMA] = 3, [PM_BIRD] = 1,
+    [PM_STORK] = 1};   /* the stork shares the LATIN kit (the darbuka's cousins) */
 static struct {
     dsv_t ds[PM_NDRUM];
     uint8_t on[PM_NDRUM], lane[PM_NDRUM];
@@ -302,6 +305,7 @@ static void pm_out_init(void)                    /* power-on (the audio ISR may 
 }
 
 /* the audio ISR, once per CTL-sample block, before the block renders */
+static int16_t pm_sound_seen = -1;               /* the last preset whose scale and tuning map were applied */
 static void pm_audio_block(uint32_t n)
 {
     uint32_t w = pm_evq_w;
@@ -310,6 +314,13 @@ static void pm_audio_block(uint32_t n)
     while (pm_evq_r != w) {
         pm_apply(&pm_evq[pm_evq_r % PM_EVQ]);
         pm_evq_r++;
+    }
+    if (pm.knob[PM_K_SOUND] != pm_sound_seen) {  /* the preset changed (a knob, a pet, HOME, boot): the scale
+                                                  * and the tuning map follow it, like the engine does */
+        uint32_t s = (uint32_t)pm.knob[PM_K_SOUND] % PM_NPRESET;
+        pm_sound_seen = pm.knob[PM_K_SOUND];
+        pm_set_scale(&pm, PM_PRESET_SCALE[s]);
+        voice_fine_map_set(PM_PART, PM_PRESET_FINE[s]);
     }
     pm_midi_in();
     pm_samples += n;

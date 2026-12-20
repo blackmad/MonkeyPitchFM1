@@ -322,6 +322,17 @@ static void glide_set(track_t *t, voice_t *v, int glide)
     }
 }
 
+/* a per-track tuning offset per semitone class, in v->fine's units (1 cent ~= 2.367; NULL = equal
+ * temperament). Microtonal scales set it per preset (PurpleMonkey's makams, from pm_out.c); every other
+ * path leaves it NULL, which is inert. Applied at note-on, so it follows the note from any source, and
+ * every engine hears it: the inc-based ones through m->inc's fine term, FM6 through m->plog's. */
+static const int16_t *voice_fine_map[NTRK];
+static void voice_fine_map_set(uint32_t tr, const int16_t *map)
+{
+    if (tr < NTRK)
+        voice_fine_map[tr] = map;
+}
+
 static void voice_start(track_t *t, voice_t *v, uint32_t note, uint32_t vel, int glide)
 {
     const engine_t *e = ENGINES[t->engine];
@@ -337,6 +348,8 @@ static void voice_start(track_t *t, voice_t *v, uint32_t note, uint32_t vel, int
     v->stage = 1;
     v->age = ++vage;
     v->pitch16 = (int32_t)note * 16;
+    if (voice_fine_map[t - trk])                     /* the track's tuning offset for this note's class */
+        v->fine += voice_fine_map[t - trk][note % 12u];
     v->mvel = t->m_vel;                                 /* mod.c: the note's VEL and RAND */
     v->mrnd = t->m_rnd;
     t->m_vi = (uint8_t)(v - t->v);
@@ -389,6 +402,8 @@ static void mono_play(track_t *t, uint32_t note, uint32_t vel, int retrig, int g
         } else {                                            /* legato: new pitch, same envelope */
             v->note = (uint8_t)note;
             v->pitch16 = (int32_t)note * 16;
+            if (voice_fine_map[t - trk])
+                v->fine += voice_fine_map[t - trk][note % 12u];
             v->mvel = t->m_vel;
             v->mrnd = t->m_rnd;
             if (vel > v->vel && nv == 1u)

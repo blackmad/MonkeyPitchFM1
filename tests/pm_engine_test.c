@@ -491,6 +491,32 @@ static void test_transitions(void)
     step = pm.n_step;
     pm_set_pet(&pm, PM_LLAMA);
     CHECK(pm.mode == PM_SYNTH && pm.beat == 1 && pm.n_step == step, "a pet change moved the mode, the beat or the clock");
+    /* the scales: the pentatonic unchanged, the makams on D with their degrees (key 0 = white 0, key 2 =
+     * white 1, key 4 = white 2, key 12 = white 7) */
+    pm_set_beat(&pm, 0);
+    pm_set_scale(&pm, PM_SC_PENT);
+    CHECK(pm_key_note(&pm, 0) == 48u && pm_key_note(&pm, 2) == 50u && pm_key_note(&pm, 4) == 52u
+          && pm_key_note(&pm, 12) == 64u, "the pentatonic moved under the scales");
+    pm_set_scale(&pm, PM_SC_HICAZ);
+    CHECK(pm_key_note(&pm, 0) == 50u && pm_key_note(&pm, 2) == 51u && pm_key_note(&pm, 4) == 54u
+          && pm_key_note(&pm, 12) == 62u, "Hicaz degrees wrong: %u %u %u %u", pm_key_note(&pm, 0),
+          pm_key_note(&pm, 2), pm_key_note(&pm, 4), pm_key_note(&pm, 12));
+    pm_set_scale(&pm, PM_SC_RAST);
+    CHECK(pm_key_note(&pm, 0) == 50u && pm_key_note(&pm, 2) == 52u && pm_key_note(&pm, 4) == 54u
+          && pm_key_note(&pm, 12) == 62u, "Rast degrees wrong");
+    pm_set_scale(&pm, PM_SC_USSAK);
+    CHECK(pm_key_note(&pm, 0) == 50u && pm_key_note(&pm, 2) == 52u && pm_key_note(&pm, 4) == 53u
+          && pm_key_note(&pm, 12) == 62u, "Ussak degrees wrong");
+    /* a scale change while a key is held must not strand its note: the release lets go the PRESSED note */
+    pm_set_scale(&pm, PM_SC_PENT);
+    pm_key(&pm, 0, 1);                             /* white 0: C3 (48) in the pentatonic */
+    CHECK(pm_notes_on(&pm) == 1u && pm.cnt[48] == 1u, "the press did not sound C3");
+    pm_set_scale(&pm, PM_SC_HICAZ);                /* the same key is D3 (50) now */
+    pm_key(&pm, 0, 0);
+    CHECK(pm_notes_on(&pm) == 0u && pm.cnt[48] == 0u && pm.cnt[50] == 0u,
+          "a scale change while held stranded a note (on %u, cnt48 %u cnt50 %u)", pm_notes_on(&pm),
+          pm.cnt[48], pm.cnt[50]);
+    pm_set_scale(&pm, PM_SC_PENT);
     /* stop and start, quickly and often */
     for (a = 0; a < 50u; a++) {
         pm_set_beat(&pm, 0);

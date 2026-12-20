@@ -16,6 +16,24 @@ static uint32_t pm_step_len(const pm_t *pm, uint32_t step);
  * HOME is the pet's own (pm_knob_def), and they wrap round */
 const pm_knob_t PM_KNOB[PM_NKNOB] = {{-8, 8, 0, 0}, {0, 6, 2, 0}, {0, 8, 0, 0}, {-8, 8, 0, 0}, {0, PM_NPRESET - 1, 4, 1},
                                      {-8, 8, 0, 0}, {0, 8, 0, 0}, {-8, 8, 0, 0}, {-8, 8, 0, 0}, {0, PM_NWORLD - 1, 0, 1}};
+const uint8_t PM_WORLD_HOME[PM_NPET] = {[PM_MONKEY] = 4, [PM_CAT] = 0, [PM_DOG] = 2, [PM_LLAMA] = 3, [PM_BIRD] = 4,
+    [PM_STORK] = 4};
+
+/* the scales: the white keys climb them from the root (pm_key_note). The makams sit on D so one tonic drone
+ * (PM_PROG's root 2) serves all three; their cents are per preset in the sound layer (PM_PRESET_FINE), not
+ * here — the engine only chooses which note, the map retunes it by semitone class at note-on. */
+const pm_scale_t PM_SCALES[PM_NSCALE] = {
+    [PM_SC_PENT]  = {0, 5, {0, 2, 4, 7, 9}},            /* C pentatonic: today's mapping, note for note */
+    [PM_SC_HICAZ] = {2, 7, {0, 1, 4, 5, 7, 8, 10}},     /* D Eb F# G A Bb C */
+    [PM_SC_RAST]  = {2, 7, {0, 2, 4, 5, 7, 9, 11}},     /* D E F# G A B C# */
+    [PM_SC_USSAK] = {2, 7, {0, 2, 3, 5, 7, 8, 10}},     /* D E F G A Bb C */
+};
+
+void pm_set_scale(pm_t *pm, uint32_t scale)
+{
+    pm->scale = (uint8_t)(scale % PM_NSCALE);
+}
+
 int32_t pm_knob_def(uint32_t id, uint32_t pet)
 {
     return id == PM_K_SOUND ? (int32_t)pm_preset_home(pet) : id == PM_K_WORLD ? (int32_t)pm_world_home(pet) : id < PM_NKNOB ? PM_KNOB[id].def : 0;
@@ -117,7 +135,8 @@ const pm_tune_t *pm_tune(const pm_t *pm) { return &PM_TUNE[pm_tune_of(pm->pet, (
 /* the song: a chord a bar, four bars round, the pet's own: the chords' roots as semitones above C (I 0, IV 5, V 7,
  * vi 9: every note of C major pentatonic fits each of them), and the bass note under each (C2 .. A2) */
 static const uint8_t PM_PROG[PM_NPET][4] = {[PM_MONKEY] = {0, 5, 0, 7}, [PM_CAT] = {0, 9, 5, 7}, [PM_DOG] = {0, 7, 9, 5}, [PM_LLAMA] = {0, 5, 9, 5},
-    [PM_BIRD] = {0, 5, 0, 7}};                   /* the bird shares the monkey's (one progression is enough) */
+    [PM_BIRD] = {0, 5, 0, 7},                   /* the bird shares the monkey's (one progression is enough) */
+    [PM_STORK] = {2, 2, 2, 2}};                 /* the stork drones its tonic D: makam is a melody over a drone */
 uint32_t pm_chord_root(const pm_t *pm)
 {
     if (pm->style == PM_ST_TUNE)
@@ -135,13 +154,13 @@ static uint32_t pm_white(uint32_t k)
         i = W[(k - 1u) % 12u];
     return (k / 12u) * 7u + (uint32_t)i;
 }
-/* SYNTH: the white keys climb C major pentatonic from C3 (16 of them: C3 .. C6, three octaves) */
+/* SYNTH: the white keys climb the scale from its root (C3 pentatonic, D3 for the makams) */
 uint32_t pm_key_note(const pm_t *pm, uint32_t key)
 {
-    static const uint8_t PENT[5] = {0, 2, 4, 7, 9};
+    const pm_scale_t *sc = &PM_SCALES[pm->scale % PM_NSCALE];
     uint32_t d = pm_white(key % PM_NKEY);
     (void)pm;
-    return 48u + 12u * (d / 5u) + PENT[d % 5u];
+    return (uint32_t)(48 + sc->root) + 12u * (d / sc->n) + sc->deg[d % sc->n];
 }
 /* DRUMS: nine sounds, three times over; the tuned ones a little higher each time */
 static const struct { uint8_t lane; int8_t semi; } PM_DRUM_KEY[PM_NKEY] = {
@@ -215,6 +234,14 @@ static const pm_row_t PM_PATTERN[PM_NPET][PM_ROWS] = {
         {PM_L_SHAKER,   44, ".5.5.5.5.5.5.5.5.5.5.5.5.5.5.5.5"},
         {PM_L_CONGA,    72, "......6..6........6...6..6.6...."},
         {PM_L_OHH,      58, "..............7...............7."},
+    },
+    [PM_STORK] = {                          /* the llama's sparse groove (shared): room for the drone */
+        {PM_L_KICK,     92, "1.......1.......1.......1.....5."},
+        {PM_L_RIM,      70, "....1.......1.......1.......1..."},
+        {PM_L_RIDE,     58, "2...2..32...2..32...2..32...2..3"},
+        {PM_L_CHH,      52, "....4.......4.......4.......4..."},
+        {PM_L_COWBELL,  50, "......6.......6.......6.......6."},
+        {PM_L_TOMHI,    66, ".............7.7.............7.7"},
     },
 };
 
@@ -314,7 +341,7 @@ static void pm_release_keys(pm_t *pm)                 /* every key's note off, e
     uint32_t k;
     for (k = 0; k < PM_NKEY; k++)
         if ((pm->voiced >> k) & 1u)
-            pm_note_off(pm, pm_key_note(pm, k));
+            pm_note_off(pm, pm->knote[k]);
     if (!pm->bass_song)
         pm_bass_off(pm);                              /* (the song's bass belongs to the beat, not the keys) */
     pm_song_off(pm);
@@ -349,7 +376,7 @@ void pm_key(pm_t *pm, uint32_t key, int down)
                 }
         if (pm->voiced & bit) {
             pm->voiced &= ~bit;
-            pm_note_off(pm, pm_key_note(pm, key));
+            pm_note_off(pm, pm->knote[key]);
         }
         return;
     }
@@ -385,13 +412,14 @@ void pm_key(pm_t *pm, uint32_t key, int down)
             uint32_t o = pm->order[i];
             if ((pm->voiced >> o) & 1u) {
                 pm->voiced &= ~(1u << o);
-                pm_note_off(pm, pm_key_note(pm, o));
+                pm_note_off(pm, pm->knote[o]);
                 n--;
             }
         }
         vel = 104u - 7u * n;                          /* more notes: each a little softer */
         pm->voiced |= bit;
-        pm_note_on(pm, pm_key_note(pm, key), vel);
+        pm->knote[key] = (uint8_t)pm_key_note(pm, key);
+        pm_note_on(pm, pm->knote[key], vel);
         {   /* remembered for the repeat: after a pause the pet sings the phrase back with its own timing */
             uint32_t now = pm->t_samples;
             while (pm->rep_n && now - pm->rep[0].on > PM_MS(PM_REP_SPAN))   /* only the last seconds */
@@ -399,7 +427,7 @@ void pm_key(pm_t *pm, uint32_t key, int down)
             if (pm->rep_n >= PM_REP_N)             /* full: the oldest drops out */
                 pm_rep_drop0(pm);
             pm->rep[pm->rep_n].key = (uint8_t)key;
-            pm->rep[pm->rep_n].note = (uint8_t)pm_key_note(pm, key);
+            pm->rep[pm->rep_n].note = pm->knote[key];
             pm->rep[pm->rep_n].on = now;
             pm->rep[pm->rep_n].off = 0;
             pm->rep_n++;
@@ -552,7 +580,7 @@ static void pm_step(pm_t *pm)                         /* step pm->step begins */
         if (pm->style != PM_ST_KEYS || pm->norder < 2u || pm->multi_age < PM_MS(PM_PHRASE_MS))
             return;
         for (i = 0; i < pm->norder; i++) {
-            uint32_t n = pm_key_note(pm, pm->order[i]);
+            uint32_t n = pm->knote[pm->order[i]];
             if (n < lowest)
                 lowest = n;
         }

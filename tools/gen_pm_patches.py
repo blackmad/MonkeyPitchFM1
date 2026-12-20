@@ -38,8 +38,31 @@ from gen_fm6_patches import op, voice, pack  # noqa: E402
 
 ENGI_ANALOG, ENGI_TRIO, ENGI_PHYS, ENGI_FM6 = 0, 6, 9, 12
 
-PETS = ["MONKEY", "CAT", "DOG", "LLAMA", "BIRD"]
+PETS = ["MONKEY", "CAT", "DOG", "LLAMA", "BIRD", "STORK"]
 MORPH_KEYS = ["fb", "mlvl", "mrat", "meg", "vmod", "dtun", "len"]
+
+# the scales (pm_engine.h PM_SC_*): every preset but the stork's plays today's C pentatonic; the stork's
+# leads each carry their makam, and the scale follows the preset like the engine does (pm_out.c applies
+# both when SOUND changes). PM_PRESET_SCALE is emitted below.
+SCALE_ID = {"PENT": 0, "HICAZ": 1, "RAST": 2, "USSAK": 3}
+SCALE_OF = {"HICAZ": "HICAZ", "RAST": "RAST", "USSAK": "USSAK", "LEYLEK": "HICAZ"}
+
+# the makams' cents per semitone class (0 .. 11 = C .. B), on the stork's tonic D3 (class 2): Arel-Ezgi-
+# Uzdilek commas (1 comma = 1200/53 cents), transposed to D. HICAZ 0,5,17,22,31,36,44 commas; RAST
+# 0,9,17,22,31,40,48; USSAK 0,8,13,22,31,35,44. EDITABLE DATA: intonation is a matter of ear — the
+# owner's wife is the final judge, and these numbers are one table to retune. Emitted as PM_PRESET_FINE
+# in voice.c's fine units (1 cent ~= 2.367 units).
+CENTS = {
+    "HICAZ": {0: -4, 3: 13, 6: -15, 7: -2, 9: 3, 10: 15},        # D Eb F# G A Bb C
+    "RAST":  {1: -13, 4: 4, 6: -15, 7: -2, 9: 3, 11: 6},          # D E F# G A B C#
+    "USSAK": {0: -4, 4: -19, 5: -6, 7: -2, 9: 2, 10: -7},         # D E F G A Bb C
+}
+
+
+def fine_row(name):
+    """the 12 fine units (per semitone class) of a preset's tuning map; zeros = equal temperament"""
+    cents = CENTS.get(SCALE_OF.get(name, ""), {})
+    return [round(cents.get(c, 0) * 2367 / 1000) for c in range(12)]
 
 
 def morph(**w):
@@ -168,12 +191,25 @@ BANK = [
          op(r=(99, 68, 48, 52), l=(99, 22, 0, 0), ol=36, fc=1, kvs=3)],
          fb=1, lfs=36, lfd=30, lpmd=11, lfw=0, lpms=2),
      morph(mlvl=2, meg=2, len=1)),   # dull mallets .. bright, and how long it rings
+
+    # ---- STORK: the makams, on D. Each lead carries its scale and its cents map (SCALE_OF / CENTS above);
+    # the engine follows the preset as always. ANALOG reeds for the leads (a saw through a filter the
+    # envelope opens: a ney-ish blat), PHYS's bowed modal for the drone — makam is a melody over a drone,
+    # and the stork's progression is its tonic D (pm_engine.c PM_PROG).
+    ("HICAZ", "a reedy lead in makam Hicaz: D Eb F# G A Bb C",
+     ENGI_ANALOG, (0, 8, 64, 0, 70, 35, 15, 64), (6, 60, 100, 55), 35, (0, 0, 0, 0, 4, 2, 0, 0)),
+    ("RAST", "a softer reedy lead in makam Rast: D E F# G A B C#",
+     ENGI_ANALOG, (0, 12, 64, 0, 60, 20, 8, 64), (8, 70, 105, 60), 25, (0, 2, 0, 0, 3, 0, 0, 0)),
+    ("USSAK", "a warm dark lead in makam Ussak: D E F G A Bb C",
+     ENGI_ANALOG, (0, 6, 64, 0, 50, 25, 10, 64), (10, 75, 100, 65), 20, (0, 0, 0, 0, 3, 2, 0, 0)),
+    ("LEYLEK", "a bowed drone under the melody: the stork's own hum",
+     ENGI_PHYS, (0, 98, 70, 112, 10, 80, 90, 0), (20, 90, 127, 90), 0, (0, 0, 3, 2, 0, 0, 0, 0)),
 ]
 
 
 def main(path):
-    assert len(BANK) == 20, "the bank is five groups of four (pm_engine.h PM_NPRESET)"
-    homes = ["KALIMBA", "MOOG", "CHIPLEAD", "BOWL", "BLORP"]           # each pet's own sound: first in its group
+    assert len(BANK) == 24, "the bank is six groups of four (pm_engine.h PM_NPRESET)"
+    homes = ["KALIMBA", "MOOG", "CHIPLEAD", "BOWL", "BLORP", "HICAZ"]           # each pet's own sound: first in its group
     for i, h in enumerate(homes):
         assert BANK[i * 4][0] == h, f"{PETS[i]}'s own sound must be preset {i * 4}"
     for e in BANK:
@@ -225,6 +261,17 @@ def main(path):
     for e in BANK:
         row = e[6] if len(e) == 7 else [0] * 8
         L.append("    {" + ", ".join(str(x) for x in row) + f"}},   /* {e[0]} */")
+    L.append("};")
+    L.append("/* the scale each preset's white keys play (pm_engine.h PM_SC_*: PENT 0, HICAZ 1, RAST 2, USSAK 3);")
+    L.append(" * pm_out.c applies it with the tuning map below when SOUND changes */")
+    L.append(f"static const uint8_t PM_PRESET_SCALE[{len(BANK)}] = {{" +
+             ", ".join(str(SCALE_ID[SCALE_OF.get(e[0], "PENT")]) for e in BANK) + "};")
+    L.append("/* the tuning map per preset: 12 signed fine units (1 cent ~= 2.367), one per semitone class")
+    L.append(" * (0 = C .. 11 = B), applied at note-on by voice.c's voice_fine_map; all-zero rows are equal")
+    L.append(" * temperament. The makam rows are Arel-Ezgi-Uzdilek commas on D — see CENTS above; editable. */")
+    L.append(f"static const int16_t PM_PRESET_FINE[{len(BANK)}][12] = {{")
+    for e in BANK:
+        L.append("    {" + ", ".join(str(x) for x in fine_row(e[0])) + f"}},   /* {e[0]} */")
     L.append("};")
     Path(path).write_text("\n".join(L) + "\n")
     print(f"pm patches: {len(BANK)} -> {path}")

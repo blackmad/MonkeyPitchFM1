@@ -35,7 +35,7 @@
 #define PM_STEP_HITS 5u          /* drum hits a step, the backing pattern's and the repeats' together */
 #define PM_PHRASE_MS 500u        /* two or more keys held this long: the bloom's bass opens */
 #define PM_REPEAT_MS 280u        /* a drum key held this long: its repeat */
-#define PM_NPRESET 20u           /* the sounds (tools/gen_pm_patches.py): four a pet, the pet's own first */
+#define PM_NPRESET 24u           /* the sounds (tools/gen_pm_patches.py): four a pet, the pet's own first */
 #define PM_NWORLD 12u            /* the environments (pm_ui.c PM_WORLDS): night, sea, balloons, space, meadow, snow,
                                   * canyon, candy, jungle, storm, spooky, circus */
 #define PM_REP_VEL 46u           /* the repeat's velocity (a key's is 104 .. 76) */
@@ -45,7 +45,7 @@
 #define PM_REP_VOICES 8u         /* the repeat's notes sounding at once (the oldest lets go for a newer) */
 
 enum { PM_SYNTH, PM_DRUMS };
-enum { PM_MONKEY, PM_CAT, PM_DOG, PM_LLAMA, PM_BIRD, PM_NPET };   /* PM_BIRD last: saved settings keep the old values */
+enum { PM_MONKEY, PM_CAT, PM_DOG, PM_LLAMA, PM_BIRD, PM_STORK, PM_NPET };   /* append only: saved settings keep the old values */
 enum { PM_SRC_KEY, PM_SRC_REPEAT, PM_SRC_BEAT };      /* who asked for a drum hit */
 /* the kit's sounds (pm_drum_synth.c's lanes, tools/gen_drumkits.py LANES) */
 enum { PM_L_KICK, PM_L_SNARE, PM_L_CLAP, PM_L_CHH, PM_L_OHH, PM_L_TOMLO, PM_L_TOMHI, PM_L_CRASH, PM_L_RIDE,
@@ -59,10 +59,17 @@ enum { PM_K_SPEED, PM_K_BUSY, PM_K_BOUNCE, PM_K_SQUISH, PM_K_SOUND, PM_K_TONE, P
 typedef struct { int8_t min, max, def, wrap; } pm_knob_t;
 extern const pm_knob_t PM_KNOB[PM_NKNOB];
 #define pm_preset_home(pet) ((uint32_t)((pet) % PM_NPET) * 4u)
-#define pm_world_home(pet) ((uint32_t)(((pet) % PM_NPET) == 0u ? 4u : ((pet) % PM_NPET) == 1u ? 0u : ((pet) % PM_NPET) == 2u ? 2u : ((pet) % PM_NPET) == 3u ? 3u : 4u))
-                                         /* Monkey MEADOW, Cat NIGHT, Dog BALLOONS, Llama SPACE, Bird MEADOW (shared) */
+extern const uint8_t PM_WORLD_HOME[PM_NPET];   /* pm_engine.c: Monkey MEADOW, Cat NIGHT, Dog BALLOONS, Llama SPACE,
+                                                 * Bird and Stork MEADOW (shared) */
+#define pm_world_home(pet) (PM_WORLD_HOME[(pet) % PM_NPET])
 int32_t pm_knob_def(uint32_t id, uint32_t pet);       /* a knob's HOME setting for this pet */
 enum { PM_ST_KEYS, PM_ST_TUNE, PM_ST_TALK, PM_NSTYLE };
+/* the scales (pm_engine.c PM_SCALES): the white keys climb them from the root, a black key plays the white
+ * key left of it. PM_SC_PENT is today's C pentatonic, note for note; the makams sit on D, and their cents
+ * are the sound layer's, per preset (PM_PRESET_FINE in pm_fm6.h, applied at note-on by voice.c). */
+enum { PM_SC_PENT, PM_SC_HICAZ, PM_SC_RAST, PM_SC_USSAK, PM_NSCALE };
+typedef struct { uint8_t root, n, deg[7]; } pm_scale_t;   /* root: semitones above C; deg: semitones above the root */
+extern const pm_scale_t PM_SCALES[PM_NSCALE];
 /* a nursery tune: notes (MIDI, in C), each its length in sixteenths and the chord root under it (semitones above C) */
 typedef struct { uint8_t note, len, root; } pm_tnote_t;
 typedef struct { const char *name; uint8_t n; const pm_tnote_t *note; } pm_tune_t;
@@ -86,7 +93,7 @@ typedef struct {
     const pm_out_t *out;
     void *ud;
     /* what the player set */
-    uint8_t mode, pet, beat, style;
+    uint8_t mode, pet, beat, style, scale;
     int8_t knob[PM_NKNOB];
     /* the keys */
     uint32_t held;               /* bit k: key k is down and plays in this mode (pressed since the mode began) */
@@ -96,6 +103,8 @@ typedef struct {
     /* the synth's notes */
     uint8_t cnt[128];            /* who sounds a note: keys, the bloom's bass and the repeat (off at 0) */
     uint32_t voiced;             /* bit k: key k's note is on */
+    uint8_t knote[PM_NKEY];      /* the note each key pressed (pm_key_note at the press): a release or an
+                                  * eviction lets go THAT note, even if the scale changed while held */
     uint32_t multi_age;          /* samples with two or more keys held, saturating */
     uint8_t ph_bass;             /* the bass: the bloom's (the lowest held note an octave down, while the keys stay) or,
                                   * with the beat on, the song's (the bar's chord root on beats 1 and 3); 0 = none */
@@ -132,6 +141,7 @@ void pm_set_mode(pm_t *pm, uint32_t mode);            /* the old mode's notes an
 void pm_set_beat(pm_t *pm, int on);                   /* on: the pattern from its first step, now */
 void pm_set_pet(pm_t *pm, uint32_t pet);              /* (the sounds are the caller's; mode, beat, clock and WORLD stay; SOUND
                                                        * goes to the pet's own) */
+void pm_set_scale(pm_t *pm, uint32_t scale);          /* PM_SC_*: the white keys' scale (the caller follows the preset) */
 void pm_set_style(pm_t *pm, uint32_t style);          /* PM_ST_*: what the keys do in SYNTH (held keys let go); TUNE
                                                        * while in TUNE: the next of the pet's tunes here */
 void pm_set_knob(pm_t *pm, uint32_t id, int32_t v);   /* clamped to its range */

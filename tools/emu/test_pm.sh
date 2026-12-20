@@ -82,18 +82,19 @@ mkdir -p "$OUT/rigs"
 # per pet, in the script's order: just arrived, at rest, one key held, three keys held, the beat alone, 22 s of nothing
 got=$(grep '  pet: rig' "$OUT/rigs.log" | sed 's/.*rig \(-*[0-9]*\) face \([0-9]\) anim \([0-9]\).*/\1:\2:\3/' | tr '\n' ' ')
 want=""
-for r in 0 1 2 3 4; do want="$want$r:4:0 $r:N:0 $r:3:1 $r:2:2 $r:N:1 $r:5:0 "; done
+for r in 0 1 2 3 4 5; do want="$want$r:4:0 $r:N:0 $r:3:1 $r:2:2 $r:N:1 $r:5:0 "; done
 [ "$(echo "$got" | sed 's/:[01]:\([01]\) /:N:\1 /g')" = "$want" ] \
-    && ok "the five rigs: monkey, cat, dog, llama, bird each on its own rig; surprised on arrival, neutral (or a blink) at rest, sing for a held note, happy and dancing for three, sleepy after 20 s" \
+    && ok "the six rigs: monkey, cat, dog, llama, bird, stork each on its own rig; surprised on arrival, neutral (or a blink) at rest, sing for a held note, happy and dancing for three, sleepy after 20 s" \
     || bad "rigs and faces: got $got"
 
-# the engine follows the preset (M4): cat ANALOG 0, dog TRIO 6, llama PHYS 9, bird and monkey FM6 12; stepping
-# SOUND within the monkey stays FM6, and crossing back to the cat is ANALOG again
+# the engine and the scale follow the preset: cat ANALOG 0, dog TRIO 6, llama PHYS 9, bird and monkey FM6 12;
+# the stork's leads are ANALOG and carry their makam (Hicaz 1, Rast 2, Ussak 3), its drone PHYS 9 with
+# Hicaz's map; stepping SOUND within a pet stays on its engine, and crossing back to the cat is ANALOG again
 "$EMU" --headless --script tools/emu/scripts/pm_engines.txt >"$OUT/engines.log" 2>&1
-got=$(grep '  pm: mode' "$OUT/engines.log" | sed 's/.*pet \([a-z]*\) eng \([0-9]*\).*sound \([0-9]*\).*/\1:\2:\3/' | tr '\n' ' ')
-want="cat:0:4 dog:6:8 llama:9:12 bird:12:16 monkey:12:0 monkey:12:1 monkey:12:2 cat:0:4 "
+got=$(grep '  pm: mode' "$OUT/engines.log" | sed 's/.*pet \([a-z]*\) eng \([0-9]*\) scale \([0-9]*\).*sound \([0-9]*\).*/\1:\2:\3:\4/' | tr '\n' ' ')
+want="cat:0:0:4 dog:6:0:8 llama:9:0:12 bird:12:0:16 stork:0:1:20 stork:0:2:21 stork:0:3:22 stork:9:1:23 monkey:12:0:0 cat:0:0:4 "
 [ "$got" = "$want" ] \
-    && ok "the engine follows the preset: cat ANALOG, dog TRIO, llama PHYS, bird and monkey FM6; SOUND within a pet stays on its engine" \
+    && ok "the engine and scale follow the preset: cat ANALOG, dog TRIO, llama PHYS, bird and monkey FM6; the stork's leads carry Hicaz, Rast, Ussak, its drone PHYS" \
     || bad "engines: got $got"
 quiet slice
 cpu slice 70 tools/emu/scripts/pm_slice.txt
@@ -110,7 +111,7 @@ echo "random playing for 60 s, then hands off (pm_mash.txt)"
 run mash "$OUT/pm_mash.txt"
 quiet mash
 cpu mash 70 "$OUT/pm_mash.txt"
-grep 'pm: mode' "$OUT/mash.log" | tail -1 | grep -q 'speed 0 busy 2 bounce 0 squish 0 sound \(0\|4\|8\|12\|16\) tone 0 wobble 0 space 0 length 0 world \([0-9]\|1[01]\)' \
+grep 'pm: mode' "$OUT/mash.log" | tail -1 | grep -q 'speed 0 busy 2 bounce 0 squish 0 sound \(0\|4\|8\|12\|16\|20\) tone 0 wobble 0 space 0 length 0 world \([0-9]\|1[01]\)' \
     && ok "HOME: every knob back at its familiar setting" || bad "HOME left a knob turned"
 
 echo "the heaviest load (pm_load.txt): FM6 voices at their cap with the phrase, the busiest beat, 13 drum keys repeating"

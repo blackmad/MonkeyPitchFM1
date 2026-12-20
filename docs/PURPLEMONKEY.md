@@ -329,8 +329,9 @@ in the image.
   head tips with each beat and turns over the bar, per pet; the built-in ones apply where a pet has none.
 - **Other motion** as before: play and dance loops locked to the beat (`moves.json`, `beats`), heads tipping
   with each beat and turning over the bar, the dog's and llama's bar-long breakdance.
-- **Cost.** 69,351 B of part pixels and 23,946 B of variants for the six pets (emulator build 2026-12-21; the
-  bird's pixel rig added about 2,000 B over its ellipse stand-in, seven parts, no face variants yet).
+- **Cost.** 74,336 B of part pixels and 23,946 B of variants for the six pets (emulator build 2026-12-21; the
+  bird's and stork's pixel rigs added about 7,000 B over their ellipse stand-ins, seven parts each, no face
+  variants yet).
 - **LCD.** Only the parts that moved, turned or changed picture are repainted, at most 112 tiles (about 38 ms of
   SPI by calculation) a frame. Still the first number to measure on a unit.
 
@@ -389,8 +390,11 @@ Not done: the monkey, dog and llama still have the earlier, simpler choreography
    bug (scale change while a key is held strands the voice) was fixed with `knote[PM_NKEY]` in pm_t, and
    eng_analog.c's osc2 was dropping fine (half-strength cents on detuned presets) — both fixed and verified by
    A/B render + autocorrelation pitch measurement (Uşşak E3 = 163.03 Hz vs 163.01 target; Hicaz F#3 within
-   measurement resolution). The stork's body is a stand-in rig (white body, black wingtips, long orange
-   beak/legs) from tools/make_rig_stork_placeholder.py until real art exists; its spoken name is spliced in
+   measurement resolution). Done 2026-12-21, later the same day: the stork's body is the real pixel-art rig —
+   `tools/make_rig_stork_pixel.py` cuts the nano banana sheet `parts-source-pixel-v1.png` (style ref the bird's
+   flat pixels) into seven parts, a 110 px assembled leylek facing viewer-right with the back wing sweeping
+   down-back and the near wing tucked at the body's right side; the ellipse stand-in
+   (`tools/make_rig_stork_placeholder.py`) still regenerates the old rig. Its spoken name is spliced in
    (35 words). Caveats: PHYS sympathetic strings and eng_phase inc2 recompute pitch without fine (inert today —
    no preset combines them with a nonzero map); PHYS poly=3 is shared by the llama and the stork drone.
 3. **Later, if wanted:** per-degree cents microtonality for the makams — **done 2026-12-21** (see New friends:

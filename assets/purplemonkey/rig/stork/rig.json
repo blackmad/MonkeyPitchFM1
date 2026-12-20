@@ -1,13 +1,13 @@
 {
- "note": "the stork's stand-in rig: tools/make_rig_stork_placeholder.py (not artwork), drawn at 2x. Angles in degrees, clockwise on the screen, relative to the parent.",
- "feet": 34,
+ "note": "the stork's pixel-art rig: tools/make_rig_stork_pixel.py from parts-source-pixel-v1.png (nano banana + flat post-process). Angles in degrees, clockwise on the screen, relative to the parent.",
+ "feet": 43,
  "parts": [
   {
    "name": "body",
    "file": "body.png",
    "pivot": [
-    30,
-    44
+    28,
+    48
    ],
    "parent": null,
    "at": null
@@ -16,86 +16,86 @@
    "name": "tail",
    "file": "tail.png",
    "pivot": [
-    4,
-    12
+    22,
+    16
    ],
    "parent": "body",
    "at": [
     6,
-    40
-   ]
-  },
-  {
-   "name": "leg_l",
-   "file": "leg_l.png",
-   "pivot": [
-    4,
-    2
-   ],
-   "parent": "body",
-   "at": [
-    22,
-    46
-   ]
-  },
-  {
-   "name": "leg_r",
-   "file": "leg_r.png",
-   "pivot": [
-    4,
-    2
-   ],
-   "parent": "body",
-   "at": [
-    38,
-    46
+    42
    ]
   },
   {
    "name": "arm_l",
    "file": "arm_l.png",
    "pivot": [
-    8,
+    43,
+    8
+   ],
+   "parent": "body",
+   "at": [
+    10,
+    18
+   ]
+  },
+  {
+   "name": "leg_l",
+   "file": "leg_l.png",
+   "pivot": [
+    9,
     4
    ],
    "parent": "body",
    "at": [
-    6,
-    16
+    20,
+    48
+   ]
+  },
+  {
+   "name": "leg_r",
+   "file": "leg_r.png",
+   "pivot": [
+    7,
+    4
+   ],
+   "parent": "body",
+   "at": [
+    36,
+    48
    ]
   },
   {
    "name": "head",
    "file": "head.png",
    "pivot": [
-    16,
-    42
+    14,
+    33
    ],
    "parent": "body",
    "at": [
-    30,
-    8
+    44,
+    6
    ]
   },
   {
    "name": "arm_r",
    "file": "arm_r.png",
    "pivot": [
-    8,
-    4
+    5,
+    7
    ],
    "parent": "body",
    "at": [
-    54,
-    16
+    47,
+    25
    ]
   }
  ],
  "order": [
   "tail",
+  "arm_l",
   "leg_l",
   "leg_r",
-  "arm_l",
   "body",
   "head",
   "arm_r"

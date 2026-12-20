@@ -34,6 +34,7 @@ and came over with three changes.
 | File | Change |
 | --- | --- |
 | `firmware/src/main.c` | Two `#if`s, both inert in ChoralRoot's unit: `splash()` takes `PM_SPLASH` first; the update gesture adds HOME to OCT- + OCT+ under `PM_UBOOT_HOME` |
+| `firmware/src/fx.c` | The WORLD insert hook, inert unless `PM_FX_WORLD` is defined (PurpleMonkey's units define it): forward declarations of `pm_fx_active` / `pm_fx_master` beside `events_block`, and in `mix_block()` after the FX-hold check, `if (pm_fx_active()) { pm_fx_master(out, n, mg); return; }` — the world's insert between the dry+wet sum and `master_out` (docs/WORLD_EFFECTS.md) |
 | `tools/fm1_install.py`, `web/fm1ota.js` | One line each in the firmware classifier: a version text starting "PurpleMonkey" is installed over, like ChoralRoot's |
 | `tools/emu/scripts/` | PurpleMonkey's scripts added beside ChoralRoot's |
 | `firmware/src/pm_drum_synth.c` (SLOOP's `drum_synth.c`) | Marked `PM:` in the file: the kits' header name; SLOOP's `PITCH_INC[]` table replaced by ChoralRoot's `pitch_inc()`; `ds_on_lane()` added (a lane hit directly, with a transposition and SQUISH), `ds_on()` kept on top of it; two fields added to `dsv_t` for SQUISH |
@@ -48,7 +49,7 @@ numbers are compared with.
 
 ## New files
 
-`firmware/src/purplemonkey.c`, `pm_engine.c`, `pm_engine.h`, `pm_out.c`, `pm_sound.c`, `pm_ui.c`, `pm_shim.c`, `pm_info.c`;
+`firmware/src/purplemonkey.c`, `pm_engine.c`, `pm_engine.h`, `pm_out.c`, `pm_fx.c`, `pm_sound.c`, `pm_ui.c`, `pm_shim.c`, `pm_info.c`;
 `tools/gen_pm_patches.py`, `gen_pm_sprites.py`, `pm_contact.py`, `gen.sh`; `tools/emu/pm_firmware.h`,
 `pm_emu_fw.c`, `build_pm.sh`, `test_pm.sh`, `pm_scripts.py`, `pm_wav.py`, `scripts/pm_slice.txt`;
 `tests/pm_engine_test.c`, `pm_info_test.c`, `run_pm_tests.sh`; `docs/PURPLEMONKEY.md`, `UPSTREAM.md`, `baseline/`, `img/`;

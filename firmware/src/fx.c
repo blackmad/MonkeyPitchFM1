@@ -375,6 +375,10 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
 /* one block of the whole mix (shared with hostsim.c): events -> each part (with its modulation matrix)
  * -> dist -> SLICER -> level / pan / sends -> buses -> master; out: stereo Q15 */
 static void events_block(uint32_t n);                    /* seq.c */
+#ifdef PM_FX_WORLD
+static int pm_fx_active(void);                           /* PurpleMonkey: pm_fx.c, the WORLD knob's insert */
+static void pm_fx_master(int32_t *out, uint32_t n, int32_t mg);
+#endif
 static int32_t send_c[CTL], send_d[CTL], send_r[CTL], wet[CTL], mix_l[CTL], mix_r[CTL];
 #if FELUCCA_UAC
 /* USB audio's "ChoralRoot In" (usb_audio_stream.c ua_audio), one block's frames of six channels: 0-1 the master
@@ -534,6 +538,12 @@ static void mix_block(int32_t *out, uint32_t n)
         perf_master(out, n);
         return;
     }
+#ifdef PM_FX_WORLD
+    if (pm_fx_active()) {                   /* PurpleMonkey: the world's insert on the sum (pm_fx.c) */
+        pm_fx_master(out, n, mg);
+        return;
+    }
+#endif
     for (i = 0; i < n; i++) {
         int32_t l = (((mix_l[i] + wet[i]) >> 2) * mg) >> 10;
         int32_t r = (((mix_r[i] + wet[i]) >> 2) * mg) >> 10;

@@ -94,6 +94,7 @@
 #include "voice.c"
 #include "slicer.c"
 #define mix_block fx_mix_block   /* fx.c's mix; audio.c gets PurpleMonkey's (below) */
+#define PM_FX_WORLD 1            /* fx.c's mix_block calls pm_fx.c's insert on the sum (the WORLD knob) */
 #include "fx.c"
 #undef mix_block
 
@@ -106,6 +107,7 @@
 /* ----------------------------------------------- the PurpleMonkey engine --- */
 #include "pm_engine.c"
 #include "pm_out.c"              /* the engine on part 0 and the drums; events_block */
+#include "pm_fx.c"               /* the WORLD knob's audio chain: sends, globals, the master insert (fx.c's hook) */
 static void mix_block(int32_t *out, uint32_t n)   /* the audio ISR's block: the engine first, then the mix */
 {
     pm_audio_block(n);

@@ -18,6 +18,7 @@
 #define FELUCCA_SLICER 0
 #define FM6_POLY 8                                    /* as purplemonkey.c: FM6 capped at 8 voices */
 #define mix_block fx_mix_block                        /* fx.c's mix; audio.c gets PurpleMonkey's below */
+#define PM_FX_WORLD 1                                 /* as purplemonkey.c: fx.c's hook for pm_fx.c's insert */
 #include "../../tests/hostsim.c"
 #undef mix_block
 #undef main
@@ -25,6 +26,7 @@
 #include "emu_hal_fw.h"
 #include "../../firmware/src/pm_engine.c"
 #include "../../firmware/src/pm_out.c"                /* the engine on the parts, the drums, events_block */
+#include "../../firmware/src/pm_fx.c"                 /* the WORLD knob's audio chain (fx.c's hook above) */
 static void mix_block(int32_t *out, uint32_t n)        /* the audio ISR's block: the engine first, then the mix */
 {
     pm_audio_block(n);

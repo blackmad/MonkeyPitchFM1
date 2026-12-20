@@ -8,9 +8,12 @@
  *   WOBBLE  0 .. 8: the patch's vibrato deeper and a little faster (LFO pitch depth, speed, sensitivity)
  *   SPACE   the reverb send around the pet's own, and a delay send above the middle
  *   LENGTH  every operator's decay rates (R2, R3) and, half as far, its release rate (R4)
+ * WORLD (the ALGORITHM knob) is not a patch edit: its send offsets come from pm_fx.c (pm_fx_sends) and are
+ * added to the reverb / delay sends here, and its chorus send is wholly its own (0 without a world that wants
+ * one). The world's insert and bus parameters are pm_fx.c's, not this file's.
  * WOBBLE and LENGTH (and TONE's LEN) are edits of the patch: the sounding notes follow (fm6_put_patch load 0). A
  * preset change loads its patch under the sounding notes too (PM_PET_LOAD 0).
- * Included after engines.c (eng_fm6.c), params.c and pm_out.c. */
+ * Included after engines.c (eng_fm6.c), params.c, pm_out.c and pm_fx.c. */
 #include "pm_fm6.h"
 #define PM_LENGTH_STEP 2         /* DX7 rate points per LEN step towards longer (16 at the end), half that towards shorter */
 #define PM_RELEASE_MIN 34        /* the slowest release rate LEN reaches */
@@ -20,7 +23,7 @@
 #define PM_SYNTH_LEVEL 110       /* P_LEVEL of the part (104 = 0 dB, 0.5 dB steps): a note against a kick */
 enum { PMM_FB, PMM_MLVL, PMM_MRAT, PMM_MEG, PMM_VMOD, PMM_DTUN, PMM_LEN };   /* PM_MORPH's columns */
 
-static struct { uint8_t valid, pet, preset; int8_t tone, wobble, space, length; } pms;
+static struct { uint8_t valid, pet, preset, world; int8_t tone, wobble, space, length; } pms;
 
 static void pm_sound_patch(uint32_t preset, int32_t length, int32_t wobble, int load)
 {
@@ -47,12 +50,15 @@ static void pm_sound_patch(uint32_t preset, int32_t length, int32_t wobble, int 
 }
 
 /* the engine's pet and knobs as the snapshot has them -> the part (cheap when nothing changed) */
-static void pm_sound_apply(uint32_t pet, int32_t preset, int32_t tone, int32_t wobble, int32_t space, int32_t length)
+static void pm_sound_apply(uint32_t pet, int32_t preset, int32_t tone, int32_t wobble, int32_t space, int32_t length,
+                           int32_t world)
 {
     static const uint8_t REV[PM_NPET] = {[PM_MONKEY] = 26, [PM_CAT] = 30, [PM_DOG] = 44, [PM_LLAMA] = 56};
     track_t *t = &trk[PM_PART];
     const int8_t *w;
-    int32_t len, morph = tone;
+    int32_t len, morph = tone, rev_off, dly_off, chor_off;
+    world %= PM_NWORLD;
+    pm_fx_sends((uint32_t)world, &rev_off, &dly_off, &chor_off);
     preset = clamp(preset, 0, (int32_t)PM_NPRESET - 1);
     w = PM_MORPH[preset];
     len = clamp(tone * w[PMM_LEN] + length, -16, 16);
@@ -61,9 +67,10 @@ static void pm_sound_apply(uint32_t pet, int32_t preset, int32_t tone, int32_t w
     } else if (pms.wobble != wobble || pms.length != length || (pms.tone != tone && w[PMM_LEN])) {
         pm_sound_patch((uint32_t)preset, len, wobble, 0);
     }
-    if (!pms.valid || pms.pet != pet || pms.space != space) {
-        t->p[P_REV] = (int16_t)clamp(REV[pet % PM_NPET] + space * 7, 0, 127);
-        t->p[P_DLY] = (int16_t)clamp(space > 0 ? space * 12 : 0, 0, 127);
+    if (!pms.valid || pms.pet != pet || pms.space != space || pms.world != world) {
+        t->p[P_REV] = (int16_t)clamp(REV[pet % PM_NPET] + space * 7 + rev_off, 0, 127);
+        t->p[P_DLY] = (int16_t)clamp((space > 0 ? space * 12 : 0) + dly_off, 0, 127);
+        t->p[P_CHOR] = (int16_t)clamp(chor_off, 0, 127);   /* the chorus send is the world's own */
     }
     t->p[P_E1] = (int16_t)clamp(morph * w[PMM_FB] / 8, -7, 7);
     t->p[P_E2] = (int16_t)clamp(morph * w[PMM_MLVL], -64, 63);
@@ -74,6 +81,7 @@ static void pm_sound_apply(uint32_t pet, int32_t preset, int32_t tone, int32_t w
     pms.valid = 1;
     pms.pet = (uint8_t)pet;
     pms.preset = (uint8_t)preset;
+    pms.world = (uint8_t)world;
     pms.tone = (int8_t)tone;
     pms.wobble = (int8_t)wobble;
     pms.space = (int8_t)space;

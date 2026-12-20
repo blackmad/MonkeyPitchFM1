@@ -1,0 +1,271 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 PurpleMonkey FM-1 contributors */
+/* PurpleMonkey FM-1: the WORLD knob's audio chain (the environments of pm_ui.c PM_WORLDS). The world changes
+ * three things, together:
+ *
+ *   sends    offsets on the synth part's reverb / delay / chorus sends (pm_sound.c pm_sound_apply adds them;
+ *            the drums keep their own fixed send into the shared buses)
+ *   globals  the shared buses' own parameters (song.g: delay time / feedback / colour, reverb size / damp,
+ *            chorus rate / depth), written when the new world takes over
+ *   insert   a master insert on the full mix (synth, drums and the voice together), between fx.c's dry+wet sum
+ *            and master_out: a bitcrusher, a state-variable filter and a 4-stage phaser, each world picking its
+ *            own chain and parameters
+ *
+ * The insert's DSP is adapted from Skiff (illuminus5/Skiff, GPL-3.0-only, same Felucca fx.c lineage): the
+ * phaser is its cho_mode PHASER branch (four first-order allpasses (a + z^-1) / (1 + a z^-1) swept by the LFO,
+ * run at an eighth of the input for headroom), the crusher its ins_shape IT_CRUSH (bit reduction, rounded)
+ * with a sample-hold and a two-pole post low-pass, the filter the trapezoidal SVF of dsp.c as its ins_filter
+ * runs it (LP / BP / HP from the two integrators, BP level-matched by the damping k).
+ *
+ * Changing the world is click-free: the UI thread only posts the new world (pmfx.pending); the audio ISR
+ * fades the insert's wet share to 0 over ~3 ms (PMFX_SLOPE), swaps the configuration and clears the states at
+ * silence, then fades back to the new world's wet share. A world whose wet share is 0 (NIGHT) leaves the
+ * insert inactive and fx.c's own mix loop runs, bit-identical. Included after pm_out.c (fx.c's mix_l / wet /
+ * master_out and dsp.c's helpers are above; pm_engine.h's PM_NWORLD too). */
+
+/* ------------------------------------------------------------------ config --- */
+enum { PMFX_Crush = 1, PMFX_SVF = 2, PMFX_Phaser = 4 };   /* insert stages, in chain order */
+enum { PMFX_LP, PMFX_HP };                                 /* the SVF's output */
+#define PMFX_GDEF 0xff                                     /* a global field: keep the captured power-on default */
+#define PMFX_SLOPE 256                                     /* the wet share's glide per sample: 32768 / 256 = 128
+                                                            * samples, ~2.9 ms (the project's SL_RAMP rate) */
+enum { PMFX_G_DTIME, PMFX_G_DFDBK, PMFX_G_DCOLOR, PMFX_G_RSIZE, PMFX_G_RDAMP, PMFX_G_CRATE, PMFX_G_CDEPTH,
+       PMFX_NG };                                           /* the song.g globals a world owns, in row order */
+
+typedef struct {
+    int8_t rev_off, dly_off, chor_off;     /* the part's send offsets (pm_sound_apply adds them to its own base) */
+    uint8_t g[PMFX_NG];                    /* absolute song.g values; PMFX_GDEF = the captured default */
+    uint8_t insert;                        /* PMFX_* stages that run, in chain order crush -> svf -> phaser */
+    uint8_t svf_mode, svf_cut, svf_reso;   /* the filter: PMFX_LP / PMFX_HP, cutoff index (30 Hz..16 kHz log),
+                                           * resonance 0..127 */
+    int8_t svf_wob;                        /* the cutoff's LFO wobble, index steps (+-), 0 = steady */
+    uint8_t lfo_rate;                      /* the wobble's / the phaser's LFO (LFO_INC index, 0.05..40 Hz log) */
+    uint8_t ph_depth, ph_fb;               /* the phaser: sweep depth 0..127, feedback 0..127 (x240 Q15) */
+    uint8_t crush_sh, crush_hold, crush_lp; /* the crusher: bits taken, sample-hold (1/2/4/8), post-LP 0..127 */
+    uint8_t wet;                           /* the wet share 0..127 (x258 Q15); 0 = the world bypasses the insert */
+} pm_fx_cfg_t;
+
+/* the worlds, in pm_ui.c PM_WORLDS order: NIGHT, SEA, BALLOONS, SPACE, MEADOW, SNOW.
+ * Cutoff indices: 32 ~ 150 Hz, 47 ~ 300 Hz, 57 ~ 500 Hz, 93 ~ 3 kHz (30 Hz..16 kHz log over 0..127).
+ * LFO rates: 34 ~ 0.3 Hz, 44 ~ 0.5 Hz (0.05..40 Hz log over 0..127). */
+static const pm_fx_cfg_t PM_FX_CFG[PM_NWORLD] = {
+    /* NIGHT: clean. No insert, no offsets, every global at its power-on default. */
+    {0, 0, 0, {PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF},
+     0, PMFX_LP, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+    /* SEA: underwater. A resonant low-pass ~500 Hz whose cutoff wobbles +-12 steps at 0.3 Hz (the burble),
+     * fully wet; a huge reverb (size 127, send +40); the delay send killed even with SPACE turned up. */
+    {40, -50, 0, {PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, 127, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF},
+     PMFX_SVF, PMFX_LP, 57, 100, 12, 34, 0, 0, 0, 0, 0, 127},
+    /* BALLOONS: floating. A gentle 300 Hz high-pass (thin, light), fully wet; a slow deep chorus (rate 30
+     * ~ 0.24 Hz, depth 90, send +50); a short sixteenth delay (time 2, feedback 40) and a little reverb. */
+    {10, 20, 50, {2, 40, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, 30, 90},
+     PMFX_SVF, PMFX_HP, 47, 30, 0, 30, 0, 0, 0, 0, 0, 127},
+    /* SPACE: cosmic. The 4-stage phaser at 0.5 Hz, deep, a third fed back, half wet (the notches need the dry
+     * beside it); a quarter-note delay with long feedback (time 0, fdbk 90, send +30); a huge reverb (+30). */
+    {30, 30, 0, {0, 90, PMFX_GDEF, 127, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF},
+     PMFX_Phaser, PMFX_LP, 0, 0, 0, 44, 100, 40, 0, 0, 0, 64},
+    /* MEADOW: open, airy. A gentle 150 Hz high-pass (no rumble), fully wet; a very short bright 32nd slap
+     * (time 3, feedback 30, colour 100, send +10); less reverb than the pet's own (-20); a little chorus. */
+    {-20, 10, 15, {3, 30, 100, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF},
+     PMFX_SVF, PMFX_HP, 32, 20, 0, 40, 0, 0, 0, 0, 0, 127},
+    /* SNOW: cold, digital. The crusher (10 bits taken = 6 left, each sample held 4) into a 3 kHz low-pass,
+     * fully wet; a big reverb (size 100, send +35); the delay send pulled back. */
+    {35, -20, 0, {PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, 100, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF},
+     PMFX_Crush | PMFX_SVF, PMFX_LP, 93, 40, 0, 40, 0, 0, 10, 4, 60, 127},
+};
+
+/* ------------------------------------------------------------------- state --- */
+static struct {
+    uint8_t world, pending;              /* the world running; the posted one + 1 (0 = none): the UI thread's
+                                          * only write, read by the ISR at a block's start */
+    int32_t w, w_target;                 /* the wet share now / its target, Q15 (glides at PMFX_SLOPE) */
+    uint32_t lfo, lfo_inc;               /* the wobble's / phaser's LFO phase and per-sample increment */
+    tsvf_t svfc;                         /* the filter's coefficients this block */
+    int32_t svf_k;                       /* its damping, Q12 (the BP's level match too) */
+    int32_t ph_a, ph_fb;                 /* the phaser's coefficient this block (Q15), its feedback (Q15) */
+    int32_t crush_k;                     /* the crusher's post-LP coefficient, Q15 */
+    uint32_t crush_sh, crush_hm;         /* .. bits taken, the hold mask (hold - 1) */
+    /* per-channel state, L then R */
+    int32_t z[2][2];                     /* the SVF's two integrators */
+    int32_t phs[2][4], phy[2];           /* the phaser's four allpass states and its last output (the feedback) */
+    int32_t clp[2][2], chold[2];         /* the crusher's post-LP poles and held sample */
+    uint32_t ccnt[2];                    /* .. samples left of the held one */
+    int16_t gdef[PMFX_NG];               /* the globals' power-on defaults (pm_fx_init captures them) */
+} pmfx;
+
+static const uint8_t PMFX_GID[PMFX_NG] = {G_DTIME, G_DFDBK, G_DCOLOR, G_RSIZE, G_RDAMP, G_CRATE, G_CDEPTH};
+
+/* ------------------------------------------------------------- the stages --- */
+/* one filter sample (Skiff's ins_filter, per channel): the input at half scale (its states stay within
+ * +-150000 whatever the mix's peaks), LP = v2, HP = in - BP - LP with the BP level-matched by the damping
+ * (k v1: at the cutoff as loud as the LP's flat part). Back to full scale at the output. */
+static int32_t pmfx_svf(int32_t x, int32_t *z, uint32_t mode)
+{
+    int32_t in = clamp(x, -262143, 262143) >> 1, v3 = in - z[1], v1, v2;
+    v1 = (pmfx.svfc.a1 * z[0] + pmfx.svfc.a2 * v3 + 4096) >> 13;
+    v2 = z[1] + ((pmfx.svfc.a2 * z[0] + pmfx.svfc.a3 * v3 + 4096) >> 13);
+    z[0] = clamp(2 * v1 - z[0], -150000, 150000);
+    z[1] = clamp(2 * v2 - z[1], -150000, 150000);
+    if (mode == PMFX_LP)
+        return v2 << 1;
+    return (in - ((pmfx.svf_k * v1) >> 12) - v2) << 1;
+}
+
+/* one phaser sample (Skiff's cho_mode PHASER branch): four first-order allpasses, w = x - a w1, y = a w + w1,
+ * swept together by the LFO; the input at an eighth and the output back x8 (its headroom: the states within
+ * +-65535 and |a| <= 31130 keep every product under 2^31). The feedback is its own last output. */
+static int32_t pmfx_phaser(int32_t x, int32_t *s, int32_t *y)
+{
+    int32_t in = (x >> 3) + mulq15(*y, pmfx.ph_fb), k, w;
+    for (k = 0; k < 4u; k++) {
+        w = clamp(in - mulq15(s[k], pmfx.ph_a), -65535, 65535);
+        in = mulq15(w, pmfx.ph_a) + s[k];
+        s[k] = w;
+    }
+    *y = clamp(in, -16384, 16384);
+    return *y << 3;
+}
+
+/* one crusher sample (Skiff's ins_shape IT_CRUSH + dist_crush): the bit reduction rounded to the nearest
+ * step, the sample held for crush_hold samples (the old samplers' rate reduction), then two one-pole
+ * low-passes to tame the aliasing. */
+static int32_t pmfx_crush(int32_t x, int32_t *lp, int32_t *hold, uint32_t *cnt)
+{
+    x = clamp(x, -262143, 262143);
+    if (!*cnt) {
+        *hold = ((x + ((1 << pmfx.crush_sh) >> 1)) >> pmfx.crush_sh) << pmfx.crush_sh;
+        *cnt = pmfx.crush_hm;                  /* hold - 1: the next capture is hold samples later */
+    } else
+        (*cnt)--;
+    lp[0] += mulq15(*hold - lp[0], pmfx.crush_k);
+    lp[1] += mulq15(lp[0] - lp[1], pmfx.crush_k);
+    return lp[1];
+}
+
+/* ---------------------------------------------------- the world's takeover --- */
+/* the new world's row -> the coefficients and the globals, at silence (the ISR) or at power-on (pm_fx_init) */
+static void pm_fx_apply(void)
+{
+    const pm_fx_cfg_t *c = &PM_FX_CFG[pmfx.world % PM_NWORLD];
+    uint32_t i;
+    pmfx.svf_k = 8192 - c->svf_reso * 7600 / 127;                 /* the damping, Q12 (tsvf_coef's law) */
+    pmfx.ph_fb = c->ph_fb * 240;                                  /* Q15, as Skiff's G_CFDBK * 240 */
+    pmfx.crush_sh = c->crush_sh;
+    pmfx.crush_hm = c->crush_hold ? c->crush_hold - 1u : 0u;   /* (unused without the crush stage) */
+    pmfx.crush_k = 2000 + c->crush_lp * 240;                      /* Q15: 0 ~ 430 Hz .. 127 ~ open */
+    pmfx.lfo_inc = LFO_INC[c->lfo_rate & 127] / CTL;              /* per sample, as fx.c's chorus */
+    for (i = 0; i < PMFX_NG; i++)                                 /* the buses' own parameters */
+        song.g[PMFX_GID[i]] = c->g[i] == PMFX_GDEF ? pmfx.gdef[i] : (int16_t)c->g[i];
+    memset(pmfx.z, 0, sizeof pmfx.z);
+    memset(pmfx.phs, 0, sizeof pmfx.phs);
+    memset(pmfx.phy, 0, sizeof pmfx.phy);
+    memset(pmfx.clp, 0, sizeof pmfx.clp);
+    memset(pmfx.chold, 0, sizeof pmfx.chold);
+    memset(pmfx.ccnt, 0, sizeof pmfx.ccnt);
+}
+
+/* the insert on the summed block, in place (mix_l / mix_r hold dry+wet at the master level, as fx.c's own
+ * loop and perf_master put them). The wet share glides; a posted world swaps at silence. */
+static void pm_fx_process(uint32_t n)
+{
+    const pm_fx_cfg_t *c = &PM_FX_CFG[pmfx.world % PM_NWORLD];
+    uint32_t i;
+    int32_t ch;
+    if (pmfx.pending) {
+        if (pmfx.w > 0)
+            pmfx.w_target = 0;                    /* fade the old world out first */
+        else {                                    /* silent: the new world takes over */
+            pmfx.world = pmfx.pending - 1u;
+            pmfx.pending = 0;
+            pm_fx_apply();
+            c = &PM_FX_CFG[pmfx.world % PM_NWORLD];
+            pmfx.w_target = c->wet * 258;
+        }
+    }
+    if (c->insert & PMFX_SVF) {                   /* the coefficients once a block (control rate) */
+        int32_t cut = (int32_t)c->svf_cut << 8;
+        if (c->svf_wob)
+            cut += (osc_sine(pmfx.lfo) * ((int32_t)c->svf_wob << 8)) >> 15;
+        tsvf_coef_k(&pmfx.svfc, cut, pmfx.svf_k);
+    }
+    if (c->insert & PMFX_Phaser) {
+        int32_t lfo = (osc_sine(pmfx.lfo) + 32768) >> 1;      /* 0 .. 32767 */
+        pmfx.ph_a = -31130 + mulq15(lfo, 3000 + c->ph_depth * 205);   /* -0.95 .. up (Q15), as Skiff */
+    }
+    for (i = 0; i < n; i++) {
+        pmfx.w += clamp(pmfx.w_target - pmfx.w, -PMFX_SLOPE, PMFX_SLOPE);
+        pmfx.lfo += pmfx.lfo_inc;
+        for (ch = 0; ch < 2; ch++) {
+            int32_t *b = ch ? mix_r : mix_l;
+            int32_t dry = b[i], x = dry;
+            if (c->insert & PMFX_Crush)
+                x = pmfx_crush(x, pmfx.clp[ch], &pmfx.chold[ch], &pmfx.ccnt[ch]);
+            if (c->insert & PMFX_SVF)
+                x = pmfx_svf(x, pmfx.z[ch], c->svf_mode);
+            if (c->insert & PMFX_Phaser)
+                x = pmfx_phaser(x, pmfx.phs[ch], &pmfx.phy[ch]);
+            b[i] = dry + mulq15(x - dry, pmfx.w);
+        }
+    }
+}
+
+/* ------------------------------------------------- the fx.c hook (mix_block) --- */
+/* 1: the insert runs (or is fading / about to): fx.c calls pm_fx_master instead of its own final loop.
+ * 0: nothing to do (NIGHT, faded out): fx.c's own loop runs, bit-identical. */
+static int pm_fx_active(void)
+{
+    return pmfx.w != 0 || pmfx.w_target != 0 || pmfx.pending != 0;
+}
+
+/* fx.c's final loop with the insert between the sum and master_out (perf_master's pattern: the sum into
+ * mix_l / mix_r at the master level, the effect in place, then master_out per sample) */
+static void pm_fx_master(int32_t *out, uint32_t n, int32_t mg)
+{
+    uint32_t i;
+    for (i = 0; i < n; i++) {
+        mix_l[i] = (((mix_l[i] + wet[i]) >> 2) * mg) >> 10;
+        mix_r[i] = (((mix_r[i] + wet[i]) >> 2) * mg) >> 10;
+    }
+    pm_fx_process(n);
+    for (i = 0; i < n; i++) {
+        int32_t l = mix_l[i], r = mix_r[i];
+        master_out(&l, &r);
+        out[2u * i] = l;
+        out[2u * i + 1u] = r;
+    }
+}
+
+/* ------------------------------------------------------------ the UI side --- */
+/* power-on, after pm_sound_init (song.g holds the defaults): capture them, start in the first world with no
+ * fade. IRQ off, as pm_sound_init / pm_out_init do. */
+static void pm_fx_init(uint32_t world)
+{
+    uint32_t i;
+    fm1_irq_off();
+    memset(&pmfx, 0, sizeof pmfx);
+    for (i = 0; i < PMFX_NG; i++)
+        pmfx.gdef[i] = song.g[PMFX_GID[i]];   /* the defaults pm_sound_init just loaded */
+    pmfx.world = world % PM_NWORLD;
+    pm_fx_apply();
+    pmfx.w = pmfx.w_target = PM_FX_CFG[pmfx.world].wet * 258;
+    fm1_irq_on();
+}
+
+/* a new world (pm_ui_frame, main loop): post it; the ISR fades, swaps and applies at the next silence.
+ * The sends follow through pm_sound_apply (it takes the world too). */
+static void pm_fx_set_world(uint32_t world)
+{
+    world %= PM_NWORLD;
+    if (world == pmfx.world && !pmfx.pending)
+        return;
+    pmfx.pending = (uint8_t)world + 1u;
+}
+
+/* the part's send offsets for a world (pm_sound_apply adds them to its own pet / SPACE base) */
+static void pm_fx_sends(uint32_t world, int32_t *rev, int32_t *dly, int32_t *chor)
+{
+    const pm_fx_cfg_t *c = &PM_FX_CFG[world % PM_NWORLD];
+    *rev = c->rev_off;
+    *dly = c->dly_off;
+    *chor = c->chor_off;
+}

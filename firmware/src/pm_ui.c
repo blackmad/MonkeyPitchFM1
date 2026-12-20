@@ -1039,7 +1039,9 @@ static void pm_ui_init(void)
     pu.pet = PM_CAT;
     for (i = 0; i < PM_NKNOB; i++)
         pu.knob[i] = (int8_t)pm_knob_def(i, pu.pet);
-    pm_sound_apply(pu.pet, pu.knob[PM_K_SOUND], pu.knob[PM_K_TONE], pu.knob[PM_K_WOBBLE], pu.knob[PM_K_SPACE], pu.knob[PM_K_LENGTH]);
+    pm_fx_init((uint32_t)pu.knob[PM_K_WORLD]);   /* the world's audio chain (after pm_sound_init's defaults) */
+    pm_sound_apply(pu.pet, pu.knob[PM_K_SOUND], pu.knob[PM_K_TONE], pu.knob[PM_K_WOBBLE], pu.knob[PM_K_SPACE],
+                   pu.knob[PM_K_LENGTH], pu.knob[PM_K_WORLD]);
     pu.s_pet = pu.pet;
     pu.s_mode = pu.mode;
     pu.s_world = (uint8_t)pu.knob[PM_K_WORLD];
@@ -1058,7 +1060,8 @@ static void pm_ui_frame(void)
     int32_t note_side = -1, aim = 0;              /* a synth note: which hand plays it, and how far along the bars */
     int32_t hop = 0;
     pm_snapshot();
-    pm_sound_apply(pm_snap.pet, pm_snap.knob[PM_K_SOUND], pm_snap.knob[PM_K_TONE], pm_snap.knob[PM_K_WOBBLE], pm_snap.knob[PM_K_SPACE], pm_snap.knob[PM_K_LENGTH]);
+    pm_sound_apply(pm_snap.pet, pm_snap.knob[PM_K_SOUND], pm_snap.knob[PM_K_TONE], pm_snap.knob[PM_K_WOBBLE],
+                   pm_snap.knob[PM_K_SPACE], pm_snap.knob[PM_K_LENGTH], pm_snap.knob[PM_K_WORLD]);
     pm_leds();
     if (!pu.seen) {                               /* (no events for what happened before the first look) */
         pu.seen = 1;
@@ -1081,6 +1084,7 @@ static void pm_ui_frame(void)
     if ((uint8_t)pm_snap.knob[PM_K_WORLD] != pu.s_world) {   /* a new world */
         pu.s_world = (uint8_t)pm_snap.knob[PM_K_WORLD];
         pm_world(pu.s_world);
+        pm_fx_set_world(pu.s_world);               /* its audio chain too (the ISR fades and swaps) */
         pm_dirty_all();
     }
     if (pu.name_due && (int32_t)(now - pu.name_due) >= 0) {   /* the pet's name, the turning over */

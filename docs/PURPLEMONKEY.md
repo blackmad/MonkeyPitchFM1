@@ -340,14 +340,17 @@ Not done: the monkey, dog and llama still have the earlier, simpler choreography
    as FM6 presets over SysEx. Ambient presets ride along: PHYS's MODAL model is a singing bowl / gong (inharmonic
    modes, endless ring, BOW sustains into a drone), ANALOG is a Moog-ish subtractive and its detuned saws a
    musette accordion.
-2. **New friends.** Four new pets, each with its own music (sprite art through the rig pipeline is the long
+2. **New friends.** Five new pets, each with its own music (sprite art through the rig pipeline is the long
    pole, not code): the **stork** (Istanbul's leylek) with a Turkish makam scale, the **raccoon** with klezmer
    (Freygish — the same intervals as Hicaz, so one scale table serves both; clarinet-ish 1:2 FM ratio, oom-pah
    root-fifth bass), a joke **Atatürk** (owner's call; kalpak and moustache read at 240x240; kept
-   affectionate-absurd, never a caricature), and an original **adventurer** (cap-and-overalls *ish*, never
+   affectionate-absurd, never a caricature), an original **adventurer** (cap-and-overalls *ish*, never
    Nintendo's own characters) whose sounds are 8-bit NES-ish: ANALOG's pulse (SQR/PWM duty), triangle bass and
-   noise — the NES APU's ingredients — with a bitcrusher world for grit. The animal never carries the culture;
-   the music does.
+   noise — the NES APU's ingredients — with a bitcrusher world for grit, and a **chirpy songbird** whose voice
+   reuses the JUNGLE critters' chirp synthesizer (each key a chirp on the scale; storks clatter, songbirds
+   chirp, so both can live in the flock). The bird can take the minimal path first: placeholder art (the rig
+   pipeline's ellipse example), shared chord progression, home world and backing pattern, with only its art
+   and chirp voice new. The animal never carries the culture; the music does.
 3. **Later, if wanted:** per-degree cents microtonality for the makams (Uşşak's second a third of a semitone
    low, Rast's third and seventh flat — needs detune support in the key-to-note path, today fixed semitones);
    studying or pulling from AISLING (stephencummins/fm1-aisling, GPL-3.0-only, license-compatible) which does

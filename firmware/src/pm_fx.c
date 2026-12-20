@@ -255,18 +255,19 @@ static void pmfx_critter_start(void)
     pmfx.cr_phase = 0;
     pmfx.cr_pan = (r >> 9) & 32767u;
     if (kind < 50u) {                                       /* a bird: two sweeps with a gap between */
-        uint32_t f0 = 1800u + (r >> 16) % 1500u, L = PMFX_MS(50u + (r >> 8) % 31u);
+        uint32_t f0 = 900u + (r >> 16) % 750u, L = PMFX_MS(50u + (r >> 8) % 31u);
         pmfx.cr_type = 1;
         pmfx.cr_a = L;                                      /* a sweep's length */
         pmfx.cr_b = PMFX_MS(30u + (r >> 20) % 31u);         /* the gap */
         pmfx.cr_len = 2u * L + pmfx.cr_b;
-        pmfx.cr_f0 = f0 * PMFX_HZ;                          /* 1.8 .. 3.3 kHz */
+        pmfx.cr_f0 = f0 * PMFX_HZ;                          /* 0.9 .. 1.65 kHz: an octave under the piercing
+                                                             * range, in the marimba family's warmth */
         a = (r >> 24) & 1u ? f0 + f0 / 3u : f0 - f0 / 3u;   /* the sweep's end, up or down */
         pmfx.cr_dinc = ((int32_t)(a * PMFX_HZ) - (int32_t)pmfx.cr_f0) / (int32_t)L;
         pmfx.cr_inv = 32768u / (L / 2u);                    /* the triangle envelope's ramp */
-        pmfx.cr_amp = 2000 + (int32_t)((r >> 4) % 1500u);
+        pmfx.cr_amp = 900 + (int32_t)((r >> 4) % 700u);
     } else if (kind < 75u) {                                /* a water drop: a fast down-sweep plink */
-        uint32_t f0 = 1400u + (r >> 16) % 600u, L = PMFX_MS(40u + (r >> 8) % 31u);
+        uint32_t f0 = 700u + (r >> 16) % 300u, L = PMFX_MS(40u + (r >> 8) % 31u);
         pmfx.cr_type = 2;
         pmfx.cr_len = L;
         pmfx.cr_b = PMFX_MS(2u);                            /* the attack */
@@ -274,7 +275,7 @@ static void pmfx_critter_start(void)
         pmfx.cr_dinc = ((int32_t)(f0 / 3u * PMFX_HZ) - (int32_t)pmfx.cr_f0) / (int32_t)L;
         pmfx.cr_inv = 32768u / pmfx.cr_b;                   /* the attack's ramp */
         pmfx.cr_inv2 = 32768u / (L - pmfx.cr_b);            /* the decay's ramp */
-        pmfx.cr_amp = 2600 + (int32_t)((r >> 4) % 1400u);
+        pmfx.cr_amp = 1200 + (int32_t)((r >> 4) % 800u);
     } else {                                                /* insects: a tremolo shimmer of soft noise */
         uint32_t L = PMFX_MS(400u + (r >> 16) % 800u);
         pmfx.cr_type = 3;
@@ -295,7 +296,7 @@ static int32_t pmfx_critter(void)
         return 0;
     if (++pmfx.cr_ph > pmfx.cr_len) {                       /* the event ends; the next in 0.7 .. 3.5 s */
         pmfx.cr_type = 0;
-        pmfx.cr_wait = PMFX_MS(700u + pmfx_cr_rnd() % 2800u);
+        pmfx.cr_wait = PMFX_MS(1500u + pmfx_cr_rnd() % 3500u);   /* the next in 1.5 .. 5 s: sparser */
         return 0;
     }
     switch (pmfx.cr_type) {
@@ -323,7 +324,7 @@ static int32_t pmfx_critter(void)
         break;
     default: {                                              /* the insects */
         int32_t n = (int32_t)(pmfx_cr_rnd() >> 16) - 32768, gate;
-        pmfx.cr_lp += mulq15(n - pmfx.cr_lp, 8000);         /* soften the noise (~2.5 kHz) */
+        pmfx.cr_lp += mulq15(n - pmfx.cr_lp, 4500);         /* soften the noise (~1.1 kHz, was ~2 kHz) */
         pmfx.cr_phase += pmfx.cr_a;                         /* the tremolo */
         gate = (pmfx.cr_phase & 0x80000000u) ? 32768 : 6144;
         env = pos < pmfx.cr_len / 2u ? (int32_t)(pos * pmfx.cr_inv)

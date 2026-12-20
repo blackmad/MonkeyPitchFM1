@@ -109,8 +109,8 @@ BANK = [
      ENGI_TRIO, (2, 12, 0, 4, 0, 88, 25, 32), (0, 60, 90, 30), 8, (0, 0, 0, 0, 0, 4, 0, 4)),
     ("SYNCLEAD", "a sync lead that sweeps as the filter opens",
      ENGI_TRIO, (9, 9, 0, 0, 0, 82, 30, 64), (2, 70, 100, 40), 18, (0, 0, 0, 2, 0, 4, 0, 0)),
-    ("RINGBELL", "a ring-modulated bell from a tiny chip",
-     ENGI_TRIO, (13, 0, 18, 6, 1, 96, 30, 64), (0, 92, 0, 80), 0, (0, 0, 1, 0, 0, 3, 0, 0)),
+    ("TRIFLUTE", "three soft triangles: a warm chip flute, no ring mod's bite",
+     ENGI_TRIO, (4, 0, 12, 4, 0, 100, 10, 64), (4, 70, 100, 60), 10, (0, 0, 0, 2, 0, 4, 0, 0)),
     ("CHIPBASS", "a fat chip bass with the fifth under it",
      ENGI_TRIO, (0, 0, -12, 9, 0, 62, 45, 64), (0, 62, 60, 25), 40, (0, 0, 0, 0, 0, 4, 3, 0)),
 

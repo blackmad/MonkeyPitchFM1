@@ -1,29 +1,39 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 PurpleMonkey FM-1 contributors */
-/* PurpleMonkey FM-1: the synth part's sound (main loop). Part 0 plays FM6 with the preset SOUND (the PRESETS knob)
- * picks from the bank (tools/gen_pm_patches.py: pm_fm6.h, PM_NPRESET voices, four a pet, the pet's own first);
- * nothing of a patch is edited by the player but four bounded knobs (KNOB 1..4 in SYNTH):
- *   TONE    the preset's own recipe (PM_MORPH: per detent, how far each of FM6's macros moves: FB, MLVL the
- *           modulators' level, MRAT their ratio, MEG their envelope rate, VMOD, DTUN the carriers' spread; and LEN)
- *   WOBBLE  0 .. 8: the patch's vibrato deeper and a little faster (LFO pitch depth, speed, sensitivity)
+/* PurpleMonkey FM-1: the synth part's sound (main loop). Part 0 plays the preset SOUND (the PRESETS knob)
+ * picks from the bank (tools/gen_pm_patches.py: pm_fm6.h, PM_NPRESET sounds, four a pet, the pet's own first),
+ * and THE ENGINE FOLLOWS THE PRESET: Monkey and Bird play FM6 (a packed voice), Cat ANALOG, Dog TRIO, Llama
+ * PHYS (their presets are the engine's eight P_E values, its ADSR, the ENV->FLT amount and a TONE recipe).
+ * Stepping SOUND across pets switches engine through voice.c's fade (eng_req and the new values written
+ * together, IRQ off); within one engine a preset change edits live under the sounding notes, as FM6 always
+ * has (PM_PET_LOAD 0). Nothing of a patch is edited by the player but four bounded knobs (KNOB 1..4 in SYNTH):
+ *   TONE    the preset's own recipe: for FM6, per detent how far each of FM6's macros moves (PM_MORPH: FB,
+ *           MLVL the modulators' level, MRAT their ratio, MEG their envelope rate, VMOD, DTUN the carriers'
+ *           spread; and LEN); for the other engines, per detent how far each of their P_E values moves
+ *           (PM_PRESET_TONE, clamped against the engine's own edit[] ranges)
+ *   WOBBLE  0 .. 8: the vibrato deeper and a little faster (FM6: the voice's LFO pitch depth, speed,
+ *           sensitivity; the others: the track LFO's pitch depth and rate)
  *   SPACE   the reverb send around the pet's own, and a delay send above the middle
- *   LENGTH  every operator's decay rates (R2, R3) and, half as far, its release rate (R4)
+ *   LENGTH  FM6: every operator's decay rates (R2, R3) and, half as far, its release rate (R4); the others:
+ *           the ADSR's decay and release (higher is slower: ENV_EXP falls with the value)
  * WORLD (the ALGORITHM knob) is not a patch edit: its send offsets come from pm_fx.c (pm_fx_sends) and are
  * added to the reverb / delay sends here, and its chorus send is wholly its own (0 without a world that wants
  * one). The world's insert and bus parameters are pm_fx.c's, not this file's.
- * WOBBLE and LENGTH (and TONE's LEN) are edits of the patch: the sounding notes follow (fm6_put_patch load 0). A
- * preset change loads its patch under the sounding notes too (PM_PET_LOAD 0).
+ * WOBBLE and LENGTH (and TONE's LEN) are edits of the patch: the sounding notes follow (fm6_put_patch load 0).
+ * A preset change loads its patch under the sounding notes too (PM_PET_LOAD 0), except that an engine change
+ * ends them (the fade).
  * Included after engines.c (eng_fm6.c), params.c, pm_out.c and pm_fx.c. */
 #include "pm_fm6.h"
 #define PM_LENGTH_STEP 2         /* DX7 rate points per LEN step towards longer (16 at the end), half that towards shorter */
 #define PM_RELEASE_MIN 34        /* the slowest release rate LEN reaches */
+#define PM_ADSR_STEP 4           /* ADSR points per LENGTH detent for the other engines (DEC; REL half as far) */
 #ifndef PM_PET_LOAD
 #define PM_PET_LOAD 0            /* a preset change: 0 the patch is edited under the sounding notes, 1 they stop (a DX7 program change) */
 #endif
 #define PM_SYNTH_LEVEL 110       /* P_LEVEL of the part (104 = 0 dB, 0.5 dB steps): a note against a kick */
 enum { PMM_FB, PMM_MLVL, PMM_MRAT, PMM_MEG, PMM_VMOD, PMM_DTUN, PMM_LEN };   /* PM_MORPH's columns */
 
-static struct { uint8_t valid, pet, preset, world; int8_t tone, wobble, space, length; } pms;
+static struct { uint8_t valid, pet, preset, world, eng; int8_t tone, wobble, space, length; } pms;
 
 static void pm_sound_patch(uint32_t preset, int32_t length, int32_t wobble, int load)
 {
@@ -49,6 +59,29 @@ static void pm_sound_patch(uint32_t preset, int32_t length, int32_t wobble, int 
     fm6_put_patch(PM_PART, v, load);
 }
 
+/* a non-FM6 preset into the part: its eight P_E values with TONE's deltas (clamped against the engine's own
+ * edit[] ranges, so a recipe can never push a value out of range), its ADSR with LENGTH's stretch, the
+ * ENV->FLT amount, and WOBBLE as the track LFO's pitch depth and rate. Written live like the FM6 macros
+ * below, except that an engine change needs eng_req and the values together (the caller holds the IRQ off). */
+static void pm_sound_e_load(uint32_t preset, int32_t tone, int32_t length, int32_t wobble)
+{
+    track_t *t = &trk[PM_PART];
+    const engine_t *en = ENGINES[eng_idx(PM_PRESET_ENG[preset])];
+    uint32_t i;
+    int32_t len = clamp(length, -16, 16);
+    for (i = 0; i < 8u; i++) {
+        int32_t v = (int32_t)PM_PRESET_E[preset][i] + tone * (int32_t)PM_PRESET_TONE[preset][i];
+        t->p[P_E0 + i] = (int16_t)clamp(v, en->edit[i].min, en->edit[i].max);
+    }
+    t->p[P_ATK] = PM_PRESET_ENV[preset][0];
+    t->p[P_DEC] = (int16_t)clamp((int32_t)PM_PRESET_ENV[preset][1] + len * PM_ADSR_STEP, 0, 127);
+    t->p[P_SUS] = PM_PRESET_ENV[preset][2];
+    t->p[P_REL] = (int16_t)clamp((int32_t)PM_PRESET_ENV[preset][3] + len * PM_ADSR_STEP / 2, 0, 127);
+    t->p[P_ED_FLT] = PM_PRESET_FENV[preset];
+    t->p[P_LD_PIT] = (int16_t)clamp(wobble * 8, 0, 63);
+    t->p[P_LRATE] = (int16_t)clamp((int32_t)TP[P_LRATE].def + wobble * 2, 0, 127);
+}
+
 /* the engine's pet and knobs as the snapshot has them -> the part (cheap when nothing changed) */
 static void pm_sound_apply(uint32_t pet, int32_t preset, int32_t tone, int32_t wobble, int32_t space, int32_t length,
                            int32_t world)
@@ -57,15 +90,37 @@ static void pm_sound_apply(uint32_t pet, int32_t preset, int32_t tone, int32_t w
     track_t *t = &trk[PM_PART];
     const int8_t *w;
     int32_t len, morph = tone, rev_off, dly_off, chor_off, dist_off;
+    uint32_t eng;
     world %= PM_NWORLD;
     pm_fx_sends((uint32_t)world, &rev_off, &dly_off, &chor_off, &dist_off);
     preset = clamp(preset, 0, (int32_t)PM_NPRESET - 1);
+    eng = PM_PRESET_ENG[preset];                  /* the engine follows the preset, not the pet */
     w = PM_MORPH[preset];
-    len = clamp(tone * w[PMM_LEN] + length, -16, 16);
-    if (!pms.valid || pms.preset != preset) {
-        pm_sound_patch((uint32_t)preset, len, wobble, PM_PET_LOAD);
-    } else if (pms.wobble != wobble || pms.length != length || (pms.tone != tone && w[PMM_LEN])) {
-        pm_sound_patch((uint32_t)preset, len, wobble, 0);
+    len = clamp(tone * w[PMM_LEN] + length, -16, 16);   /* (PM_MORPH's LEN column is 0 for the other engines) */
+    if (!pms.valid || pms.preset != preset || pms.eng != eng) {
+        /* a preset change: the new engine's values and eng_req go together (voice.c's engine_block fades the
+         * old engine's sounding notes out, then switches); within one engine the change is live below */
+        fm1_irq_off();
+        t->eng_req = (uint8_t)eng;
+        if (eng == ENGI_FM6) {
+            t->p[P_E0] = 0;
+            t->p[P_E7] = 0;               /* FM6's slot selector: PTCH stays 0, or fm6_poll would load a
+                                           * factory slot over the pet's patch */
+            t->p[P_ED_FLT] = 0;           /* the other engines' edits stay out of FM6's way */
+            t->p[P_LD_PIT] = 0;
+            t->p[P_LRATE] = TP[P_LRATE].def;
+        } else {
+            pm_sound_e_load((uint32_t)preset, tone, length, wobble);
+        }
+        fm1_irq_on();
+        if (eng == ENGI_FM6)
+            pm_sound_patch((uint32_t)preset, len, wobble, PM_PET_LOAD);
+    } else if (eng == ENGI_FM6) {
+        if (pms.wobble != wobble || pms.length != length || (pms.tone != tone && w[PMM_LEN])) {
+            pm_sound_patch((uint32_t)preset, len, wobble, 0);
+        }
+    } else if (pms.tone != tone || pms.length != length || pms.wobble != wobble) {
+        pm_sound_e_load((uint32_t)preset, tone, length, wobble);   /* live, like the FM6 macros below */
     }
     if (!pms.valid || pms.pet != pet || pms.space != space || pms.world != world) {
         t->p[P_REV] = (int16_t)clamp(REV[pet % PM_NPET] + space * 7 + rev_off, 0, 127);
@@ -73,23 +128,28 @@ static void pm_sound_apply(uint32_t pet, int32_t preset, int32_t tone, int32_t w
         t->p[P_CHOR] = (int16_t)clamp(chor_off, 0, 127);   /* the chorus send is the world's own */
         t->p[P_DIST] = (int16_t)clamp(dist_off, 0, 127);   /* .. and so is the drive */
     }
-    t->p[P_E1] = (int16_t)clamp(morph * w[PMM_FB] / 8, -7, 7);
-    t->p[P_E2] = (int16_t)clamp(morph * w[PMM_MLVL], -64, 63);
-    t->p[P_E3] = (int16_t)clamp(morph * w[PMM_MRAT] / 8, -16, 16);
-    t->p[P_E4] = (int16_t)clamp(morph * w[PMM_MEG], -64, 63);
-    t->p[P_E5] = (int16_t)clamp(morph * w[PMM_VMOD] / 8, -7, 7);
-    t->p[P_E6] = (int16_t)clamp(morph > 0 ? morph * w[PMM_DTUN] : 0, 0, 127);   /* (DTUN only spreads: 0 at HOME and below) */
+    if (eng == ENGI_FM6) {                        /* FM6's macros; the other engines' P_E are their sound */
+        t->p[P_E1] = (int16_t)clamp(morph * w[PMM_FB] / 8, -7, 7);
+        t->p[P_E2] = (int16_t)clamp(morph * w[PMM_MLVL], -64, 63);
+        t->p[P_E3] = (int16_t)clamp(morph * w[PMM_MRAT] / 8, -16, 16);
+        t->p[P_E4] = (int16_t)clamp(morph * w[PMM_MEG], -64, 63);
+        t->p[P_E5] = (int16_t)clamp(morph * w[PMM_VMOD] / 8, -7, 7);
+        t->p[P_E6] = (int16_t)clamp(morph > 0 ? morph * w[PMM_DTUN] : 0, 0, 127);   /* (DTUN only spreads: 0 at HOME and below) */
+    }
     pms.valid = 1;
     pms.pet = (uint8_t)pet;
     pms.preset = (uint8_t)preset;
     pms.world = (uint8_t)world;
+    pms.eng = (uint8_t)eng;
     pms.tone = (int8_t)tone;
     pms.wobble = (int8_t)wobble;
     pms.space = (int8_t)space;
     pms.length = (int8_t)length;
 }
 
-/* power-on: the song's globals, part 0 = FM6 POLY, the other parts silent */
+/* power-on: the song's globals, every part FM6 with the init voice (the first pm_sound_apply loads the
+ * power-on pet's own preset and its engine, with nothing sounding yet: the switch is at once), the other
+ * parts silent */
 static void pm_sound_init(void)
 {
     uint32_t i, k;

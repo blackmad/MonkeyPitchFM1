@@ -1,13 +1,22 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 PurpleMonkey FM-1 contributors
-"""PurpleMonkey's FM6 sounds: a bank of PM_NPRESET voices (firmware/src/pm_sound.c) -> a C header.
+"""PurpleMonkey's sounds: a bank of PM_NPRESET voices (firmware/src/pm_sound.c) -> a C header.
 
   tools/gen_pm_patches.py OUT.h
 
 The bank is five groups of four, one group a pet, the pet's own sound first in its group (pm_engine.h
 pm_preset_home: pet * 4): SOUND (the PRESETS knob) steps through all twenty, HOME and a pet change go to the
-pet's own (the environment is WORLD's, the ALGORITHM knob: pm_ui.c). Each preset carries
+pet's own (the environment is WORLD's, the ALGORITHM knob: pm_ui.c). Each preset carries its ENGINE (the sound
+follows the preset, not the pet: stepping SOUND across pets switches engine, through voice.c's fade):
+  Monkey and Bird play FM6 (a 128-byte packed voice, as before);
+  Cat plays ANALOG, Dog TRIO, Llama PHYS — their presets are the engine's eight P_E values, its ADSR
+  (ATK DEC SUS REL), the ENV->FLT amount, and a TONE recipe (per detent, how far each P_E moves; pm_sound.c
+  clamps against the engine's own edit[] ranges). Their values are adapted from Felucca's factory presets
+  (eng_analog.c / eng_trio.c / eng_phys.c, Leo Kuroshita, Hügelton Instruments, GPL-3.0-only, the same
+  codebase this firmware is built on), voiced for small hands: attacks kept quick enough to say "you pressed
+  a key", nothing harsh when eight sound at once.
+An FM6 preset carries
   a voice   written here as operator settings with gen_fm6_patches.py's helpers (no factory ROM data of any
             instrument), voiced for small hands and a small speaker: an instant attack that says "you pressed a
             key", a mellow body, nothing harsh when eight sound at once;
@@ -16,13 +25,18 @@ pet's own (the environment is WORLD's, the ALGORITHM knob: pm_ui.c). Each preset
             rate, vmod velocity sensitivity, dtun carrier detune spread) and len, the envelopes' decay and
             release (pm_sound.c). Bounded: at the knob's ends the sound is still the sound;
             and an accent colour the sky drifts towards.
+For the other engines TONE moves their own P_E values (the recipe above), WOBBLE opens the track LFO's pitch
+depth, and LENGTH stretches the ADSR's decay and release instead of FM6's operator rates.
 Algorithm 5 = three pairs (1<-2, 3<-4, 5<-6 with the feedback); 32 = six carriers.
+Engine ids (engines.c ENGINES[], append-only): ANALOG 0, TRIO 6, PHYS 9, FM6 12.
 """
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from gen_fm6_patches import op, voice, pack  # noqa: E402
+
+ENGI_ANALOG, ENGI_TRIO, ENGI_PHYS, ENGI_FM6 = 0, 6, 9, 12
 
 PETS = ["MONKEY", "CAT", "DOG", "LLAMA", "BIRD"]
 MORPH_KEYS = ["fb", "mlvl", "mrat", "meg", "vmod", "dtun", "len"]
@@ -77,131 +91,41 @@ BANK = [
          fb=2),
      morph(mlvl=2, mrat=1, len=1)),   # soft rubber .. ringing metal
 
-    # ---- CAT: bars and bells ----
-    ("XYLO", "its xylophone: a wooden tock on a short warm note",
-     voice("PM XYLO", 5, [
-         op(r=(99, 48, 35, 40), l=(99, 64, 0, 0), ol=99, kvs=2, rs=3),
-         op(r=(99, 72, 52, 56), l=(99, 26, 0, 0), ol=70, fc=4, kvs=4, rs=3),
-         op(r=(99, 52, 37, 42), l=(99, 50, 0, 0), ol=90, kvs=2, rs=3, det=8),
-         op(r=(99, 78, 58, 60), l=(99, 0, 0, 0), ol=60, fc=10, kvs=5, rs=4),
-         op(r=(99, 42, 32, 38), l=(99, 60, 0, 0), ol=80, fc=0, kvs=1, rs=2),
-         op(r=(99, 86, 70, 70), l=(99, 0, 0, 0), ol=44, fc=3, kvs=3)],
-         fb=1),
-     morph(mlvl=3, len=1)),
-    ("GLOCK", "a glockenspiel: small bright bells",
-     voice("PM GLOCK", 5, [
-         op(r=(99, 40, 26, 38), l=(99, 74, 0, 0), ol=97, kvs=2, rs=2),
-         op(r=(99, 54, 36, 44), l=(99, 52, 0, 0), ol=64, fc=4, kvs=3, rs=3),
-         op(r=(99, 44, 28, 40), l=(99, 64, 0, 0), ol=84, fc=2, kvs=2, rs=2, det=8),
-         op(r=(99, 64, 44, 50), l=(99, 36, 0, 0), ol=56, fc=7, ff=2, kvs=4, rs=3),
-         op(r=(99, 48, 32, 40), l=(99, 50, 0, 0), ol=74, fc=3, kvs=2, rs=3, det=5),
-         op(r=(99, 70, 50, 54), l=(99, 10, 0, 0), ol=42, fc=11, kvs=3)],
-         fb=0),
-     morph(mlvl=2, mrat=1)),   # glassy .. metallic
-    ("TOYORGAN", "a little reed organ that holds while the key does",
-     voice("PM TOYORG", 32, [
-         op(r=(96, 60, 40, 60), l=(99, 96, 94, 0), ol=92, kvs=1, rs=1),
-         op(r=(94, 60, 40, 60), l=(99, 94, 92, 0), ol=78, fc=2, kvs=1, rs=1, det=9),
-         op(r=(92, 60, 40, 60), l=(99, 92, 90, 0), ol=70, fc=3, kvs=1, rs=1),
-         op(r=(90, 60, 40, 60), l=(99, 90, 88, 0), ol=58, fc=4, kvs=1, rs=2, det=5),
-         op(r=(88, 60, 40, 60), l=(99, 88, 86, 0), ol=48, fc=6, kvs=1, rs=2),
-         op(r=(86, 60, 40, 60), l=(99, 86, 84, 0), ol=40, fc=8, kvs=1, rs=2)],
-         fb=0, lfs=28, lfd=0, lamd=10, lfw=0, lpms=1),
-     morph(dtun=6, vmod=0)),   # straight .. wobbly and wide (six carriers: DTUN spreads them)
-    ("HARP", "a small harp: a soft pluck with a long shimmer",
-     voice("PM HARP", 5, [
-         op(r=(99, 36, 24, 36), l=(99, 70, 0, 0), ol=99, kvs=2, rs=2),
-         op(r=(99, 58, 40, 46), l=(99, 40, 0, 0), ol=60, fc=2, kvs=3, rs=3),
-         op(r=(99, 40, 26, 38), l=(99, 62, 0, 0), ol=86, fc=1, kvs=2, rs=2, det=9),
-         op(r=(99, 70, 50, 54), l=(99, 16, 0, 0), ol=54, fc=5, kvs=4, rs=4),
-         op(r=(99, 38, 26, 38), l=(99, 66, 0, 0), ol=80, fc=3, kvs=1, rs=2, det=5),
-         op(r=(99, 62, 44, 50), l=(99, 24, 0, 0), ol=44, fc=4, kvs=3)],
-         fb=1),
-     morph(mlvl=2, dtun=2, len=1)),   # a lute .. a shimmering harp
+    # ---- CAT: ANALOG (two band-limited oscillators, drive, low-pass). Values adapted from Felucca's factory
+    # presets (eng_analog.c), attacks quickened for small hands. e = {WAVE, DTN, MIX, NOIS, CUT, RES, DRV, KTR},
+    # env = {ATK, DEC, SUS, REL}, then ENV->FLT, then TONE's per-detent delta on each e.
+    ("MOOG", "a warm saw lead, the filter opening under the finger",
+     ENGI_ANALOG, (0, 12, 64, 0, 90, 30, 10, 64), (4, 70, 100, 50), 20, (0, 0, 0, 0, 4, 2, 0, 0)),
+    ("MUSETTE", "two detuned saws beating like a small accordion",
+     ENGI_ANALOG, (0, 25, 64, 0, 70, 10, 0, 32), (15, 90, 115, 90), 5, (0, 2, 0, 0, 3, 0, 0, 0)),
+    ("PLUCK", "a round pluck that opens as it is pressed harder",
+     ENGI_ANALOG, (0, 8, 50, 0, 30, 40, 0, 64), (0, 88, 0, 60), 55, (0, 0, 0, 0, 5, 2, 0, 0)),
+    ("SINEKEY", "a soft sine key with a gentle chorus in it",
+     ENGI_ANALOG, (3, 6, 50, 0, 127, 0, 0, 0), (2, 80, 30, 70), 0, (0, 3, 2, 0, 0, 0, 0, 0)),
 
-    # ---- DOG: boxes and bells ----
-    ("BELLBOX", "a music box: a soft bell that rings on a little",
-     voice("PM BELLBOX", 5, [
-         op(r=(99, 40, 28, 36), l=(99, 72, 0, 0), ol=98, kvs=2, rs=2),
-         op(r=(99, 50, 34, 40), l=(99, 50, 0, 0), ol=62, fc=3, ff=17, kvs=3, rs=2),
-         op(r=(99, 44, 30, 38), l=(99, 60, 0, 0), ol=86, fc=2, kvs=2, rs=2, det=8),
-         op(r=(99, 60, 40, 46), l=(99, 30, 0, 0), ol=54, fc=7, kvs=4, rs=3),
-         op(r=(99, 50, 34, 40), l=(99, 40, 0, 0), ol=78, fc=4, det=6, kvs=2, rs=3),
-         op(r=(99, 70, 50, 60), l=(99, 0, 0, 0), ol=46, fc=9, kvs=3)],
-         fb=0),
-     morph(mlvl=2, len=1)),
-    ("CHIMES", "wind chimes: long bright bells, far apart",
-     voice("PM CHIMES", 5, [
-         op(r=(99, 30, 20, 32), l=(99, 80, 0, 0), ol=96, kvs=2, rs=1),
-         op(r=(99, 44, 30, 40), l=(99, 56, 0, 0), ol=58, fc=3, ff=14, kvs=3, rs=2),
-         op(r=(99, 32, 22, 34), l=(99, 76, 0, 0), ol=84, fc=2, kvs=2, rs=1, det=10),
-         op(r=(99, 50, 36, 44), l=(99, 40, 0, 0), ol=52, fc=5, ff=9, kvs=4, rs=3),
-         op(r=(99, 36, 24, 36), l=(99, 70, 0, 0), ol=76, fc=4, det=4, kvs=2, rs=2),
-         op(r=(99, 60, 44, 50), l=(99, 20, 0, 0), ol=44, fc=11, kvs=3)],
-         fb=0),
-     morph(mlvl=2, mrat=1, len=2)),   # soft tubes .. glass, and how long they ring
-    ("VIBES", "vibraphone: a round bell with a slow wobble",
-     voice("PM VIBES", 5, [
-         op(r=(99, 38, 26, 36), l=(99, 70, 0, 0), ol=98, kvs=2, rs=2),
-         op(r=(99, 56, 38, 44), l=(99, 40, 0, 0), ol=56, fc=4, kvs=3, rs=3),
-         op(r=(99, 40, 28, 38), l=(99, 64, 0, 0), ol=84, fc=1, kvs=2, rs=2, det=9),
-         op(r=(99, 66, 46, 50), l=(99, 28, 0, 0), ol=50, fc=6, kvs=4, rs=3),
-         op(r=(99, 42, 30, 38), l=(99, 60, 0, 0), ol=76, fc=2, kvs=2, rs=2, det=5),
-         op(r=(99, 70, 50, 54), l=(99, 10, 0, 0), ol=40, fc=8, kvs=3)],
-         fb=0, lfs=40, lfd=20, lamd=24, lfw=0, lpms=1),
-     morph(mlvl=2, meg=2, len=1)),   # dull mallets .. bright, with a slower bloom
-    ("PUDDING", "a round rubbery bass that wobbles when pressed",
-     voice("PM PUDDNG", 5, [
-         op(r=(99, 50, 36, 44), l=(99, 70, 0, 0), ol=99, kvs=1, rs=1),
-         op(r=(99, 66, 46, 52), l=(99, 36, 0, 0), ol=70, fc=1, kvs=3, rs=2),
-         op(r=(99, 52, 36, 44), l=(99, 64, 0, 0), ol=90, fc=0, ff=50, kvs=1, rs=1, det=8),
-         op(r=(99, 74, 54, 56), l=(99, 20, 0, 0), ol=62, fc=2, kvs=4, rs=3),
-         op(r=(99, 46, 32, 42), l=(99, 68, 0, 0), ol=84, fc=0, kvs=1, rs=1),
-         op(r=(99, 64, 44, 50), l=(99, 30, 0, 0), ol=52, fc=1, kvs=3)],
-         fb=3, lfs=50, lfd=0, lpmd=4, lfw=0, lpms=1),
-     morph(fb=4, mlvl=2)),   # soft .. growly (the feedback)
+    # ---- DOG: TRIO (three oscillators, ring and sync, a multimode filter: the early 8-bit chips). Values
+    # adapted from Felucca's factory presets (eng_trio.c). e = {WAVE, INT2, INT3, DTN, MODE, CUT, RES, PW}.
+    ("CHIPLEAD", "a bright chip lead with a square's bite",
+     ENGI_TRIO, (2, 12, 0, 4, 0, 88, 25, 32), (0, 60, 90, 30), 8, (0, 0, 0, 0, 0, 4, 0, 4)),
+    ("SYNCLEAD", "a sync lead that sweeps as the filter opens",
+     ENGI_TRIO, (9, 9, 0, 0, 0, 82, 30, 64), (2, 70, 100, 40), 18, (0, 0, 0, 2, 0, 4, 0, 0)),
+    ("RINGBELL", "a ring-modulated bell from a tiny chip",
+     ENGI_TRIO, (13, 0, 18, 6, 1, 96, 30, 64), (0, 92, 0, 80), 0, (0, 0, 1, 0, 0, 3, 0, 0)),
+    ("CHIPBASS", "a fat chip bass with the fifth under it",
+     ENGI_TRIO, (0, 0, -12, 9, 0, 62, 45, 64), (0, 62, 60, 25), 40, (0, 0, 0, 0, 0, 4, 3, 0)),
 
-    # ---- LLAMA: breath and voices ----
-    ("PIPES", "a breathy pipe that holds for as long as the key does",
-     voice("PM PIPES", 5, [
-         op(r=(72, 30, 24, 46), l=(99, 92, 88, 0), ol=98, kvs=1),
-         op(r=(80, 50, 30, 50), l=(99, 60, 44, 0), ol=52, fc=1, kvs=2),
-         op(r=(66, 30, 24, 44), l=(99, 90, 84, 0), ol=86, fc=2, kvs=1, det=8),
-         op(r=(90, 60, 30, 50), l=(99, 40, 30, 0), ol=44, fc=2, kvs=2),
-         op(r=(60, 28, 22, 42), l=(99, 94, 90, 0), ol=88, fc=1, det=6, kvs=1),
-         op(r=(99, 70, 40, 50), l=(99, 30, 20, 0), ol=50, fc=3, kvs=3)],
-         fb=2, lfs=30, lfd=40, lpmd=6, lfw=4, lpms=2),
-     morph(mlvl=2, dtun=3)),   # hollow .. reedy and wide
-    ("SOFTPAD", "a slow warm pad that swells in and lingers",
-     voice("PM PAD", 32, [
-         op(r=(44, 30, 20, 40), l=(99, 90, 86, 0), ol=90, kvs=1, rs=1),
-         op(r=(40, 30, 20, 40), l=(99, 88, 84, 0), ol=84, fc=1, kvs=1, rs=1, det=11),
-         op(r=(46, 30, 20, 40), l=(99, 90, 86, 0), ol=80, fc=2, kvs=1, rs=1, det=3),
-         op(r=(42, 30, 20, 40), l=(99, 86, 82, 0), ol=72, fc=2, kvs=1, rs=2, det=12),
-         op(r=(38, 30, 20, 40), l=(99, 84, 80, 0), ol=60, fc=3, kvs=1, rs=2, det=5),
-         op(r=(48, 30, 20, 40), l=(99, 80, 76, 0), ol=50, fc=4, kvs=1, rs=2, det=9)],
-         fb=0, lfs=22, lfd=30, lamd=14, lfw=0, lpms=1),
-     morph(dtun=8, len=1)),   # still .. a wide shimmering wash
-    ("FLUTE", "a wooden flute with a little breath at the start",
-     voice("PM FLUTE", 5, [
-         op(r=(78, 40, 28, 52), l=(99, 94, 90, 0), ol=98, kvs=1, rs=1),
-         op(r=(99, 70, 40, 60), l=(99, 30, 24, 0), ol=48, fc=1, kvs=3),
-         op(r=(74, 40, 28, 50), l=(99, 92, 88, 0), ol=82, fc=2, kvs=1, det=7),
-         op(r=(99, 80, 50, 60), l=(99, 20, 10, 0), ol=56, fc=3, kvs=3),
-         op(r=(70, 36, 26, 48), l=(99, 94, 90, 0), ol=70, fc=1, det=5, kvs=1),
-         op(r=(99, 90, 60, 70), l=(99, 10, 0, 0), ol=60, fc=11, kvs=4)],
-         fb=4, lfs=34, lfd=50, lpmd=5, lfw=0, lpms=2),
-     morph(mlvl=2, meg=-2)),   # pure .. breathy with more chiff
-    ("AHH", "a small choir of ahhs, soft and slow",
-     voice("PM AHH", 32, [
-         op(r=(50, 34, 24, 44), l=(99, 92, 88, 0), ol=92, kvs=1, rs=1),
-         op(r=(48, 34, 24, 44), l=(99, 90, 86, 0), ol=86, fc=1, kvs=1, rs=1, det=10),
-         op(r=(52, 34, 24, 44), l=(99, 90, 86, 0), ol=78, fc=2, kvs=1, rs=1, det=4),
-         op(r=(46, 34, 24, 44), l=(99, 88, 84, 0), ol=66, fc=3, kvs=1, rs=2, det=12),
-         op(r=(50, 34, 24, 44), l=(99, 86, 82, 0), ol=56, fc=4, kvs=1, rs=2, det=6),
-         op(r=(54, 34, 24, 44), l=(99, 80, 76, 0), ol=44, fc=5, kvs=1, rs=2, det=8)],
-         fb=0, lfs=26, lfd=20, lamd=8, lpmd=3, lfw=0, lpms=1),
-     morph(dtun=6, len=1)),   # one voice .. a crowd
+    # ---- LLAMA: PHYS (physical models: modal bells and bowls, strings, sympathetic drones). Values adapted
+    # from Felucca's factory presets (eng_phys.c); SUS stays 127 so the model's own decay is heard. e = {MODEL,
+    # then the model's own slots: MODAL/STRNG {STRC, BRIT, DAMP, POS, ACC, BOW, EXC}, SYMP {CHRD, BRIT, DAMP,
+    # SYMP, ACC, BUZZ, EXC}}. PHYS sounds at most three notes at once (its poly), which suits bowls and gongs.
+    ("BOWL", "a singing bowl that hums on while the key is held",
+     ENGI_PHYS, (0, 98, 70, 112, 10, 80, 90, 0), (20, 90, 127, 90), 0, (0, 0, 4, 2, 0, 0, 0, 0)),
+    ("GONG", "a big inharmonic gong that rings on and on",
+     ENGI_PHYS, (0, 55, 90, 118, 8, 100, 0, 4), (0, 100, 127, 96), 0, (0, 0, 3, 3, 0, 0, 0, 0)),
+    ("KOTO", "a plucked string with a little bridge buzz",
+     ENGI_PHYS, (1, 56, 72, 84, 40, 96, 0, 0), (0, 100, 127, 58), 0, (0, 2, 4, 0, 0, 0, 0, 0)),
+    ("DRONE", "a sympathetic string drone with a slow buzz",
+     ENGI_PHYS, (3, 127, 80, 88, 64, 100, 92, 0), (0, 100, 127, 90), 0, (0, 0, 3, 0, 0, 0, 3, 0)),
 
     # ---- BIRD: chirps and warbles, in the marimba and bell family ----
     ("BLORP", "a warm wooden note with a little chirp at the start",
@@ -249,24 +173,58 @@ BANK = [
 
 def main(path):
     assert len(BANK) == 20, "the bank is five groups of four (pm_engine.h PM_NPRESET)"
-    homes = ["KALIMBA", "XYLO", "BELLBOX", "PIPES", "BLORP"]           # each pet's own sound: first in its group
+    homes = ["KALIMBA", "MOOG", "CHIPLEAD", "BOWL", "BLORP"]           # each pet's own sound: first in its group
     for i, h in enumerate(homes):
         assert BANK[i * 4][0] == h, f"{PETS[i]}'s own sound must be preset {i * 4}"
-    for name, _, _, m in BANK:
+    for e in BANK:
+        name = e[0]
         assert len(name) <= 8 and name.isupper(), name     # (the gauge shows it)
-    L = ["/* generated by tools/gen_pm_patches.py: PurpleMonkey's FM6 voices (packed), PM_NPRESET of them, four a pet",
-         " * (the pet's own first: pm_preset_home), each with its TONE recipe */",
+        if len(e) == 4:                                   # an FM6 preset: (name, desc, voice, morph)
+            assert len(e[3]) == len(MORPH_KEYS), name
+        else:                                             # another engine's: (name, desc, eng, e[8], env[4], fenv, tone[8])
+            assert len(e) == 7 and len(e[3]) == 8 and len(e[4]) == 4 and len(e[6]) == 8, name
+            assert all(-128 <= v <= 127 for v in e[3]), name      # (preset_t.e is int8)
+    L = ["/* generated by tools/gen_pm_patches.py: PurpleMonkey's sounds (FM6 voices packed, the other engines'",
+         " * preset values), PM_NPRESET of them, four a pet (the pet's own first: pm_preset_home), each with its",
+         " * TONE recipe. The engine follows the preset (pm_sound.c): MONKEY and BIRD play FM6, CAT ANALOG,",
+         " * DOG TRIO, LLAMA PHYS (engines.c ENGINES[]: ANALOG 0, TRIO 6, PHYS 9, FM6 12). */",
          "#pragma once",
+         f"static const uint8_t PM_PRESET_ENG[{len(BANK)}] = {{" +
+         ", ".join(str(e[2] if len(e) == 7 else ENGI_FM6) for e in BANK) + "};",
          f"static const uint8_t PM_FM6[{len(BANK)}][128] = {{"]
-    for name, _, v, _ in BANK:
-        L.append("    {" + ", ".join(str(x) for x in pack(v)) + f"}},   /* {name} */")
+    for e in BANK:
+        if len(e) == 4:
+            L.append("    {" + ", ".join(str(x) for x in pack(e[2])) + f"}},   /* {e[0]} */")
+        else:
+            L.append("    {0},   /* " + e[0] + ": not FM6 (PM_PRESET_E below) */")
     L.append("};")
     L.append("static const char *const PM_PRESET_NAME[" + str(len(BANK)) + "] = {" +
-             ", ".join(f'"{n}"' for n, *_ in BANK) + "};")
-    L.append("/* TONE per detent: " + ", ".join(MORPH_KEYS) + " (pm_sound.c pm_sound_apply) */")
+             ", ".join(f'"{e[0]}"' for e in BANK) + "};")
+    L.append("/* TONE per detent, FM6 presets: " + ", ".join(MORPH_KEYS) + " (pm_sound.c pm_sound_apply) */")
     L.append(f"static const int8_t PM_MORPH[{len(BANK)}][{len(MORPH_KEYS)}] = {{")
-    for name, _, _, m in BANK:
-        L.append("    {" + ", ".join(str(x) for x in m) + f"}},   /* {name} */")
+    for e in BANK:
+        row = e[3] if len(e) == 4 else [0] * len(MORPH_KEYS)
+        L.append("    {" + ", ".join(str(x) for x in row) + f"}},   /* {e[0]} */")
+    L.append("};")
+    L.append("/* the other engines' presets: P_E0..P_E7, the ADSR (ATK DEC SUS REL), ENV->FLT, and TONE's")
+    L.append(" * per-detent delta on each P_E (pm_sound.c clamps against the engine's edit[] ranges). Zero rows")
+    L.append(" * are FM6 presets, which carry a packed voice above instead. */")
+    L.append(f"static const int8_t PM_PRESET_E[{len(BANK)}][8] = {{")
+    for e in BANK:
+        row = e[3] if len(e) == 7 else [0] * 8
+        L.append("    {" + ", ".join(str(x) for x in row) + f"}},   /* {e[0]} */")
+    L.append("};")
+    L.append(f"static const uint8_t PM_PRESET_ENV[{len(BANK)}][4] = {{")
+    for e in BANK:
+        row = e[4] if len(e) == 7 else [0] * 4
+        L.append("    {" + ", ".join(str(x) for x in row) + f"}},   /* {e[0]} */")
+    L.append("};")
+    L.append(f"static const int8_t PM_PRESET_FENV[{len(BANK)}] = {{" +
+             ", ".join(str(e[5] if len(e) == 7 else 0) for e in BANK) + "};")
+    L.append(f"static const int8_t PM_PRESET_TONE[{len(BANK)}][8] = {{")
+    for e in BANK:
+        row = e[6] if len(e) == 7 else [0] * 8
+        L.append("    {" + ", ".join(str(x) for x in row) + f"}},   /* {e[0]} */")
     L.append("};")
     Path(path).write_text("\n".join(L) + "\n")
     print(f"pm patches: {len(BANK)} -> {path}")

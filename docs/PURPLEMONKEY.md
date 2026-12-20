@@ -336,11 +336,16 @@ Not done: the monkey, dog and llama still have the earlier, simpler choreography
 
 ## Next (the owner's order, 2026-12-20)
 
-1. **Per-pet engines (M4).** Each pet gets its own engine instead of all five playing FM6: Monkey FM6, Cat
-   ANALOG, Dog TRIO, Llama PHYS (all already compiled in). Preset tables per engine; DX7 patches can be loaded
-   as FM6 presets over SysEx. Ambient presets ride along: PHYS's MODAL model is a singing bowl / gong (inharmonic
-   modes, endless ring, BOW sustains into a drone), ANALOG is a Moog-ish subtractive and its detuned saws a
-   musette accordion.
+1. **Per-pet engines (M4) — done 2026-12-20.** The engine follows the preset, not the pet: Monkey and Bird play
+   FM6, Cat ANALOG, Dog TRIO, Llama PHYS. Cat's four: MOOG (warm saw lead), MUSETTE (detuned-saw accordion),
+   PLUCK, SINEKEY; Dog's: CHIPLEAD, SYNCLEAD, RINGBELL, CHIPBASS; Llama's: BOWL (singing bowl, hums while
+   held), GONG, KOTO (plucked string), DRONE (sympathetic strings). Their values are adapted from Felucca's
+   factory presets (GPL-3.0, the same codebase), attacks quickened for small hands; TONE moves each engine's
+   own parameters (clamped against its edit[] ranges), WOBBLE opens the track LFO, LENGTH stretches the ADSR.
+   Stepping SOUND across pets switches engine through voice.c's fade (held notes end; within one engine the
+   change is live). **Caveat: PHYS sounds at most 3 notes at once** (its poly) — big chords on the llama steal
+   voices; put to the owner, who tunes by ear. DX7 patches can still be loaded as FM6 presets
+   over SysEx. Verified by tools/emu/scripts/pm_engines.txt (test_pm.sh: each pet lands on its engine).
 2. **New friends.** Four more new pets, each with its own music (sprite art through the rig pipeline is the long
    pole, not code): the **stork** (Istanbul's leylek) with a Turkish makam scale, the **raccoon** with klezmer
    (Freygish — the same intervals as Hicaz, so one scale table serves both; clarinet-ish 1:2 FM ratio, oom-pah

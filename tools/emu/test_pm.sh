@@ -86,6 +86,15 @@ for r in 0 1 2 3 4; do want="$want$r:4:0 $r:N:0 $r:3:1 $r:2:2 $r:N:1 $r:5:0 "; d
 [ "$(echo "$got" | sed 's/:[01]:\([01]\) /:N:\1 /g')" = "$want" ] \
     && ok "the five rigs: monkey, cat, dog, llama, bird each on its own rig; surprised on arrival, neutral (or a blink) at rest, sing for a held note, happy and dancing for three, sleepy after 20 s" \
     || bad "rigs and faces: got $got"
+
+# the engine follows the preset (M4): cat ANALOG 0, dog TRIO 6, llama PHYS 9, bird and monkey FM6 12; stepping
+# SOUND within the monkey stays FM6, and crossing back to the cat is ANALOG again
+"$EMU" --headless --script tools/emu/scripts/pm_engines.txt >"$OUT/engines.log" 2>&1
+got=$(grep '  pm: mode' "$OUT/engines.log" | sed 's/.*pet \([a-z]*\) eng \([0-9]*\).*sound \([0-9]*\).*/\1:\2:\3/' | tr '\n' ' ')
+want="cat:0:4 dog:6:8 llama:9:12 bird:12:16 monkey:12:0 monkey:12:1 monkey:12:2 cat:0:4 "
+[ "$got" = "$want" ] \
+    && ok "the engine follows the preset: cat ANALOG, dog TRIO, llama PHYS, bird and monkey FM6; SOUND within a pet stays on its engine" \
+    || bad "engines: got $got"
 quiet slice
 cpu slice 70 tools/emu/scripts/pm_slice.txt
 

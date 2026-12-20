@@ -1,13 +1,13 @@
 {
- "note": "the bird's stand-in rig: tools/make_rig_bird_placeholder.py (not artwork), drawn at 2x so it stands as tall as the other pets. Angles in degrees, clockwise on the screen, relative to the parent.",
- "feet": 20,
+ "note": "the bird's pixel-art rig: tools/make_rig_bird_pixel.py from parts-source-pixel-v2.png (nano banana + flat post-process). Angles in degrees, clockwise on the screen, relative to the parent.",
+ "feet": 22,
  "parts": [
   {
    "name": "body",
    "file": "body.png",
    "pivot": [
-    36,
-    56
+    32,
+    50
    ],
    "parent": null,
    "at": null
@@ -16,47 +16,47 @@
    "name": "tail",
    "file": "tail.png",
    "pivot": [
-    4,
-    16
+    17,
+    17
    ],
    "parent": "body",
    "at": [
-    6,
-    48
+    14,
+    50
    ]
   },
   {
    "name": "leg_l",
    "file": "leg_l.png",
    "pivot": [
-    4,
-    2
+    7,
+    5
    ],
    "parent": "body",
    "at": [
-    26,
-    58
+    22,
+    52
    ]
   },
   {
    "name": "leg_r",
    "file": "leg_r.png",
    "pivot": [
-    4,
-    2
+    5,
+    5
    ],
    "parent": "body",
    "at": [
-    46,
-    58
+    44,
+    52
    ]
   },
   {
    "name": "arm_l",
    "file": "arm_l.png",
    "pivot": [
-    8,
-    4
+    32,
+    5
    ],
    "parent": "body",
    "at": [
@@ -68,8 +68,8 @@
    "name": "head",
    "file": "head.png",
    "pivot": [
-    22,
-    42
+    27,
+    45
    ],
    "parent": "body",
    "at": [
@@ -81,13 +81,13 @@
    "name": "arm_r",
    "file": "arm_r.png",
    "pivot": [
-    8,
-    4
+    11,
+    5
    ],
    "parent": "body",
    "at": [
-    64,
-    24
+    58,
+    16
    ]
   }
  ],

@@ -40,10 +40,12 @@ nearest-neighbour, NOT like a smooth painting with a pixel filter."
 - The tail part reads as a small wing; the thin curling tip is missing.
 - The torso has a small tail-base point on the left.
 
-## Next step
+## Wired 2026-12-21
 
-Extraction into rig parts (crop coordinates, pivots, rig.json per
-`docs/RIG-ART-SPEC.md`), then `tools/gen_pm_rig.py` and the emulator, replacing
-the ellipse stand-in (`tools/make_rig_bird_placeholder.py`). Assembled target
-96 px tall (the other pets assemble around 80 px; the bird is deliberately
-bigger per the owner). Owner approves art before wiring.
+`tools/make_rig_bird_pixel.py` reproduces the whole pipeline deterministically (segment -> common-factor
+downsample -> curated 12-colour flat map -> largest-component cleanup -> arm_r baked 95 deg clockwise -> crop ->
+parts + rig.json) and wrote the rig now in this folder; the ellipse stand-in remains reproducible via
+`tools/make_rig_bird_placeholder.py`. Pivots were iterated with a paper-doll compositor against the firmware's
+transform semantics; the chick faces viewer-right, the big back-left wing reading as its tail, the small tail
+part hidden behind it. Verified in the emulator (hello/idle/sing/happy/play shots) and `tests/run_pm_tests.sh`
+green. Known quirks kept: the tail part reads as a small wing; no face variants yet.

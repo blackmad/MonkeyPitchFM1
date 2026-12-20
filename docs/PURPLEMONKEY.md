@@ -11,6 +11,17 @@ firmware sources with a host HAL); nothing has been measured on the device (see 
 flash chip 0xB36014, and the flash driver's erase wait: `docs/INSTALL-COMPAT.md`, "A second flash chip") has not
 been installed on a unit; no unit with the newer chip has been available.
 
+**2026-12-21, first flash of current main:** the unit was found running PurpleMonkey 0.12 (FM-1_927). Built from
+the clean tree at `b92a91f` (`PYTHON=/usr/local/bin/python3 ./build.sh`, Docker + the JieLi toolchain; XIP 64.0 %,
+RAM 41.4 %, POOL 76.8 %, all build checks ok; `tests/run_pm_tests.sh` 452,469 checks, 0 failed) and installed
+with `tools/fm1_install.py build/purplemonkey.fwsc --yes`. The first attempt stalled after "switching to update
+mode": the loader (`Felucca Update`, USB 1209:0002) sat on the bus but macOS never bound its interfaces, so the
+installer timed out (exit 5). A USB replug fixed enumeration; the re-run found the unit in update mode, finished
+the write (~25 min for 610 KB) and verified `done: the FM-1 runs FM-1_927`; an independent `--info` reads
+`FM-1_927 [running] port: Felucca version: PurpleMonkey 0.1-dev`. Lesson recorded: keep the GUI emulator's
+virtual MIDI ports (also named "ChoralRoot FM-1") stopped during a flash. The new sounds have not been judged by
+ear on the device yet.
+
 ## What it does now (stages 2 and 3 of the brief, with parts of 4 and 5)
 
 | Control (printed name) | PurpleMonkey | |
@@ -265,8 +276,12 @@ clock, not measured, and if the real panel is slower the animation rate or the p
 All five pets are rigs: body parts turned about joints by the firmware (`firmware/src/pm_rig.c`), built from the
 articulated set `assets/purplemonkey/rig-64-modular/` (its README has the art's own notes). Monkey and cat have 21
 parts, the dog 20, the llama 22: upper and lower limbs, hands, feet, and a head made of a blank shape with separate
-ears, eyes, nose and mouth. The bird (added 2026-12-20) is the stand-in rig `assets/purplemonkey/rig/bird/` from
-`tools/make_rig_bird_placeholder.py` — a round canary drawn from ellipses, NOT artwork — until real parts exist. The cat's head comes from `assets/purplemonkey/rig-64-cat-v4/` (the cute face-only
+ears, eyes, nose and mouth. The bird (added 2026-12-20) got its real art on 2026-12-21: a chunky flat pixel rig
+`assets/purplemonkey/rig/bird/` from `tools/make_rig_bird_pixel.py`, cut from the nano banana sheet
+`parts-source-pixel-v2.png` (identity ref the midnight concept, style ref the 80 px downsample), downsampled to a
+96 px assembled chick and mapped through a curated 12-colour palette — seven parts (body, head, two wings, two
+legs, tail), the chick facing viewer-right with the big back-left wing reading as its tail. The ellipse stand-in
+(`tools/make_rig_bird_placeholder.py`) still regenerates the old rig. The cat's head comes from `assets/purplemonkey/rig-64-cat-v4/` (the cute face-only
 revision: new head shape, ears, eyes, nose and mouth on the same body, tail, limbs and xylophone; `OVERRIDES` in
 `tools/gen_pm_rig.py` looks there before the sets), and its choreography is still `rig-64-modular/moves.json`,
 the two having the same parts. The earlier sets (`rig-64/`, `rig/`, the placeholder doll, the rejected
@@ -314,8 +329,8 @@ in the image.
   head tips with each beat and turns over the bar, per pet; the built-in ones apply where a pet has none.
 - **Other motion** as before: play and dance loops locked to the beat (`moves.json`, `beats`), heads tipping
   with each beat and turning over the bar, the dog's and llama's bar-long breakdance.
-- **Cost.** 56,474 B of part pixels and 23,946 B of variants for the five pets (the cat: 13,898 B and 5,184 B,
-  29 of its 31 colours used; the bird's stand-in: about 1,900 B, seven parts, no face variants yet).
+- **Cost.** 69,351 B of part pixels and 23,946 B of variants for the six pets (emulator build 2026-12-21; the
+  bird's pixel rig added about 2,000 B over its ellipse stand-in, seven parts, no face variants yet).
 - **LCD.** Only the parts that moved, turned or changed picture are repainted, at most 112 tiles (about 38 ms of
   SPI by calculation) a frame. Still the first number to measure on a unit.
 
@@ -360,8 +375,8 @@ Not done: the monkey, dog and llama still have the earlier, simpler choreography
    quick chirp), WARBLE (a wooden note whose wobble blooms) — chosen after the owner heard realistic 2-4 kHz
    chirp demos and found them annoying (their real cat agreed): the chirp works as an articulation on a musical
    tone, not as a sound effect. It shares the monkey's chord progression, the cat's backing pattern and the
-   LATIN kit, and its home world is MEADOW (shared); its body is the ellipse stand-in rig until real art
-   exists. Its spoken name was spliced into the checked-in speech header by `tools/gen_pm_speech_word.py`
+   LATIN kit, and its home world is MEADOW (shared). Done 2026-12-21: its body is the real pixel-art rig (see
+   above), wired and verified in the emulator; the stand-in generator still reproduces the old ellipse rig. Its spoken name was spliced into the checked-in speech header by `tools/gen_pm_speech_word.py`
    (quantised against the header's existing tables, so no other word's bytes changed).
    Done 2026-12-21: the **stork** (leylek) is the sixth pet (PM_STORK, appended last), carrying the Turkish
    makams — HICAZ, RAST and USSAK presets (ANALOG lead) plus LEYLEK, a PHYS bowed drone on the Hicaz scale.

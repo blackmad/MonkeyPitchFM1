@@ -10,7 +10,7 @@
 #define main hostsim_main
 #define FELUCCA_SEQ 0                                 /* as purplemonkey.c: no Felucca sequencer */
 #define FELUCCA_SLICE 0
-#define FELUCCA_VA 0                                  /* FM6 is the synth: no VA, no CZ-1 */
+#define FELUCCA_VA 1                                  /* as purplemonkey.c: the VA engine, the seventh sound group */
 #define FELUCCA_CZ 0
 #define FELUCCA_SAMPLE 0
 #define FELUCCA_GRAIN 0

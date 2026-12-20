@@ -440,6 +440,24 @@ static const uint8_t VAP_SHIMMER[] = {OSC(0, SAW, 50, 12, -9), OSC(1, SAW, 50, 1
     OSC(3, TRI, 44, 24, 5), FLT(LP, 100, 16, 8), VA_FKTRK, 80, VA_FSPREAD, 90, ENV1(70, 100, 110, 112),
     ENV2(80, 100, 80, 112), VA_DETUNE, 40, VA_VEL, 50, LFO(0, 70, 0, 40, 90), LFO(1, 64, 1, 50, 0),
     M_(0, VS_LFO1, VD_PIT1 + 2, 2), M_(1, VS_LFO1 + 1, VD_PIT1 + 3, -2), M_(2, VS_LFO1 + 1, VD_CUT, 5), 0xFF};
+/* the '90s virtual-analog group (2026-12-21), inspired by Baud Girl's closed-source FM-1+VA
+ * (baudgirl.com/work/FM-1+VA: stacks of detuned oscillators after the legendary '90s VAs) — facts and
+ * ideas only, no code taken; credit: Baud Girl. SUPER SAW: four saws spread wide (FINE +-16/+-6 ct) with
+ * DTN on top, a slow vibrato; SAW ORCHESTRA: an octave stack detuned against itself behind a wide filter
+ * SPREAD; PWM PAD: two pulse widths breathing over a sine sub; UNISON BASS: a saw and a sub square that
+ * the voice mode's UNISON stack fatten (PM sets P_VOICE; USPREAD only fans in UNISON). */
+static const uint8_t VAP_SUPERSAW[] = {OSC(0, SAW, 60, 0, -16), OSC(1, SAW, 60, 0, -6), OSC(2, SAW, 60, 0, 6),
+    OSC(3, SAW, 60, 0, 16), FLT(LP, 112, 10, 0), VA_DETUNE, 70, VA_USPREAD, 100, ENV1(18, 86, 116, 64),
+    LFO(0, 88, 0, 25, 90), M_(0, VS_LFO1, VD_PITCH, 3), 0xFF};
+static const uint8_t VAP_SAORCH[] = {OSC(0, SAW, 56, 0, -12), OSC(1, SAW, 56, 0, 12), OSC(2, SAW, 44, 12, -8),
+    OSC(3, SAW, 44, 12, 8), FLT(LP, 96, 10, 6), VA_FSPREAD, 90, VA_DETUNE, 50, ENV1(82, 90, 118, 104),
+    ENV2(86, 96, 70, 100), LFO(0, 36, 1, 40, 0), M_(0, VS_LFO1, VD_CUT, 10), 0xFF};
+static const uint8_t VAP_PWMPAD[] = {OSC(0, PWM, 72, 0, -8), O_(0, SHAPE), 28, OSC(1, PWM, 68, 0, 8),
+    O_(1, SHAPE), 72, OSC(2, SIN, 32, -12, 0), FLT(LP, 88, 14, 8), VA_FSPREAD, 70, ENV1(72, 90, 116, 96),
+    ENV2(76, 94, 64, 92), LFO(0, 44, 1, 45, 0), M_(0, VS_LFO1, VD_CUT, 12), 0xFF};
+static const uint8_t VAP_UNIBASS[] = {OSC(0, SAW, 84, 0, 0), OSC(1, SQR, 62, -12, 0), O_(1, SHAPE), 35,
+    FLT(LP, 62, 22, 28), VA_DRIVE, 18, VA_USPREAD, 30, ENV1(0, 86, 96, 38), ENV2(0, 72, 18, 46), VA_VEL, 70,
+    M_(0, VS_VEL, VD_CUT, 16), 0xFF};
 
 /* {CUT, RES, FENV, DRIVE, MIX, DTN, ATK, REL}: the macros as the patch has them (cr_va_test checks) */
 static const preset_t VA_PRESETS[] = {
@@ -468,12 +486,17 @@ static const preset_t VA_PRESETS[] = {
     {"WIDE STRINGS", {80, 8, 6, 0, 64, 30, 86, 94}, {86, 90, 120, 94}, 0, 0, FX(0, 55, 15, 65), PAT(5)},
     {"CLOUD PAD", {74, 10, 6, 0, 64, 0, 96, 104}, {96, 100, 116, 104}, 0, 0, FX(0, 65, 20, 75), PAT(5)},
     {"SHIMMER", {100, 16, 8, 0, 64, 40, 70, 112}, {70, 100, 110, 112}, 0, 0, FX(0, 70, 30, 80), PAT(5)},
+    /* the '90s VA group (above): e = {CUT, RES, FENV, DRIVE, MIX, DTN, ATK, REL} as the patch has them */
+    {"SUPER SAW", {112, 10, 0, 0, 64, 70, 18, 64}, {18, 86, 116, 64}, 0, 1, FX(0, 25, 20, 55), PAT(4)},
+    {"ORCHESTRA", {96, 10, 6, 0, 64, 50, 82, 104}, {82, 90, 118, 104}, 0, 0, FX(0, 55, 25, 75), PAT(5)},
+    {"PWM PAD", {88, 14, 8, 0, 64, 0, 72, 96}, {72, 90, 116, 96}, 0, 0, FX(0, 45, 30, 70), PAT(5)},
+    {"UNISON BASS", {62, 22, 28, 18, 64, 0, 0, 38}, {0, 86, 96, 38}, 0, 1, FX(0, 10, 10, 15), PAT(2)},
 };
 static const uint8_t *const VA_PRESET_EDITS[] = {VAP_LUSH, VAP_WARM, VAP_GLASS, VAP_SLOWSTR, VAP_ENSEMBLE, VAP_BRASS,
     VAP_SOFTBRASS, VAP_POLYKEYS, VAP_PWMKEYS, VAP_CLAV, VAP_SOFTLEAD, VAP_HOLLOW, VAP_BELLS, VAP_SWEEP, VAP_AAH,
     VAP_ORGAN, VAP_SUB, VAP_PUNCH, VAP_RUBBER, VAP_SYNCBASS, VAP_MORPHPAD, VAP_VINYLKEYS, VAP_WIDESTR, VAP_CLOUD,
-    VAP_SHIMMER};
-_Static_assert(NELEM(VA_PRESETS) == NELEM(VA_PRESET_EDITS) && NELEM(VA_PRESETS) == 25, "a patch per VA preset");
+    VAP_SHIMMER, VAP_SUPERSAW, VAP_SAORCH, VAP_PWMPAD, VAP_UNIBASS};
+_Static_assert(NELEM(VA_PRESETS) == NELEM(VA_PRESET_EDITS) && NELEM(VA_PRESETS) == 29, "a patch per VA preset");
 #define VA_NPRESETS ((uint32_t)NELEM(VA_PRESETS))
 #undef O_
 #undef E_

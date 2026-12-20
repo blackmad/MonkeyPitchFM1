@@ -20,7 +20,8 @@ installer timed out (exit 5). A USB replug fixed enumeration; the re-run found t
 the write (~25 min for 610 KB) and verified `done: the FM-1 runs FM-1_927`; an independent `--info` reads
 `FM-1_927 [running] port: Felucca version: PurpleMonkey 0.1-dev`. Lesson recorded: keep the GUI emulator's
 virtual MIDI ports (also named "ChoralRoot FM-1") stopped during a flash. The new sounds have not been judged by
-ear on the device yet.
+ear on the device yet. A second package (the stork and bird pixel rigs + the VA group, 2026-12-21) is built and
+ready at `build/purplemonkey.fwsc`; the owner deferred that flash.
 
 ## What it does now (stages 2 and 3 of the brief, with parts of 4 and 5)
 
@@ -34,7 +35,7 @@ ear on the device yet.
 | SELECT | PET: Monkey, Cat, Dog, Llama, round and round | its name shows for a second |
 | ENV | KEYS | the keys play the scale (the bloom's bass, the repeat): lit when so |
 | LFO | TUNE | any key plays the next note of a nursery tune; lit when so. Pressed again: the next of the three tunes the pet has in this world |
-| PRESETS | SOUND | the synth's sound: a bank of 16, four a pet (the pet's own first), round and round; its name shows; HOME and a pet change go to the pet's own |
+| PRESETS | SOUND | the synth's sound: a bank of 28, seven groups of four (six pets + the VA group; the pet's own first), round and round; its name shows; HOME and a pet change go to the pet's own |
 | ALGORITHM | WORLD | the environment: night, sea, balloons, space, meadow, snow, round and round; neither HOME nor a pet change touches it |
 | KNOB 1 | SPEED in DRUMS and TUNE, TONE in SYNTH keys | 72 .. 136 BPM, 104 at HOME; the sound's own morph (soft .. bright, dry .. wide ..), 17 steps |
 | KNOB 2 | BUSY in DRUMS, WOBBLE in SYNTH | 7 levels of the pattern; vibrato, none .. a lot |
@@ -103,8 +104,8 @@ anchor (kick and backbeat); each level adds hits and removes none; a change wait
 never restarted by a mode or pet change.
 
 **Pets and sounds.** Each pet has a drum kit and a pattern: Monkey the LATIN kit, Cat the VINTAGE (rhythm box) kit,
-Dog the 808 kit, Llama the JAZZ kit. The synth's sound is one of a bank of 16 (`tools/gen_pm_patches.py`), four
-a pet with the pet's own first: Monkey a kalimba, marimba, toy piano, steel pan; Cat its xylophone, a glockenspiel,
+Dog the 808 kit, Llama the JAZZ kit. The synth's sound is one of a bank of 28 (`tools/gen_pm_patches.py`), seven
+groups of four — six pets with the pet's own first, then the VA group (engine 13): Monkey a kalimba, marimba, toy piano, steel pan; Cat its xylophone, a glockenspiel,
 a toy organ, a harp; Dog a music box, wind chimes, vibes, a rubbery bass; Llama pipes, a soft pad, a flute, a small
 choir; Bird blorp, coo, peep, warble (the chirp-marimba family). SOUND steps through all twenty, round and round; a pet change and HOME go to the pet's own. In SYNTH the four
 KNOBs are the sound's: TONE is one knob per sound with its own recipe of FM6's bounded macros (modulator level,
@@ -213,17 +214,20 @@ browser installer over real USB, an install over each of the other firmwares. Wh
 
 ## Budgets
 
-Device build, JieLi toolchain, `./build.sh`, 2026-10-08 (not installed):
+Device build, JieLi toolchain, `./build.sh`, 2026-12-21 (the VA engine enabled for the seventh sound group;
+the ChoralRoot column is the older 2026-10-08 reference):
 
 | | PurpleMonkey | ChoralRoot `44453d0` (same tree, `FM1_UNIT=choralroot`) | Limit |
 | --- | --- | --- | --- |
-| Flash (XIP: `.text` + `.ram_text` + `.data`) | 302,700 B (52.0 %) | 354,692 B (61.0 %) | 581,564 B |
-| RAM (`.data` + `.bss`) | 39,812 B (40.5 %) | 79,420 B (80.8 %) | 98,304 B |
-| POOL (big buffers) | 264,300 B (76.8 %) | 317,536 B (92.3 %) | 344,064 B |
+| Flash (XIP: `.text` + `.ram_text` + `.data`) | 400,116 B (68.8 %) | 354,692 B (61.0 %) | 581,564 B |
+| RAM (`.data` + `.bss`) | 40,712 B (41.4 %) | 79,420 B (80.8 %) | 98,304 B |
+| POOL (big buffers) | 266,424 B (77.4 %) | 317,536 B (92.3 %) | 344,064 B |
 
 Of the flash, the sprites are 121 KB (twelve poses at up to 120 x 120 and four names, one byte a pixel, spans).
-Felucca's other engines (ANALOG, PHASE, LOFI, VOICE, TRIO, WHEEL, PHYS, NOISE) are still compiled in and unused;
-removing them would free flash and POOL for speech samples.
+Felucca's other engines (ANALOG, PHASE, LOFI, VOICE, TRIO, WHEEL, PHYS, NOISE) are still compiled in and mostly
+unused — ANALOG, TRIO, PHYS and FM6 carry the pets, and the VA engine (eng_va.c, +20.8 KB XIP, +2.1 KB POOL)
+joined them on 2026-12-21 for the seventh sound group; removing the rest would free flash and POOL for speech
+samples.
 
 Audio: the emulator's estimate of the device's cost per 128-frame block (host instructions scaled by upstream's
 calibration, `tools/emu/README.md`; budget 2,902 us). **An estimate, calibrated by upstream for ChoralRoot's code,
@@ -354,7 +358,7 @@ Not done: the monkey, dog and llama still have the earlier, simpler choreography
 
 1. **Per-pet engines (M4) — done 2026-12-20.** The engine follows the preset, not the pet: Monkey and Bird play
    FM6, Cat ANALOG, Dog TRIO, Llama PHYS. Cat's four: MOOG (warm saw lead), MUSETTE (detuned-saw accordion),
-   PLUCK, SINEKEY; Dog's: CHIPLEAD, SYNCLEAD, RINGBELL, CHIPBASS; Llama's: BOWL (singing bowl, hums while
+   PLUCK, SINEKEY; Dog's: CHIPLEAD, SYNCLEAD, TRIFLUTE, CHIPBASS; Llama's: BOWL (singing bowl, hums while
    held), GONG, KOTO (plucked string), DRONE (sympathetic strings). Their values are adapted from Felucca's
    factory presets (GPL-3.0, the same codebase), attacks quickened for small hands; TONE moves each engine's
    own parameters (clamped against its edit[] ranges), WOBBLE opens the track LFO, LENGTH stretches the ADSR.
@@ -362,7 +366,19 @@ Not done: the monkey, dog and llama still have the earlier, simpler choreography
    change is live). **Caveat: PHYS sounds at most 3 notes at once** (its poly) — big chords on the llama steal
    voices; put to the owner, who tunes by ear. DX7 patches can still be loaded as FM6 presets
    over SysEx. Verified by tools/emu/scripts/pm_engines.txt (test_pm.sh: each pet lands on its engine).
-2. **New friends.** Three more new pets to go, each with its own music (sprite art through the rig pipeline is
+2. **The VA group (M4b) — done 2026-12-21.** The bank grew 24 → 28: a seventh group of four on the VA engine
+   (eng_va.c, enabled in purplemonkey.c / pm_firmware.h for it — PM previously built with FELUCCA_VA 0,
+   "no other engine is offered"; the measured cost: +20.8 KB XIP → 68.8 %, +2.1 KB POOL, RAM unchanged, CPU
+   35 % worst block of the 70 % test limit). The four — SUPSAW (four saws spread ±16/±6 ct with DTN 70), SAWORCH
+   (an octave stack detuned behind filter SPREAD 90), PWMPAD (two pulse widths over a sine sub), UNIBASS (the
+   voice mode's UNISON stack on a saw + sub square, P_VOICE written per preset) — load their patches from
+   eng_va.c's factory presets 25..28 through the engine vtable's blob_preset (pm_sound.c; TONE's deltas defer
+   until the engine switch's load path has run, or its equality check would fall back to the init patch).
+   Inspired by Baud Girl's closed-source FM-1+VA (baudgirl.com/work/FM-1+VA, detuned-oscillator '90s VAs) —
+   facts and ideas only, no code taken; credit: Baud Girl. The BLEP audit found every PM-reachable engine
+   already band-limited (VA/TRIO polyBLEP, ANALOG's dsp.c oscillators), so no aliasing fixes were needed.
+   Verified by tools/emu/scripts/pm_va.txt (test_pm.sh: the group on engine 13, the wrap to FM6, quiet, CPU).
+3. **New friends.** Three more new pets to go, each with its own music (sprite art through the rig pipeline is
    the long pole, not code): the **raccoon** with klezmer
    (Freygish — the same intervals as Hicaz, so one scale table serves both; clarinet-ish 1:2 FM ratio, oom-pah
    root-fifth bass), a joke **Atatürk** (owner's call; kalpak and moustache read at 240x240; kept
@@ -397,7 +413,7 @@ Not done: the monkey, dog and llama still have the earlier, simpler choreography
    (`tools/make_rig_stork_placeholder.py`) still regenerates the old rig. Its spoken name is spliced in
    (35 words). Caveats: PHYS sympathetic strings and eng_phase inc2 recompute pitch without fine (inert today —
    no preset combines them with a nonzero map); PHYS poly=3 is shared by the llama and the stork drone.
-3. **Later, if wanted:** per-degree cents microtonality for the makams — **done 2026-12-21** (see New friends:
+4. **Later, if wanted:** per-degree cents microtonality for the makams — **done 2026-12-21** (see New friends:
    the stork); studying or pulling from AISLING (stephencummins/fm1-aisling, GPL-3.0-only, license-compatible)
    which does makam tunings and darbuka rhythms; and the joke version of JUNGLE that drops a drum-and-bass
    breakbeat (needs tempo past the current 136 BPM cap and a DnB pattern row).

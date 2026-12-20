@@ -99,6 +99,17 @@ want="cat:0:0:4 dog:6:0:8 llama:9:0:12 bird:12:0:16 stork:0:1:20 stork:0:2:21 st
 quiet slice
 cpu slice 70 tools/emu/scripts/pm_slice.txt
 
+# the VA group (engine 13): the bank's seventh group of four, each loading its patch from eng_va.c's
+# factory presets through the engine vtable's blob_preset; the bank then wraps round to FM6
+"$EMU" --headless --script tools/emu/scripts/pm_va.txt --wav "$OUT/va.wav" >"$OUT/va.log" 2>&1
+got=$(grep '  pm: mode' "$OUT/va.log" | sed 's/.*pet \([a-z]*\) eng \([0-9]*\) scale \([0-9]*\).*sound \([0-9]*\).*/\1:\2:\3:\4/' | tr '\n' ' ')
+want="cat:0:0:4 cat:13:0:24 cat:13:0:24 cat:13:0:25 cat:13:0:25 cat:13:0:26 cat:13:0:26 cat:13:0:27 cat:13:0:27 cat:12:0:0 cat:12:0:0 "
+[ "$got" = "$want" ] \
+    && ok "the VA group: SUPSAW, SAWORCH, PWMPAD, UNIBASS on engine 13 (their eng_va.c factory patches), then the bank wraps to FM6" \
+    || bad "VA group: got $got"
+quiet va
+cpu va 70 tools/emu/scripts/pm_va.txt
+
 echo "every key, both modes, the beat off and on (pm_keys.txt)"
 run keys "$OUT/pm_keys.txt"
 n=$(grep -c '^expect sound .*: ok' "$OUT/keys.log")

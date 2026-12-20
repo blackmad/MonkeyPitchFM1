@@ -35,7 +35,8 @@
 #define PM_STEP_HITS 5u          /* drum hits a step, the backing pattern's and the repeats' together */
 #define PM_PHRASE_MS 500u        /* two or more keys held this long: the bloom's bass opens */
 #define PM_REPEAT_MS 280u        /* a drum key held this long: its repeat */
-#define PM_NPRESET 24u           /* the sounds (tools/gen_pm_patches.py): four a pet, the pet's own first */
+#define PM_NPRESET 28u           /* the sounds (tools/gen_pm_patches.py): seven groups of four — six pets
+                                   * (the pet's own first) + the VA group (engine 13, PM_PRESET_VA) */
 #define PM_NWORLD 12u            /* the environments (pm_ui.c PM_WORLDS): night, sea, balloons, space, meadow, snow,
                                   * canyon, candy, jungle, storm, spooky, circus */
 #define PM_REP_VEL 46u           /* the repeat's velocity (a key's is 104 .. 76) */

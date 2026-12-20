@@ -174,6 +174,16 @@ octave up; ATK 96, REL 104) and SHIMMER (two saws an octave up at FINE -9 / +9, 
 octaves up, DETUNE 40 and two LFOs on OSC 3 / 4's pitch, CUT 100, SPREAD 90; ATK 70, REL 112: its tail with the
 reverb lasts about 12 s). Bank row 3, PIANO (was SAMPLE's), is FM6's (`eng_fm6.c`).
 
+Then the '90s virtual-analog group (preset indices 25..28, 2026-12-21), inspired by Baud Girl's closed-source
+FM-1+VA (baudgirl.com/work/FM-1+VA: stacks of detuned oscillators after the legendary '90s VAs) — facts and
+ideas only, no code taken; credit: Baud Girl. SUPER SAW (four saws at FINE +-16/+-6 ct, DTN 70, USPREAD 100, a
+slow vibrato), ORCHESTRA (an octave stack detuned against itself, filter SPREAD 90), PWM PAD (two pulse widths
+at SHAPE 28/72 over a sine sub, SPREAD 70), UNISON BASS (a saw and a sub square, DRIVE 18, USPREAD 30). USPREAD
+only fans the voices in the UNISON voice mode (P_VOICE, a track parameter no preset sets — PurpleMonkey writes
+it per preset, tools/gen_pm_patches.py VOICE_OF; UNISON BASS is the one that uses it). These four are not in
+ChoralRoot's bank rows; PurpleMonkey's seventh sound group loads them by index through the vtable's
+blob_preset (pm_sound.c, PM_PRESET_VA).
+
 ### Levels (the limiter)
 
 The method is docs/INTEGRATION.md Defaults: a 6-note chord held, both parts at LEVEL 92, MASTER at power-on, the

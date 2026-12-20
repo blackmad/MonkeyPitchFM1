@@ -48,6 +48,7 @@
 #endif
 #define NENGINES (13 + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ)   /* SLICE (13), VA and CZ-1 come last: the other engines
                                                                    * keep their numbers */
+#define ENGI_VA (13u + FELUCCA_SLICE)              /* engines.c ENGINES[] (append-only): 13 on ChoralRoot */
 #define ENGI_CZ (13u + FELUCCA_SLICE + FELUCCA_VA)   /* engines.c ENGINES[] (append-only): 14 on ChoralRoot (Melodee: 15) */
 #define ENGI_DIGITAL 1u          /* reserved without FELUCCA_FM4: never selectable (eng_ok), its sounds load as FM6 */
 #define NENG_SHOWN (NENGINES - !FELUCCA_FM4 - !FELUCCA_SAMPLE - !FELUCCA_GRAIN - !FELUCCA_DRUM)

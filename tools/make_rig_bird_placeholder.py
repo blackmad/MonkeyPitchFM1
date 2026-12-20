@@ -9,8 +9,9 @@ NOT artwork, the same deal as tools/make_rig_placeholder.py's doll: it exists so
 heard and played in the emulator before the bird is drawn as real parts (docs/RIG-ART-SPEC.md says what that
 art must look like). A round canary-facing-you: body, head (eyes and beak in its picture), two wings (named
 arm_l / arm_r so the firmware's note reactions move them), a tail and two legs, with idle / play / dance
-animations. Replace the folder with real art when it exists; the rig pipeline (tools/gen_pm_rig.py) reads
-whatever is in assets/purplemonkey/rig/bird/.
+animations. Drawn at S x the design coordinates so the bird stands as tall as the 64 px pets (~110 px on the
+240x240 screen; the first version at S=1 rendered at half their height). Replace the folder with real art
+when it exists; the rig pipeline (tools/gen_pm_rig.py) reads whatever is in assets/purplemonkey/rig/bird/.
 """
 import json
 from pathlib import Path
@@ -18,14 +19,16 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 OUT = Path(__file__).resolve().parent.parent / "assets/purplemonkey/rig/bird"
-K = 4                                  # drawn 4x, scaled down: soft edges before the alpha threshold
+K = 4                                  # drawn K*S x, scaled down: soft edges before the alpha threshold
+S = 2                                  # the design coordinates below are 1x; the parts come out S x bigger
 GOLD, BREAST, WING, BEAK, INK, CREAM = (250, 208, 84), (244, 152, 60), (226, 170, 60), (230, 120, 40), (30, 20, 44), (255, 236, 200)
 
 
 def part(w, h, draw):
-    im = Image.new("RGBA", (w * K, h * K), (0, 0, 0, 0))
-    draw(ImageDraw.Draw(im), K)
-    return im.resize((w, h), Image.LANCZOS)
+    """a w x h design-px part, drawn at K*S and reduced to w*S x h*S"""
+    im = Image.new("RGBA", (w * K * S, h * K * S), (0, 0, 0, 0))
+    draw(ImageDraw.Draw(im), K * S)
+    return im.resize((w * S, h * S), Image.LANCZOS)
 
 
 def body(g, k):
@@ -55,7 +58,7 @@ def leg(g, k):
     g.line((2 * k, 7 * k, 4 * k, 8 * k), fill=BEAK, width=k)
 
 
-PARTS = {   # name: (image, pivot in the part, parent, where the pivot sits in the parent)
+PARTS = {   # name: (image, pivot in the part (1x), parent, where the pivot sits in the parent (1x))
     "body": (part(36, 32, body), (18, 28), None, None),
     "tail": (part(13, 10, tail), (2, 8), "body", (3, 24)),
     "leg_l": (part(5, 9, leg), (2, 1), "body", (13, 29)),
@@ -68,14 +71,14 @@ ORDER = ["tail", "leg_l", "leg_r", "arm_l", "body", "head", "arm_r"]     # back 
 
 
 def key(ms, root=(0, 0), **angles):
-    return {"ms": ms, "root": list(root), "a": angles}
+    return {"ms": ms, "root": [root[0] * S, root[1] * S], "a": angles}
 
 
 RIG = {
-    "note": "the bird's stand-in rig: tools/make_rig_bird_placeholder.py (not artwork). Angles in degrees, clockwise on the screen, relative to the parent.",
-    "feet": 10,            # px from the root part's pivot down to the ground (the legs)
-    "parts": [{"name": n, "file": f"{n}.png", "pivot": list(PARTS[n][1]), "parent": PARTS[n][2],
-               "at": list(PARTS[n][3]) if PARTS[n][3] else None} for n in PARTS],
+    "note": "the bird's stand-in rig: tools/make_rig_bird_placeholder.py (not artwork), drawn at 2x so it stands as tall as the other pets. Angles in degrees, clockwise on the screen, relative to the parent.",
+    "feet": 10 * S,        # px from the root part's pivot down to the ground (the legs)
+    "parts": [{"name": n, "file": f"{n}.png", "pivot": [v * S for v in PARTS[n][1]], "parent": PARTS[n][2],
+               "at": [v * S for v in PARTS[n][3]] if PARTS[n][3] else None} for n in PARTS],
     "order": ORDER,
     "anims": {
         "idle": [key(1200, head=-3, arm_l=4, arm_r=-4, tail=-6), key(1200, (0, 1), head=3, arm_l=8, arm_r=-8, tail=6),
@@ -97,4 +100,4 @@ if __name__ == "__main__":
     for n, (im, *_rest) in PARTS.items():
         im.save(OUT / f"{n}.png")
     (OUT / "rig.json").write_text(json.dumps(RIG, indent=1) + "\n")
-    print(f"bird stand-in rig: {len(PARTS)} parts -> {OUT}")
+    print(f"bird stand-in rig: {len(PARTS)} parts at {S}x -> {OUT}")

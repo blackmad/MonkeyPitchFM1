@@ -126,6 +126,22 @@ K909 = kit(K808,
     RIDE=S(None, 300, src="cym", nlev=108, ndec=1500, filt=("bp", 6200, .45), hpf=4000, click=14),
     RIM=S("tri", 1900, 2, 4, 0, 18, 96, 1.47, 60, 48, "white", 60, 0, 6, ("bp", 3000, .4, "all")),
 )
+# the JUNGLE kit: tight, punchy 909-derived sounds for drum-and-bass — a short clicky kick, a snappy
+# snare, tight hats, and drive on everything for that jungle grit. After X0X's jungle direction
+# (charlesvestal/fm1-x0x, GPL-3.0-only; facts and direction only, PM-native values).
+KJUNGLE = kit(K909,
+    KICK=S("sine", 55, 24, 16, 8, 280, 124, click=72, drive=48, src="white", nlev=50, ndec=5,
+           filt=("lp", 4500, .12)),
+    KICK2=S("sine", 48, 30, 14, 6, 200, 124, click=60, drive=64),
+    SNARE=S("tri", 200, 6, 12, 0, 90, 96, 1.6, 75, 35, "white", 120, 0, 180, ("hp", 1200, .12),
+            drive=32),
+    SNARE2=S("tri", 240, 5, 8, 0, 60, 88, 1.6, 65, 45, "white", 114, 0, 120, ("bp", 6500, .32)),
+    CLAP=dict(nlev=126, ndec=200, filt=("bp", 1400, .45), hpf=800),
+    CHH=S(None, 240, src="cym", nlev=116, ndec=38, filt=("hp", 8500, .28), hpf=7200, click=14),
+    OHH=S(None, 240, src="cym", nlev=112, nhold=16, ndec=320, filt=("hp", 8000, .28), hpf=7000),
+    RIM=S("tri", 2000, 2, 3, 0, 16, 98, 1.47, 65, 52, "white", 65, 0, 5, ("bp", 3200, .42, "all")),
+    SHAKER=S(None, src="white", nlev=100, nhold=8, ndec=40, filt=("bp", 7800, .32)),
+)
 K606 = kit(K808,
     KICK=S("sine", 60, 18, 26, 6, 200, 124, click=34, drive=10),
     KICK2=S("sine", 52, 14, 30, 10, 320, 124, click=24, drive=20),
@@ -205,6 +221,7 @@ KITS = [
     # -- the machines
     ("808", "HIP HOP", 0, K808),
     ("909", "HOUSE", 0, K909),
+    ("JUNGLE", "DN B", 0, KJUNGLE),
     ("606", "ACID", 0, K606),
     ("80S", "80S POP", 0, K707),
     ("VINTAGE", "RHYTHM BOX", 0, KCR78),

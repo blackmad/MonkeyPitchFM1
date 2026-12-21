@@ -122,7 +122,7 @@ kalimba, marimba, toy piano, steel pan; Cat a warm saw lead, an accordion musett
 Dog chip leads, a sync lead, a chip flute, a chip bass (TRIO); Llama a singing bowl, a gong, a koto, a
 sympathetic drone (PHYS); Bird blorp, coo, peep, warble (the chirp-marimba family); Stork its three makam leads
 and the bowed leylek drone; Frog the ladder group (FMini-1's Minimoog ladder filter, engine 14) — LADDER, BASS,
-SOLO, FLUTE; the VA group '90s virtual analog (super saw, orchestra, PWM pad, unison bass); the
+SOLO, ACID; the VA group '90s virtual analog (super saw, orchestra, PWM pad, unison bass); the
 drones mined from GR!MM — a monk saw drone (ANALOG), a deep organ well (FM6), an iron lung and a bowed bell
 (PHYS). SOUND steps through all
 thirty-six, round and round; a pet change and HOME go to the pet's own. In SYNTH the four
@@ -433,7 +433,7 @@ Not done: the monkey, dog and llama still have the earlier, simpler choreography
 2c. **The upstream survey, phase 2 — done 2026-12-22.** The ladder engine (engine 14, `eng_moog.c` +
    `eng_moog_filter.h`): FMini-1's Minimoog ladder filter ported verbatim (ruppert, GPL-3.0-only; the filter
    tables in `eng_moog_filter.h` after the CA-72/idlefoundry analysis). Four presets — LADDER, BASS, SOLO,
-   FLUTE — as the ninth bank group (32 → 36), poly cap 3, CPU 20 % of the 70 % test limit (1 voice 13 %).
+   ACID — as the frog's own group, poly cap 3, CPU 20 % of the 70 % test limit (1 voice 13 %).
    The host test (`tests/pm_moog_test.c`) checks the ladder stays bounded at every knob extreme, is exactly
    silent with a silent mixer and no emphasis, sings a sine with the mixer silent and the emphasis full
    (FMini-1's own host test's core claim), and tracks the keyboard 1 V/oct. The port needed UBSan fixes the

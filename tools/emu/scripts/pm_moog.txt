@@ -1,5 +1,5 @@
 # the LADDER group (the FROG's own, engine 14): the Minimoog-style ladder engine (a credited
-# FMini-1 port) — LADDER, BASS, SOLO, FLUTE, each held to hear its filter, then the bank steps on to
+# FMini-1 port) — LADDER, BASS, SOLO, ACID, each held to hear its filter, then the bank steps on to
 # the VA group
 wait 400
 knob PRESETS +20

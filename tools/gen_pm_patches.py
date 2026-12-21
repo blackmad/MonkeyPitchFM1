@@ -78,7 +78,7 @@ MOOG_PATCHES = {
     "LADDER": moog_patch(r=(3, 3, 2), w=(2, 2, 0), l=(100, 80, 50, 0), dc2=7),
     "BASS":   moog_patch(r=(2, 2, 2), w=(2, 2, 2), l=(110, 90, 0, 0), sw1=0x43, dc2=-5),   # 0x43 = O1|O2|MFLT
     "SOLO":   moog_patch(r=(3, 3, 3), w=(2, 2, 2), l=(90, 70, 40, 0), dc2=9),
-    "FLUTE":  moog_patch(r=(3, 4, 3), w=(0, 6, 0), l=(100, 60, 30, 0), sw1=0x07),          # 0x07 = O1|O2|O3, no MFLT
+    "ACID":   moog_patch(r=(2, 2, 2), w=(2, 2, 2), l=(110, 90, 0, 0), sw1=0x47, dc2=5),   # 0x47 = O1|O2|O3|MFLT
 }
 
 # the scales (pm_engine.h PM_SC_*): every preset but the stork's plays today's C pentatonic; the stork's
@@ -256,8 +256,8 @@ BANK = [
      ENGI_MOOG, (30, 70, 80, 10, 50, 30, 20, 64), (2, 60, 110, 40), 0, (3, 3, 2, 0, 0, 0, 0, 0)),
     ("SOLO", "a singing solo lead, the emphasis near the edge",
      ENGI_MOOG, (70, 88, 70, 30, 70, 50, 40, 110), (8, 80, 110, 60), 0, (2, 4, 0, 0, 0, 0, 3, 0)),
-    ("FLUTE", "a soft triangle and sine flute through the open ladder",
-     ENGI_MOOG, (80, 10, 30, 40, 60, 60, 10, 80), (15, 80, 110, 70), 0, (2, 0, 2, 0, 0, 0, 0, 0)),
+    ("ACID", "a squelchy 303-style acid line, the filter screaming and closing",
+     ENGI_MOOG, (40, 110, 90, 5, 25, 20, 50, 80), (2, 60, 100, 30), 0, (3, 3, 2, 0, 0, 0, 0, 0)),
 
     # ---- the VA group (engine 13): '90s virtual analog, inspired by Baud Girl's FM-1+VA (credit above).
     # The patch loads from eng_va.c's factory presets (VA_K); e = the macros {CUT, RES, FENV, DRIVE, MIX,

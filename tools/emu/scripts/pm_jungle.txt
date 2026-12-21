@@ -1,6 +1,6 @@
 # the JUNGLE world (ALGORITHM +8 from the cat's NIGHT): the tape delay (wow, flutter, saturated feedback)
-# and the glue compressor on the whole mix, after X0X; under them the rain bed and the critters. Play some
-# notes and hear the dub echo tail, then round the knob back to NIGHT, which bypasses the insert.
+# and the glue compressor on the whole mix, after X0X; under them the pentatonic critters (no rain bed).
+# Play some notes and hear the dub echo tail, then round the knob back to NIGHT, which bypasses the insert.
 wait 400
 knob ALGORITHM +8
 wait 400

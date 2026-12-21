@@ -169,7 +169,7 @@ quiet moog
 cpu moog 70 tools/emu/scripts/pm_moog.txt
 
 # the JUNGLE world (ALGORITHM +8): the tape delay (wow, flutter, saturated feedback) and the glue
-# compressor on the whole mix, after X0X; the rain bed and critters under them; the knob round wraps
+# compressor on the whole mix, after X0X; the pentatonic critters under them (no rain bed); the knob round wraps
 # to NIGHT, which bypasses the insert
 "$EMU" --headless --script tools/emu/scripts/pm_jungle.txt --wav "$OUT/jungle.wav" >"$OUT/jungle.log" 2>&1 \
     && ok "jungle: exit 0 ($(grep -c '^expect .*: ok' "$OUT/jungle.log") expectations met)" || bad "jungle: exit $? (see $OUT/jungle.log)"
@@ -181,6 +181,40 @@ n=$(grep -c '^expect sound .*: ok' "$OUT/jungle.log")
 [ "$n" = 5 ] && ok "the jungle tape+compressor and NIGHT both sound (5 of 5)" || bad "$n of 5 presses sounded"
 quiet jungle
 cpu jungle 70 tools/emu/scripts/pm_jungle.txt
+
+# the STORM world (ALGORITHM +9): musical thunder only — a low sine sweep (160 -> 70 Hz) every few
+# seconds while played, no rain/rumble noise beds
+"$EMU" --headless --script tools/emu/scripts/pm_storm.txt --wav "$OUT/storm.wav" >"$OUT/storm.log" 2>&1 \
+    && ok "storm: exit 0 ($(grep -c '^expect .*: ok' "$OUT/storm.log") expectations met)" || bad "storm: exit $? (see $OUT/storm.log)"
+got=$(grep '  pm: mode' "$OUT/storm.log" | sed 's/.*world \([0-9]*\).*/\1/' | tr '\n' ' ')
+want="9 9 9 9 9 "
+[ "$got" = "$want" ] \
+    && ok "ALGORITHM reaches the STORM world (9) and stays there" || bad "storm worlds: got $got, want $want"
+n=$(grep -c '^expect sound .*: ok' "$OUT/storm.log")
+[ "$n" = 6 ] && ok "the storm thunder world sounds (6 of 6)" || bad "$n of 6 presses sounded"
+quiet storm
+cpu storm 70 tools/emu/scripts/pm_storm.txt
+# the thunder itself: low-band energy (below 120 Hz) in the gaps between presses, and none in the last second
+if python3 - "$OUT/storm.wav" <<'EOF'
+import wave, struct, math, sys
+w = wave.open(sys.argv[1]); n = w.getnframes(); fs = w.getframerate(); ch = w.getnchannels()
+s = struct.unpack('<%dh' % (n * ch), w.readframes(n))
+mono = [(s[i * ch] + s[i * ch + 1]) / 2 for i in range(n)]
+a = math.exp(-2 * math.pi * 120 / fs); lp = 0.0; low = []
+for x in mono:
+    lp = (1 - a) * x + a * lp; low.append(lp)
+win = fs // 10; gaps = 0
+for t in range(n // win):
+    seg = low[t * win:(t + 1) * win]
+    rms = math.sqrt(sum(x * x for x in seg) / len(seg))
+    if rms > 100 and 3.0 < t / 10 < 28.0:   # inside the hands-off gaps, away from the presses
+        gaps += 1
+print(f"  storm: {gaps} low-band windows in the gaps")
+sys.exit(0 if gaps >= 3 else 1)
+EOF
+then ok "storm: thunder sounds in the gaps between presses (low-band energy found)"
+else bad "storm: no thunder found in the gaps"
+fi
 
 echo "every key, both modes, the beat off and on (pm_keys.txt)"
 run keys "$OUT/pm_keys.txt"

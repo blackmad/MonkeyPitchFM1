@@ -136,10 +136,10 @@ fireflies; a note is a bubble), SEA (a sandy floor, seaweed swaying, fish crossi
 BALLOONS (green hills under a sun, clouds; a note a balloon on a string), SPACE (the moon's cratered surface, a
 ringed planet, shooting stars; a note a twinkling star), MEADOW (hills under a sun, butterflies; a note a flower
 growing by the pet), SNOW (snowy hills, falling flakes; a note a puff), CANYON (desert hills, a cactus, dust;
-big dry echoes), CANDY (pink hills, lollipops, sprinkles), JUNGLE (green hills, vines, rain and critters — bird
-chirps, water drops, insect shimmer, only while the toy is played — now with a tape delay and glue compressor
-on the whole mix, after X0X: the dub echo and pump of jungle/DnB), STORM (dark hills, lightning, rain and
-rumble), SPOOKY (a green moon, ghosts), CIRCUS (red-and-cream tent stripes, confetti, fireworks) and RADIO
+big dry echoes), CANDY (pink hills, lollipops, sprinkles), JUNGLE (green hills, vines, pentatonic critters —
+bird chirps, water drops, insect tremolo, all on the C-major-pentatonic scale, only while the toy is played —
+with a tape delay and glue compressor on the whole mix, after X0X: the dub echo and pump of jungle/DnB), STORM
+(dark hills, lightning, musical thunder — a low sine sweep, no noise beds), SPOOKY (a green moon, ghosts), CIRCUS (red-and-cream tent stripes, confetti, fireworks) and RADIO
 (1947: sepia hills under a low sun, dust motes in the lamplight; the whole mix through a valve amplifier and a
 loudspeaker cabinet — the Clavioline's output color, ported from MammothCheese/clavioline, GPL-3.0-only). Each
 world also changes the effect chain (docs/WORLD_EFFECTS.md): sends, the shared buses' own parameters, and a
@@ -452,6 +452,16 @@ Not done: the monkey, dog and llama still have the earlier, simpler choreography
    the world on ALGORITHM +8, the wrap to NIGHT, quiet, CPU 19 %). Device build: XIP 70.5 → 70.6 %, POOL
    77.4 → 84.6 % (the 24.7 KB tape line), RAM unchanged. **Phase 3b (next)**: the X0X drum voices (808/909
    kicks, clap, rim) and the 303 bass.
+2e. **The noise beds become music — done 2026-12-22.** The owner found JUNGLE's and STORM's noise beds
+   hissy, so both lost them (option C: replace the noise with musical sounds). JUNGLE keeps only the
+   critters, now tuned: every bird chirp, water drop and insect lands on a note of one C-major-pentatonic
+   table (`PMFX_PENT`, C4..A6) — the chirps glide to the next scale note, the drops fall three scale steps,
+   the insect is a soft pentatonic sine with a gentle 5..9 Hz tremolo instead of a noise shimmer. STORM
+   gains `PMFX_NZ_THUNDER`: a low sine sweeping 160→70 Hz over 2..3.5 s with a slow attack and long decay
+   (high enough for the pocket speaker), every 4..10 s while played; once started it rolls to its own end
+   instead of fading with the activity gate. Verified by `tools/emu/scripts/pm_storm.txt` (new in
+   test_pm.sh: the world on ALGORITHM +9, quiet, CPU 23 %, and a WAV check that low-band energy sounds in
+   the gaps between presses). Device build: XIP 79.2 %, RAM 42.6 %, POOL 84.6 % (unchanged).
 3. **New friends.** Three more new pets to go, each with its own music (sprite art through the rig pipeline is
    the long pole, not code): the **raccoon** with klezmer
    (Freygish — the same intervals as Hicaz, so one scale table serves both; clarinet-ish 1:2 FM ratio, oom-pah

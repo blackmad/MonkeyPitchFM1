@@ -1,0 +1,33 @@
+# the STORM world (ALGORITHM +9 from the cat's NIGHT): musical thunder only — a low sine sweep
+# 160 -> 70 Hz every few seconds while played, no rain/rumble noise beds. Play long enough to
+# catch two or three thunder events, then hands off.
+wait 400
+knob ALGORITHM +9
+wait 400
+dump
+btn C4 300
+wait 80
+expect sound
+btn E4 300
+wait 80
+expect sound
+btn G4 300
+wait 80
+expect sound
+wait 6000
+dump
+btn C5 300
+wait 80
+expect sound
+wait 6000
+dump
+btn E5 300
+wait 80
+expect sound
+wait 6000
+dump
+btn C4 300
+wait 80
+expect sound
+wait 8000
+dump

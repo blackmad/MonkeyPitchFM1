@@ -1,0 +1,49 @@
+# the drones (the bank's eighth group, mined from GR!MM): MONK (ANALOG saw), DEEPWELL (FM6 organ),
+# IRONLUNG and BOWBELL (PHYS bowed), each held to hear its swell, then the bank wraps to the KALIMBA
+wait 400
+knob PRESETS +24
+wait 300
+dump
+btn C4 down
+wait 900
+btn C4 up
+wait 100
+expect sound
+wait 100
+dump
+knob PRESETS +1
+wait 300
+dump
+btn E4 down
+wait 900
+btn E4 up
+wait 100
+expect sound
+wait 100
+dump
+knob PRESETS +1
+wait 300
+dump
+btn G4 down
+wait 900
+btn G4 up
+wait 100
+expect sound
+wait 100
+dump
+knob PRESETS +1
+wait 300
+dump
+btn C5 down
+wait 900
+btn C5 up
+wait 100
+expect sound
+wait 100
+dump
+knob PRESETS +1
+wait 300
+dump
+btn EDIT
+wait 5000
+dump

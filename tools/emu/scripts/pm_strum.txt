@@ -1,0 +1,34 @@
+# the STRUM style (the GLO button): the white keys are the strings of the pet's chord (the cat's A minor);
+# a swipe strums it upward, and after a pause the pet sings the strum back (the repeat), which a new
+# press yields to; EDIT leaves for TALK
+wait 400
+btn GLO
+wait 200
+dump
+btn F3 120
+wait 60
+expect sound
+btn G3 120
+wait 60
+expect sound
+btn A3 120
+wait 60
+expect sound
+btn B3 120
+wait 60
+expect sound
+btn C4 120
+wait 60
+expect sound
+wait 300
+dump
+wait 2600
+dump
+btn D4 200
+wait 100
+expect sound
+wait 300
+dump
+btn EDIT
+wait 3000
+dump

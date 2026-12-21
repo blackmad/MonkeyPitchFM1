@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
+ * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
+ * GR!MM changes (GRiMMBIENT/grimm, GPL-3.0-only): Copyright (C) 2026 GR!MM — the tsvf_coef reso clamp and
+ * tsvf_lp's rounded products, ported with credit (docs/UPSTREAM.md) */
 /* Shared DSP building blocks for the Felucca engines (all fixed point).
  * Voice output convention: add sample * amp to out[], where a full-scale
  * oscillator at amp = 1.0 (Q15 32767) contributes VOICE_FS. */
@@ -97,14 +99,19 @@ static inline void tsvf_coef_k(tsvf_t *c, int32_t cut, int32_t k)   /* cut: 0..1
 }
 static inline void tsvf_coef(tsvf_t *c, int32_t cut, int32_t reso)   /* reso 0..127: damping 2.0 .. ~0.15 */
 {
-    tsvf_coef_k(c, cut, 8192 - reso * 7600 / 127);
+    /* GR!MM's rc9 fix: past 127 the damping went negative and the filter unstable — clamp (a preset byte can
+     * carry more than 127) */
+    tsvf_coef_k(c, cut, 8192 - clamp(reso, 0, 127) * 7600 / 127);
 }
 
+/* GR!MM's rounding fix: the products are rounded (+ 4096 before the >> 13), not floored — a floor takes half
+ * a step off every sample, which the integrator of a low cutoff piles up into a DC offset (up to -658 of
+ * 16 bits at the VA's lowest cutoff, more than the sound itself) */
 static inline int32_t tsvf_lp(const tsvf_t *c, int32_t in, int32_t *ic1, int32_t *ic2)
 {
     int32_t v3 = in - *ic2;
-    int32_t v1 = (c->a1 * *ic1 + c->a2 * v3) >> 13;
-    int32_t v2 = *ic2 + ((c->a2 * *ic1 + c->a3 * v3) >> 13);
+    int32_t v1 = (c->a1 * *ic1 + c->a2 * v3 + 4096) >> 13;
+    int32_t v2 = *ic2 + ((c->a2 * *ic1 + c->a3 * v3 + 4096) >> 13);
     *ic1 = clamp(2 * v1 - *ic1, -150000, 150000);
     *ic2 = clamp(2 * v2 - *ic2, -150000, 150000);
     return v2;

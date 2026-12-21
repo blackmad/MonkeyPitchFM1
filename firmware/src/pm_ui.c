@@ -278,6 +278,7 @@ static const pm_world_t PM_WORLDS[PM_NWORLD] = {
     {"STORM", PM_RGB(30, 34, 50), PM_RGB(70, 80, 100), PM_RGB(180, 190, 220), PM_RGB(40, 46, 62), PM_RGB(25, 30, 42), PMG_HILLS, PMD_LIGHTNING, PMP_RAIN, 6, PMP_PUFF},
     {"SPOOKY", PM_RGB(30, 10, 50), PM_RGB(60, 90, 70), PM_RGB(140, 255, 170), PM_RGB(40, 30, 60), PM_RGB(25, 20, 40), PMG_HILLS, PMD_MOONSTARS, PMP_GHOST, 2, PMP_PUFF},
     {"CIRCUS", PM_RGB(200, 40, 60), PM_RGB(250, 200, 120), PM_RGB(255, 220, 100), PM_RGB(180, 60, 70), PM_RGB(140, 40, 50), PMG_HILLS, PMD_STRIPES, PMP_CONFETTI, 4, PMP_FIREWORK},
+    {"RADIO", PM_RGB(58, 38, 22), PM_RGB(176, 136, 88), PM_RGB(255, 205, 130), PM_RGB(122, 92, 60), PM_RGB(88, 62, 38), PMG_HILLS, PMD_SUN, PMP_DUST, 3, PMP_PUFF},
 };
 /* the sky's colour at row y: the world's top .. bottom, drifting slowly towards its accent in a wave that
  * travels down the sky (the drift: one tile row a tick, so the whole sky washes over in a few seconds) */
@@ -973,8 +974,8 @@ static void pm_scene_paint(int32_t x0, int32_t y0, int32_t w, int32_t h, uint32_
         }
     }
     if (y0 < PM_HUD_H + 4) {                      /* the mode's word, the beat's triangle */
-        const char *m = pu.s_mode == PM_DRUMS ? "DRUMS" : pu.s_style == PM_ST_TUNE ? PM_TUNE[pm_tune_of(pu.s_pet, pu.s_world, pu.s_tune)].name : pu.s_style == PM_ST_TALK ? "TALK" : "SYNTH";
-        uint16_t c = pu.s_mode == PM_DRUMS ? PM_C_CORAL : pu.s_style == PM_ST_TUNE ? PM_C_NOTE[0] : pu.s_style == PM_ST_TALK ? PM_C_NOTE[2] : PM_C_TEAL, under = pu.sky[10];
+        const char *m = pu.s_mode == PM_DRUMS ? "DRUMS" : pu.s_style == PM_ST_TUNE ? PM_TUNE[pm_tune_of(pu.s_pet, pu.s_world, pu.s_tune)].name : pu.s_style == PM_ST_TALK ? "TALK" : pu.s_style == PM_ST_STRUM ? "STRUM" : "SYNTH";
+        uint16_t c = pu.s_mode == PM_DRUMS ? PM_C_CORAL : pu.s_style == PM_ST_TUNE ? PM_C_NOTE[0] : pu.s_style == PM_ST_TALK ? PM_C_NOTE[2] : pu.s_style == PM_ST_STRUM ? PM_C_NOTE[3] : PM_C_TEAL, under = pu.sky[10];
         if (!pu.title_on)
             cv_text_on(8 - x0, 4 - y0, &AF_M, m, c, under);
         if (pu.s_beat)
@@ -1050,6 +1051,7 @@ static void pm_leds(void)
     pm_led(pm_snap.style == PM_ST_KEYS ? lit : dim, panel.btn[B_ENV]);
     pm_led(pm_snap.style == PM_ST_TUNE ? lit : dim, panel.btn[B_LFO]);
     pm_led(pm_snap.style == PM_ST_TALK ? lit : dim, panel.btn[B_EDIT]);
+    pm_led(pm_snap.style == PM_ST_STRUM ? lit : dim, panel.btn[B_GLO]);
     pm_led(pm_snap.beat ? lit : dim, panel.btn[B_PLAY]);
     if (pm_snap.beat && pm_snap.step % 4u < 2u)
         lit[LED_PLAY_GREEN >> 3] |= (uint8_t)(1u << (LED_PLAY_GREEN & 7u));
@@ -1106,6 +1108,9 @@ static void pm_ui_input(void)
     if ((pe >> panel.btn[B_EDIT]) & 1u)
         if (pm_post(PME_STYLE, PM_ST_TALK, 0))
             pu.style = PM_ST_TALK;
+    if ((pe >> panel.btn[B_GLO]) & 1u)
+        if (pm_post(PME_STYLE, PM_ST_STRUM, 0))
+            pu.style = PM_ST_STRUM;
     if ((pe >> panel.btn[B_HOME]) & 1u)
         if (pm_post(PME_HOME, 0, 0)) {
             for (k = 0; k < PM_NKNOB; k++)

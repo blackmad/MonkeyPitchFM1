@@ -9,14 +9,16 @@
  *            chorus rate / depth), written when the new world takes over
  *   insert   a master insert on the full mix (synth, drums and the voice together), between fx.c's dry+wet sum
  *            and master_out: a noise bed (rain, rumble, and JUNGLE's critters — bird chirps, water drops,
- *            insect shimmer, panned and only while the toy is played), a bitcrusher, a state-variable filter
- *            and a 4-stage phaser, each world picking its own chain and parameters
+ *            insect shimmer, panned and only while the toy is played), a bitcrusher, a state-variable filter,
+ *            a 4-stage phaser and RADIO's 1947 output color, each world picking its own chain and parameters
  *
  * The insert's DSP is adapted from Skiff (illuminus5/Skiff, GPL-3.0-only, same Felucca fx.c lineage): the
  * phaser is its cho_mode PHASER branch (four first-order allpasses (a + z^-1) / (1 + a z^-1) swept by the LFO,
  * run at an eighth of the input for headroom), the crusher its ins_shape IT_CRUSH (bit reduction, rounded)
  * with a sample-hold and a two-pole post low-pass, the filter the trapezoidal SVF of dsp.c as its ins_filter
- * runs it (LP / BP / HP from the two integrators, BP level-matched by the damping k).
+ * runs it (LP / BP / HP from the two integrators, BP level-matched by the damping k). RADIO's output color is
+ * ported from the Clavioline (MammothCheese/clavioline, GPL-3.0-only): its valve() amplifier and speaker()
+ * cabinet, verbatim with their coefficients, adapted to the mix's scale (pmfx_radio below).
  *
  * Changing the world is click-free: the UI thread only posts the new world (pmfx.pending); the audio ISR
  * fades the insert's wet share to 0 over ~3 ms (PMFX_SLOPE), swaps the configuration and clears the states at
@@ -25,7 +27,7 @@
  * master_out and dsp.c's helpers are above; pm_engine.h's PM_NWORLD too). */
 
 /* ------------------------------------------------------------------ config --- */
-enum { PMFX_Crush = 1, PMFX_SVF = 2, PMFX_Phaser = 4, PMFX_Noise = 8 };   /* insert stages, in chain order */
+enum { PMFX_Crush = 1, PMFX_SVF = 2, PMFX_Phaser = 4, PMFX_Noise = 8, PMFX_Radio = 16 };   /* insert stages, in chain order */
 enum { PMFX_LP, PMFX_HP };                                 /* the SVF's output */
 enum { PMFX_NZ_RAIN = 1, PMFX_NZ_RUMBLE = 2, PMFX_NZ_CRITTER = 4 };   /* the noise bed's shapes (combinable) */
 #define PMFX_GDEF 0xff                                     /* a global field: keep the captured power-on default */
@@ -60,7 +62,7 @@ typedef struct {
 } pm_fx_cfg_t;
 
 /* the worlds, in pm_ui.c PM_WORLDS order: NIGHT, SEA, BALLOONS, SPACE, MEADOW, SNOW, CANYON, CANDY, JUNGLE,
- * STORM, SPOOKY, CIRCUS.
+ * STORM, SPOOKY, CIRCUS, RADIO.
  * Cutoff indices: 32 ~ 150 Hz, 47 ~ 300 Hz, 57 ~ 500 Hz, 79 ~ 1.5 kHz, 93 ~ 3 kHz (30 Hz..16 kHz log over 0..127).
  * LFO rates: 21 ~ 0.15 Hz, 34 ~ 0.3 Hz, 44 ~ 0.5 Hz, 60 ~ 1.2 Hz (0.05..40 Hz log over 0..127). */
 static const pm_fx_cfg_t PM_FX_CFG[PM_NWORLD] = {
@@ -115,6 +117,11 @@ static const pm_fx_cfg_t PM_FX_CFG[PM_NWORLD] = {
      * slight drive on the part (dist +25). */
     {15, 30, 35, 25, {2, 45, 100, 70, PMFX_GDEF, 50, 50},
      0, PMFX_LP, 0, 0, 0, 50, 0, 0, 0, 0, 0, 0, 0, 0},
+    /* RADIO: 1947, the parlor. The Clavioline's output color on the whole mix (PMFX_Radio: the valve
+     * amplifier's 2nd harmonic into the loudspeaker and cabinet — a ~100 Hz high-pass, +4 dB at 2.2 kHz, a
+     * ~5.5 kHz low-pass), fully wet; a small warm room (send +15); no delay, no chorus. */
+    {15, 0, 0, 0, {PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF},
+     PMFX_Radio, PMFX_LP, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 127},
 };
 
 /* ------------------------------------------------------------------- state --- */
@@ -137,6 +144,7 @@ static struct {
     int32_t phs[2][4], phy[2];           /* the phaser's four allpass states and its last output (the feedback) */
     int32_t clp[2][2], chold[2];         /* the crusher's post-LP poles and held sample */
     uint32_t ccnt[2];                    /* .. samples left of the held one */
+    int32_t rx1[2][3], rx2[2][3], ry1[2][3], ry2[2][3];   /* the radio's three biquads, per channel */
     uint32_t nz[2];                      /* the noise bed's xorshift states (never 0: seeded at apply) */
     int32_t nlp[2][5], nrum[2][2];       /* .. the rain's 2 average states + 2 LPs + HP tracker, the rumble's 2 LPs */
     /* the critters (PMFX_NZ_CRITTER): bird chirps, water drops, insect shimmer, only while the toy is played */
@@ -199,6 +207,41 @@ static int32_t pmfx_crush(int32_t x, int32_t *lp, int32_t *hold, uint32_t *cnt)
     lp[0] += mulq15(*hold - lp[0], pmfx.crush_k);
     lp[1] += mulq15(lp[0] - lp[1], pmfx.crush_k);
     return lp[1];
+}
+
+/* one radio sample (MammothCheese/clavioline, GPL-3.0-only, firmware/src/clavioline.c: valve() and speaker()
+ * verbatim with their coefficients, adapted to the mix's scale): the valve amplifier — mostly 2nd harmonic,
+ * then a soft ceiling — into the loudspeaker and cabinet (three biquads: a ~100 Hz high-pass, +4 dB at
+ * 2.2 kHz, a ~5.5 kHz low-pass). The mix runs near 18 bits and the valve at Q15, so the input is scaled down
+ * and the output back up; the valve runs at a third of the level, as the Clavioline does (AMP_IN_Q15), with
+ * its makeup after the speaker (AMP_OUT_Q8, 2.5x). */
+static const int32_t PMFX_SPEAKER[3][5] = {
+    {266694730, -533389460, 266694730, -533362391, 264981074},
+    {285564932, -454993516, 192732974, -454993516, 209862450},
+    {26109261, 52218523, 26109261, -253671680, 89673269},
+};
+static int32_t pmfx_radio(int32_t x, uint32_t ch)
+{
+    int32_t y = mulq15(clamp(x, -262143, 262143) >> 3, 10923);   /* the mix -> Q15, into the amplifier at a third */
+    uint32_t k;
+    y = y > 46000 ? 46000 : y < -46000 ? -46000 : y;             /* (32-bit products below) */
+    y += (((y * y) >> 15) * 52000) >> 15;                        /* VALVE_D_Q15 */
+    {
+        int32_t u = y > 32767 ? 32767 : y < -32767 ? -32767 : y;
+        y = u + (u >> 1) - ((((u * u) >> 15) * u) >> 16);       /* the soft ceiling: 1.5u - 0.5u^3 */
+    }
+    y = clamp(y, -32768, 32767) * 256;                           /* Q15 -> Q23, as speaker() */
+    for (k = 0; k < 3u; k++) {
+        const int32_t *cf = PMFX_SPEAKER[k];
+        int64_t acc = (int64_t)cf[0] * y + (int64_t)cf[1] * pmfx.rx1[ch][k] + (int64_t)cf[2] * pmfx.rx2[ch][k]
+                    - (int64_t)cf[3] * pmfx.ry1[ch][k] - (int64_t)cf[4] * pmfx.ry2[ch][k];
+        int64_t v = (acc + (1LL << 27)) >> 28;
+        int32_t yo = v > 2147483647 ? 2147483647 : v < -2147483647 ? -2147483647 : (int32_t)v;
+        pmfx.rx2[ch][k] = pmfx.rx1[ch][k]; pmfx.rx1[ch][k] = y;
+        pmfx.ry2[ch][k] = pmfx.ry1[ch][k]; pmfx.ry1[ch][k] = yo;
+        y = yo;
+    }
+    return clamp(((y >> 8) * 640 >> 8) << 3, -262143, 262143);   /* Q15, x2.5 (AMP_OUT_Q8), back to the mix's scale */
 }
 
 /* one noise-bed sample, per channel: xorshift32 white noise through the world's shape — RAIN: two moving
@@ -359,6 +402,10 @@ static void pm_fx_apply(void)
     memset(pmfx.clp, 0, sizeof pmfx.clp);
     memset(pmfx.chold, 0, sizeof pmfx.chold);
     memset(pmfx.ccnt, 0, sizeof pmfx.ccnt);
+    memset(pmfx.rx1, 0, sizeof pmfx.rx1);
+    memset(pmfx.rx2, 0, sizeof pmfx.rx2);
+    memset(pmfx.ry1, 0, sizeof pmfx.ry1);
+    memset(pmfx.ry2, 0, sizeof pmfx.ry2);
     memset(pmfx.nlp, 0, sizeof pmfx.nlp);
     memset(pmfx.nrum, 0, sizeof pmfx.nrum);
     pmfx.bed_idle = PMFX_BED_HOLD;               /* a new world's bed starts off (the swap happens at w = 0,
@@ -368,6 +415,31 @@ static void pm_fx_apply(void)
     pmfx.cr_type = 0;                            /* the critters start fresh, the first soon after playing */
     pmfx.cr_wait = PMFX_MS(400u);
     pmfx.cr_rnd = 0x2545F491u;                   /* xorshift must not start at 0 */
+}
+
+/* at rest (GR!MM's "off costs nothing" — hall.c's hall_idle / tape.c's tape_idle pattern, adapted to a master
+ * insert): a silent block, no critter in flight, the bed and the wet share settled, no world posted, and
+ * every stage's state zero. All four stages output their input unchanged then (the input is digital silence,
+ * so each output is zero), and the mix passes through bit-identical — the per-sample loop is skipped. */
+static int pmfx_at_rest(int32_t pk)
+{
+    uint32_t ch, k;
+    if (pk || pmfx.cr_type || pmfx.bed_g || pmfx.w != pmfx.w_target || pmfx.pending)
+        return 0;
+    for (ch = 0; ch < 2u; ch++) {
+        if (pmfx.z[ch][0] || pmfx.z[ch][1] || pmfx.phy[ch] || pmfx.chold[ch] || pmfx.ccnt[ch])
+            return 0;
+        for (k = 0; k < 4u; k++)
+            if (pmfx.phs[ch][k])
+                return 0;
+        for (k = 0; k < 2u; k++)
+            if (pmfx.clp[ch][k])
+                return 0;
+        for (k = 0; k < 3u; k++)
+            if (pmfx.rx1[ch][k] || pmfx.rx2[ch][k] || pmfx.ry1[ch][k] || pmfx.ry2[ch][k])
+                return 0;
+    }
+    return 1;
 }
 
 /* the insert on the summed block, in place (mix_l / mix_r hold dry+wet at the master level, as fx.c's own
@@ -412,6 +484,8 @@ static void pm_fx_process(uint32_t n)
             pmfx.bed_idle = 0;
         else if (pmfx.bed_idle < PMFX_BED_HOLD + n)
             pmfx.bed_idle += n;
+        if (pmfx_at_rest(pk))
+            return;                              /* silent and settled: the mix passes through untouched */
     }
     /* the critters: an event every few seconds, but only while the toy is being played */
     if ((c->insert & PMFX_Noise) && (pmfx.noise_mode & PMFX_NZ_CRITTER) && !pmfx.cr_type) {
@@ -447,6 +521,8 @@ static void pm_fx_process(uint32_t n)
                 x = pmfx_svf(x, pmfx.z[ch], c->svf_mode);
             if (c->insert & PMFX_Phaser)
                 x = pmfx_phaser(x, pmfx.phs[ch], &pmfx.phy[ch]);
+            if (c->insert & PMFX_Radio)
+                x = pmfx_radio(x, (uint32_t)ch);
             b[i] = dry + mulq15(x - dry, pmfx.w);
         }
     }

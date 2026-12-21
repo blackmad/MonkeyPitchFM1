@@ -35,15 +35,16 @@ ready at `build/purplemonkey.fwsc`; the owner deferred that flash.
 | SELECT | PET: Monkey, Cat, Dog, Llama, round and round | its name shows for a second |
 | ENV | KEYS | the keys play the scale (the bloom's bass, the repeat): lit when so |
 | LFO | TUNE | any key plays the next note of a nursery tune; lit when so. Pressed again: the next of the three tunes the pet has in this world |
-| PRESETS | SOUND | the synth's sound: a bank of 28, seven groups of four (six pets + the VA group; the pet's own first), round and round; its name shows; HOME and a pet change go to the pet's own |
-| ALGORITHM | WORLD | the environment: night, sea, balloons, space, meadow, snow, round and round; neither HOME nor a pet change touches it |
+| PRESETS | SOUND | the synth's sound: a bank of 32, eight groups of four (six pets + the VA group + the drones; the pet's own first), round and round; its name shows; HOME and a pet change go to the pet's own |
+| ALGORITHM | WORLD | the environment: night, sea, balloons, space, meadow, snow, canyon, candy, jungle, storm, spooky, circus, radio, round and round; neither HOME nor a pet change touches it |
 | KNOB 1 | SPEED in DRUMS and TUNE, TONE in SYNTH keys | 72 .. 136 BPM, 104 at HOME; the sound's own morph (soft .. bright, dry .. wide ..), 17 steps |
 | KNOB 2 | BUSY in DRUMS, WOBBLE in SYNTH | 7 levels of the pattern; vibrato, none .. a lot |
 | KNOB 3 | BOUNCE in DRUMS, SPACE in SYNTH | straight .. a 2 : 1 shuffle; dry .. reverb and delay |
 | KNOB 4 | SQUISH in DRUMS, LENGTH in SYNTH | the drums: woody and short .. round and rubbery; the notes' decay and release |
 | MASTER | volume | |
 | EDIT | TALK | a key says its letter (A .. Z, the 27th "yay") in a synthesized voice and shows it big; lit when so |
-| GLO SAVE ARP SEQ REC OCT- OCT+ | nothing | dark |
+| GLO | STRUM | the white keys are the strings of the pet's chord harp: each press plucks the chord tone nearest the key's own pitch, so a finger running across the keys strums it upward; lit when so |
+| SAVE ARP SEQ REC OCT- OCT+ | nothing | dark |
 | OCT- + OCT+ + HOME held 5 s | the platform's update mode | three buttons, not upstream's two; a countdown shows from 2 s, letting go cancels |
 | a MIDI keyboard on USB or the TRS jack | plays the pet's synth voice chromatically; channel 10 plays its kit (GM map) | changes nothing else; CC 120 / 123 let go |
 | USB audio to a computer | records the master (channels 1-2) and the synth alone (3-4) | upstream's recording device, still named "ChoralRoot In" |
@@ -93,6 +94,16 @@ Old MacDonald, London Bridge, Hot Cross Buns, Itsy Bitsy Spider, Three Blind Mic
 Skip to My Lou); TUNE again steps to the next, a new world starts at its first. The song's bass follows the
 tune's own chords. KEYS (ENV) brings the scale back. There is no repeat and no bloom in TUNE.
 
+**STRUM (GLO).** The white keys are the strings of a chord harp: each press plucks the chord tone nearest the
+key's own pitch (a black key plucks the string of the white key on its left, as everywhere else), so a finger
+running across the keys strums the pet's chord upward. The chord is the pet's own, picked consonant (Monkey C
+major, Cat A minor, Dog F major, Llama D add9, Bird G major, Stork D major — inside its Hicaz); a
+one-year-old cannot hold a chord key while swiping, so nothing needs holding. The voicing is ported from FoMni
+(charlesvestal/fm1-fomni, GPL-3.0-only: its `fold()` and chord-tone table verbatim, the window scheme adapted
+to these 16 white keys; FoMni itself after Chordian, CC0, and the OM-84/OM-108 strumplate layout — facts).
+The bloom and the repeat work in STRUM as in KEYS: held strings open the bass drone, and after two seconds of
+quiet the pet sings the strum back. At most five strings sound from held keys, as in KEYS.
+
 **DRUMS.** Nine sounds three times over (kick, hat, snare, low tom, rim, high tom, conga, shaker, cowbell; the second
 and third groups vary them and tune the toms and congas higher). A press is a hit at once, never moved to the grid.
 A key held past 280 ms repeats on the clock with its sound's own rhythm (kick on the beats, snare on 2 and 4, hats
@@ -104,20 +115,31 @@ anchor (kick and backbeat); each level adds hits and removes none; a change wait
 never restarted by a mode or pet change.
 
 **Pets and sounds.** Each pet has a drum kit and a pattern: Monkey the LATIN kit, Cat the VINTAGE (rhythm box) kit,
-Dog the 808 kit, Llama the JAZZ kit. The synth's sound is one of a bank of 28 (`tools/gen_pm_patches.py`), seven
-groups of four — six pets with the pet's own first, then the VA group (engine 13): Monkey a kalimba, marimba, toy piano, steel pan; Cat its xylophone, a glockenspiel,
-a toy organ, a harp; Dog a music box, wind chimes, vibes, a rubbery bass; Llama pipes, a soft pad, a flute, a small
-choir; Bird blorp, coo, peep, warble (the chirp-marimba family). SOUND steps through all twenty, round and round; a pet change and HOME go to the pet's own. In SYNTH the four
+Dog the 808 kit, Llama the JAZZ kit. The synth's sound is one of a bank of 32 (`tools/gen_pm_patches.py`), eight
+groups of four — six pets with the pet's own first, then the VA group (engine 13) and the drones: Monkey a
+kalimba, marimba, toy piano, steel pan; Cat a warm saw lead, an accordion musette, a pluck, a sine key (ANALOG);
+Dog chip leads, a sync lead, a chip flute, a chip bass (TRIO); Llama a singing bowl, a gong, a koto, a
+sympathetic drone (PHYS); Bird blorp, coo, peep, warble (the chirp-marimba family); Stork its three makam leads
+and the bowed leylek drone; the VA group '90s virtual analog (super saw, orchestra, PWM pad, unison bass); the
+drones mined from GR!MM — a monk saw drone (ANALOG), a deep organ well (FM6), an iron lung and a bowed bell
+(PHYS). SOUND steps through all thirty-two, round and round; a pet change and HOME go to the pet's own. In SYNTH the four
 KNOBs are the sound's: TONE is one knob per sound with its own recipe of FM6's bounded macros (modulator level,
 ratio and envelope, feedback, detune spread, decay and release), so at either end the sound is still the sound;
 WOBBLE adds vibrato; SPACE moves the reverb around the pet's own and adds a delay past the middle; LENGTH shortens
 or lengthens every note. In DRUMS the same knobs are the beat's (SPEED, BUSY, BOUNCE, SQUISH).
 
-**Worlds (ALGORITHM).** Six environments, round and round, each the pet's: NIGHT (hills, a moon and stars,
+**Worlds (ALGORITHM).** Thirteen environments, round and round, each the pet's: NIGHT (hills, a moon and stars,
 fireflies; a note is a bubble), SEA (a sandy floor, seaweed swaying, fish crossing; a note an air bubble),
 BALLOONS (green hills under a sun, clouds; a note a balloon on a string), SPACE (the moon's cratered surface, a
 ringed planet, shooting stars; a note a twinkling star), MEADOW (hills under a sun, butterflies; a note a flower
-growing by the pet), SNOW (snowy hills, falling flakes; a note a puff). In SPACE a note also sends a shooting star
+growing by the pet), SNOW (snowy hills, falling flakes; a note a puff), CANYON (desert hills, a cactus, dust;
+big dry echoes), CANDY (pink hills, lollipops, sprinkles), JUNGLE (green hills, vines, rain and critters — bird
+chirps, water drops, insect shimmer, only while the toy is played), STORM (dark hills, lightning, rain and
+rumble), SPOOKY (a green moon, ghosts), CIRCUS (red-and-cream tent stripes, confetti, fireworks) and RADIO
+(1947: sepia hills under a low sun, dust motes in the lamplight; the whole mix through a valve amplifier and a
+loudspeaker cabinet — the Clavioline's output color, ported from MammothCheese/clavioline, GPL-3.0-only). Each
+world also changes the effect chain (docs/WORLD_EFFECTS.md): sends, the shared buses' own parameters, and a
+master insert. In SPACE a note also sends a shooting star
 across, and a snare or clap is a firework; in BALLOONS confetti, in MEADOW a burst of petals, in SEA bubbles up
 from the floor, in SNOW puffs. The sky of each drifts slowly towards an accent colour. The Cat's own is NIGHT, the
 Dog's BALLOONS, the Llama's SPACE, the Monkey's MEADOW.
@@ -378,6 +400,34 @@ Not done: the monkey, dog and llama still have the earlier, simpler choreography
    facts and ideas only, no code taken; credit: Baud Girl. The BLEP audit found every PM-reachable engine
    already band-limited (VA/TRIO polyBLEP, ANALOG's dsp.c oscillators), so no aliasing fixes were needed.
    Verified by tools/emu/scripts/pm_va.txt (test_pm.sh: the group on engine 13, the wrap to FM6, quiet, CPU).
+2b. **The upstream survey, phase 1 — done 2026-12-21.** Five repos surveyed (clones in `build/upstream-survey/`,
+   git-ignored; full findings in the owner's scratchpad): fmini-1 (ruppert, the Minimoog ladder filter), FoMni
+   (charlesvestal, the strumplate), GR!MM (GRiMMBIENT, drones and effects), X0X (charlesvestal, jungle/DnB),
+   Clavioline (MammothCheese, the 1947 circuit). All verified GPL-3.0-only per repo; the owner approved "all, in
+   order". Phase 1 (the cheap wins) landed:
+   - **STRUM (GLO)**: a new keys style — the white keys are the strings of the pet's chord harp, each press
+     plucking the chord tone nearest the key's own pitch (pm_strum.c, ~60 lines, integer-only; `fold()` and the
+     chord-tone table ported verbatim from FoMni's omni.c, the window scheme adapted to PM's 16 white keys;
+     FoMni after Chordian CC0 and the OM-84/OM-108 layout, facts). The chord is per pet (PM_STRUM_CHORD);
+     the bloom and the repeat work in STRUM as in KEYS. Verified by tests/pm_engine_test.c (test_strum) and
+     tools/emu/scripts/pm_strum.txt.
+   - **RADIO world (13th)**: the whole mix through the Clavioline's output color — pm_fx.c's new PMFX_Radio
+     insert stage ports valve() and speaker() verbatim with their SPEAKER coefficients (MammothCheese/clavioline,
+     GPL-3.0-only), adapted to the mix's scale; a ~100 Hz high-pass, +4 dB at 2.2 kHz, a ~5.5 kHz low-pass and
+     the valve's 2nd harmonic. Sepia sky, low sun, dust motes; a small warm room. Verified by
+     tools/emu/scripts/pm_radio.txt.
+   - **GR!MM's DSP fixes**: dsp.c's tsvf_coef gained the reso clamp (rc9: past 127 the damping went negative,
+     the filter unstable) and tsvf_lp the rounded products (+4096 before >>13 — a floor piled up a DC offset at
+     low cutoffs); pm_fx.c gained the at-rest skip (GR!MM's hall_idle/tape_idle "off costs nothing" pattern:
+     a silent block with every state zero passes through bit-identical).
+   - **The drones (8th bank group, 28 → 32)**: MONK (ANALOG saw drone), DEEPWELL (FM6 organ), IRONLUNG and
+     BOWBELL (PHYS bowed) — PM-native values mined from GR!MM's SND_FACTORY (MONK DRONE, DEEP WELL, IRON LUNG,
+     BOWED BELL; four engine knobs + ADSR each, mapped by hand). Verified by tools/emu/scripts/pm_drones.txt.
+   Phase 1 cost +1.8 KB XIP (68.8 → 69.1 %), RAM and POOL unchanged. **Excluded everywhere** (owner's rules):
+   all samples, OFL fonts, art, every autonomous sequencer/arp/generator, X0X's BB Gen break generator
+   (permission-only provenance), GR!MM's CC BY 4.0 choir tables, "MOOG" trademarked preset names.
+   **Phase 2 (next)**: fmini-1's ladder filter as a moog engine (poly cap 2-4, CPU ~1.6x an FM6 voice).
+   **Phase 3**: the X0X jungle kit (tape delay + compressor, one 303, 808/909 kicks).
 3. **New friends.** Three more new pets to go, each with its own music (sprite art through the rig pipeline is
    the long pole, not code): the **raccoon** with klezmer
    (Freygish — the same intervals as Hicaz, so one scale table serves both; clarinet-ish 1:2 FM ratio, oom-pah

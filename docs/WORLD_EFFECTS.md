@@ -1,6 +1,6 @@
 # World-Based Effects Chains
 
-The WORLD knob (ALGORITHM) changes both the scene and the sound. Each of the twelve environments has its own
+The WORLD knob (ALGORITHM) changes both the scene and the sound. Each of the thirteen environments has its own
 audio chain, applied to the full mix (synth, drums and the spoken voice together). Implemented in
 `firmware/src/pm_fx.c`; the DSP is adapted from **Skiff** (illuminus5/Skiff, GPL-3.0-only, same Felucca `fx.c`
 lineage), credited in the file header.
@@ -13,7 +13,7 @@ lineage), credited in the file header.
    chorus rate / depth), written when the new world takes over. Power-on defaults are captured by
    `pm_fx_init()` and restored by worlds that don't override a field.
 3. **Insert** — a master insert on the summed mix, between `fx.c`'s dry+wet sum and `master_out()` (the same
-   place `perform.c`'s `perf_master` inserts the FX hold layer). Four stages, each world picking its chain:
+   place `perform.c`'s `perf_master` inserts the FX hold layer). Five stages, each world picking its chain:
    - **Noise bed** — a xorshift32 white source shaped per world (below), added to the signal *before* the
      filtering stages so a world's filter shapes its own bed (STORM's low-pass muffles its own rain).
    - **Crusher** — bit reduction (rounded, Skiff's `ins_shape` IT_CRUSH), sample-hold (1/2/4/8 samples) and a
@@ -22,6 +22,10 @@ lineage), credited in the file header.
      output, resonance, and an optional slow LFO wobble on the cutoff.
    - **Phaser** — four first-order allpasses swept by an LFO (Skiff's `cho_mode` PHASER branch), run at an
      eighth of the input for headroom, with feedback.
+   - **Radio** (RADIO only) — the 1947 output color, ported from the Clavioline
+     (MammothCheese/clavioline, GPL-3.0-only): `valve()` (mostly 2nd harmonic, then a soft ceiling) into
+     `speaker()` (three biquads: a ~100 Hz high-pass, +4 dB at 2.2 kHz, a ~5.5 kHz low-pass), verbatim with
+     their coefficients, adapted to the mix's scale. Last in the chain, on the whole mix.
 
 ## The noise bed (JUNGLE, STORM)
 
@@ -41,7 +45,7 @@ restarts a 2 s hold (`PMFX_BED_HOLD`); silence past the hold glides the bed's ga
 watches the dry sum, so the bed never triggers itself. The repeat's sung-back notes count as "being played" — the
 rain plays on through them and fades ~2 s after the toy falls silent.
 
-## The twelve worlds
+## The thirteen worlds
 
 | # | World | Insert | Sends / globals | Character |
 | --- | --- | --- | --- | --- |
@@ -57,6 +61,7 @@ rain plays on through them and fades ~2 s after the toy falls silent.
 | 9 | STORM | rain + rumble beds (level 20) → LP 1.5 kHz, full wet | reverb size 110, +30; delay −20 | muffled rain and thunder |
 | 10 | SPOOKY | slow shallow phaser (0.15 Hz, depth 60, fb 30, 3/4 wet) | slow deep chorus (0.19 Hz, depth 70, +30); long dark reverb (size 127, damp 100, +40); delay −30 | eerie, dark, swaying |
 | 11 | CIRCUS | none (sends only) | fast chorus (+35); 16th oom-pah delay (fb 45, colour 100, +30); reverb size 70, +15; drive +25 | bright, bouncy |
+| 12 | RADIO | the 1947 output color (valve + speaker cabinet, ported from the Clavioline), full wet | small warm room (reverb send +15); no delay, no chorus | old parlor radio: band-limited, warm 2nd harmonic |
 
 Cutoff indices are the `dsp.c` log scale (0..127 → 30 Hz..16 kHz): 32 ≈ 150 Hz, 47 ≈ 300 Hz, 57 ≈ 500 Hz,
 79 ≈ 1.5 kHz, 93 ≈ 3 kHz. LFO rates are `LFO_INC` indices (0.05..40 Hz log): 21 ≈ 0.15 Hz, 34 ≈ 0.3 Hz,
@@ -72,6 +77,11 @@ The UI thread only posts the new world (`pmfx.pending`). The audio ISR fades the
 ~2.9 ms (`PMFX_SLOPE` 256/sample), swaps the configuration and clears all states at silence, then fades back to
 the new world's wet share. A world with wet share 0 (NIGHT, CIRCUS) leaves `pm_fx_active()` false and `fx.c`'s
 own mix loop runs, bit-identical. Measured: max sample step at a switch 123–229 vs 1471–2902 while sounding.
+
+**At rest, the insert costs nothing** (GR!MM's `hall_idle`/`tape_idle` pattern, adapted — credit in
+LICENSING.md): a silent block with no critter in flight, the bed and the wet share settled, no world posted
+and every stage's state zero passes through untouched (`pmfx_at_rest`), the per-sample loop skipped. All
+stages output their input unchanged then (the input is digital silence), so the mix is bit-identical.
 
 ## The fx.c hook
 

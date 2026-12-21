@@ -15,7 +15,9 @@
  *          nursery tune (PM_TUNE: mash one key and the whole melody comes out; hold a key and it plays on by
  *          itself at SPEED; the high keys an octave up; the song's bass follows the tune's own chords). The pet
  *          and the world pick three tunes (pm_tune_of); TUNE again steps to the next. TALK: a key says its
- *          letter (out->say: pm_speech.c), the last key "yay"; no notes
+ *          letter (out->say: pm_speech.c), the last key "yay"; no notes. STRUM: the white keys are the strings
+ *          of a chord harp — each press plucks the chord tone nearest the key's own pitch (pm_strum.c: the
+ *          pet's own chord, voiced after FoMni), so a finger running across the keys strums it upward
  *   DRUMS  a key hits its sound of a small kit at once; held past PM_REPEAT_MS it repeats on the step clock with its
  *          lane's own rhythm (kick on the beats, snare on 2 and 4, hats between ..), so several held keys make a
  *          groove, not a roll
@@ -35,10 +37,10 @@
 #define PM_STEP_HITS 5u          /* drum hits a step, the backing pattern's and the repeats' together */
 #define PM_PHRASE_MS 500u        /* two or more keys held this long: the bloom's bass opens */
 #define PM_REPEAT_MS 280u        /* a drum key held this long: its repeat */
-#define PM_NPRESET 28u           /* the sounds (tools/gen_pm_patches.py): seven groups of four — six pets
-                                   * (the pet's own first) + the VA group (engine 13, PM_PRESET_VA) */
-#define PM_NWORLD 12u            /* the environments (pm_ui.c PM_WORLDS): night, sea, balloons, space, meadow, snow,
-                                  * canyon, candy, jungle, storm, spooky, circus */
+#define PM_NPRESET 32u           /* the sounds (tools/gen_pm_patches.py): eight groups of four — six pets
+                                   * (the pet's own first) + the VA group (engine 13, PM_PRESET_VA) + the drones */
+#define PM_NWORLD 13u            /* the environments (pm_ui.c PM_WORLDS): night, sea, balloons, space, meadow, snow,
+                                  * canyon, candy, jungle, storm, spooky, circus, radio */
 #define PM_REP_VEL 46u           /* the repeat's velocity (a key's is 104 .. 76) */
 #define PM_REPEAT_WAIT 2000u     /* ms of quiet after the last key before the pet sings the phrase back */
 #define PM_REP_N 16u             /* the notes the repeat remembers (older ones drop out) */
@@ -64,7 +66,7 @@ extern const uint8_t PM_WORLD_HOME[PM_NPET];   /* pm_engine.c: Monkey MEADOW, Ca
                                                  * Bird and Stork MEADOW (shared) */
 #define pm_world_home(pet) (PM_WORLD_HOME[(pet) % PM_NPET])
 int32_t pm_knob_def(uint32_t id, uint32_t pet);       /* a knob's HOME setting for this pet */
-enum { PM_ST_KEYS, PM_ST_TUNE, PM_ST_TALK, PM_NSTYLE };
+enum { PM_ST_KEYS, PM_ST_TUNE, PM_ST_TALK, PM_ST_STRUM, PM_NSTYLE };   /* append only: saved settings keep the old values */
 /* the scales (pm_engine.c PM_SCALES): the white keys climb them from the root, a black key plays the white
  * key left of it. PM_SC_PENT is today's C pentatonic, note for note; the makams sit on D, and their cents
  * are the sound layer's, per preset (PM_PRESET_FINE in pm_fm6.h, applied at note-on by voice.c). */
@@ -152,6 +154,8 @@ void pm_tick(pm_t *pm, uint32_t nsamples);            /* the clock: nsamples of 
 
 uint32_t pm_bpm(const pm_t *pm);
 uint32_t pm_key_note(const pm_t *pm, uint32_t key);   /* the synth note of a key */
+uint32_t pm_white_key(uint32_t k);                    /* a key's white-key number (F3 = 0 .. G5 = 15); a black key: the white key left of it */
+uint32_t pm_strum_note(const pm_t *pm, uint32_t key); /* the STRUM style's note of a key (pm_strum.c: the pet's chord, voiced after FoMni) */
 uint32_t pm_key_lane(uint32_t key, int32_t *semi);    /* the drum sound of a key */
 uint32_t pm_notes_on(const pm_t *pm);                 /* notes the engine holds on (0 after every release) */
 uint32_t pm_chord_root(const pm_t *pm);               /* the bar's chord root, semitones above C (0 C, 5 F, 7 G, 9 A) */

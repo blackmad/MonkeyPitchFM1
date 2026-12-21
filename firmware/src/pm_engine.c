@@ -2,6 +2,7 @@
  * Copyright (C) 2026 PurpleMonkey FM-1 contributors */
 /* PurpleMonkey FM-1: the musical engine (pm_engine.h has the rules). */
 #include "pm_engine.h"
+#include "pm_strum.c"                           /* the STRUM style's voicing (a credited FoMni port; unity build) */
 
 #define PM_STEP_UNITS (PM_FS * 15u)                    /* a straight sixteenth, in samples x BPM */
 #define PM_MS(ms) ((ms) * (PM_FS / 100u) / 10u)        /* ms -> samples */
@@ -146,7 +147,7 @@ uint32_t pm_chord_root(const pm_t *pm)
 
 /* ------------------------------------------------------------ the keys --- */
 /* a key's white-key number (F3 = 0 .. G5 = 15); a black key: the white key left of it */
-static uint32_t pm_white(uint32_t k)
+uint32_t pm_white_key(uint32_t k)
 {
     static const int8_t W[12] = {0, -1, 1, -1, 2, -1, 3, 4, -1, 5, -1, 6};   /* from F */
     int32_t i = W[k % 12u];
@@ -158,7 +159,7 @@ static uint32_t pm_white(uint32_t k)
 uint32_t pm_key_note(const pm_t *pm, uint32_t key)
 {
     const pm_scale_t *sc = &PM_SCALES[pm->scale % PM_NSCALE];
-    uint32_t d = pm_white(key % PM_NKEY);
+    uint32_t d = pm_white_key(key % PM_NKEY);
     (void)pm;
     return (uint32_t)(48 + sc->root) + 12u * (d / sc->n) + sc->deg[d % sc->n];
 }
@@ -351,6 +352,38 @@ static void pm_release_keys(pm_t *pm)                 /* every key's note off, e
     pm->multi_age = 0;
 }
 
+/* SYNTH: sound a key's note — at most PM_MAX_HELD notes from the keys (the oldest sounding key lets go, it
+ * stays held), each a little softer with more notes — and remember it for the repeat (after a pause the pet
+ * sings the phrase back with its own timing) */
+static void pm_voice_key(pm_t *pm, uint32_t key, uint32_t note)
+{
+    uint32_t i, n = pm_count(pm->voiced), vel, bit = 1u << key;
+    for (i = 0; n >= PM_MAX_HELD && i < pm->norder; i++) {
+        uint32_t o = pm->order[i];
+        if ((pm->voiced >> o) & 1u) {
+            pm->voiced &= ~(1u << o);
+            pm_note_off(pm, pm->knote[o]);
+            n--;
+        }
+    }
+    vel = 104u - 7u * n;                          /* more notes: each a little softer */
+    pm->voiced |= bit;
+    pm->knote[key] = (uint8_t)note;
+    pm_note_on(pm, pm->knote[key], vel);
+    {
+        uint32_t now = pm->t_samples;
+        while (pm->rep_n && now - pm->rep[0].on > PM_MS(PM_REP_SPAN))   /* only the last seconds */
+            pm_rep_drop0(pm);
+        if (pm->rep_n >= PM_REP_N)             /* full: the oldest drops out */
+            pm_rep_drop0(pm);
+        pm->rep[pm->rep_n].key = (uint8_t)key;
+        pm->rep[pm->rep_n].note = pm->knote[key];
+        pm->rep[pm->rep_n].on = now;
+        pm->rep[pm->rep_n].off = 0;
+        pm->rep_n++;
+    }
+}
+
 void pm_key(pm_t *pm, uint32_t key, int down)
 {
     uint32_t bit;
@@ -363,7 +396,7 @@ void pm_key(pm_t *pm, uint32_t key, int down)
             return;                                   /* (a key from before the mode change, or never seen) */
         pm->held &= ~bit;
         pm_order_drop(pm, key);
-        if (pm->mode == PM_SYNTH && pm->style == PM_ST_KEYS)   /* its phrase entry ends, singable length */
+        if (pm->mode == PM_SYNTH && (pm->style == PM_ST_KEYS || pm->style == PM_ST_STRUM))   /* its phrase entry ends, singable length */
             for (i = pm->rep_n; i > 0u; i--)
                 if (pm->rep[i - 1u].key == key && !pm->rep[i - 1u].off) {
                     uint32_t dur = pm->t_samples - pm->rep[i - 1u].on;
@@ -406,33 +439,12 @@ void pm_key(pm_t *pm, uint32_t key, int down)
         pm_tune_next(pm, key);
         return;
     }
-    {   /* SYNTH: at most PM_MAX_HELD notes from the keys: the oldest sounding key lets go (it stays held) */
-        uint32_t i, n = pm_count(pm->voiced), vel;
-        for (i = 0; n >= PM_MAX_HELD && i < pm->norder; i++) {
-            uint32_t o = pm->order[i];
-            if ((pm->voiced >> o) & 1u) {
-                pm->voiced &= ~(1u << o);
-                pm_note_off(pm, pm->knote[o]);
-                n--;
-            }
-        }
-        vel = 104u - 7u * n;                          /* more notes: each a little softer */
-        pm->voiced |= bit;
-        pm->knote[key] = (uint8_t)pm_key_note(pm, key);
-        pm_note_on(pm, pm->knote[key], vel);
-        {   /* remembered for the repeat: after a pause the pet sings the phrase back with its own timing */
-            uint32_t now = pm->t_samples;
-            while (pm->rep_n && now - pm->rep[0].on > PM_MS(PM_REP_SPAN))   /* only the last seconds */
-                pm_rep_drop0(pm);
-            if (pm->rep_n >= PM_REP_N)             /* full: the oldest drops out */
-                pm_rep_drop0(pm);
-            pm->rep[pm->rep_n].key = (uint8_t)key;
-            pm->rep[pm->rep_n].note = pm->knote[key];
-            pm->rep[pm->rep_n].on = now;
-            pm->rep[pm->rep_n].off = 0;
-            pm->rep_n++;
-        }
+    if (pm->style == PM_ST_STRUM) {             /* the white keys are a chord harp's strings: a press plucks
+                                                 * the chord tone nearest the key's own pitch */
+        pm_voice_key(pm, key, pm_strum_note(pm, key));
+        return;
     }
+    pm_voice_key(pm, key, pm_key_note(pm, key));
 }
 
 void pm_set_mode(pm_t *pm, uint32_t mode)
@@ -577,7 +589,7 @@ static void pm_step(pm_t *pm)                         /* step pm->step begins */
          * note (a drone under the fingers; nothing plays itself over them). With the beat on the song's bass
          * covers it. */
         uint32_t lowest = 127u;
-        if (pm->style != PM_ST_KEYS || pm->norder < 2u || pm->multi_age < PM_MS(PM_PHRASE_MS))
+        if ((pm->style != PM_ST_KEYS && pm->style != PM_ST_STRUM) || pm->norder < 2u || pm->multi_age < PM_MS(PM_PHRASE_MS))
             return;
         for (i = 0; i < pm->norder; i++) {
             uint32_t n = pm->knote[pm->order[i]];
@@ -654,7 +666,7 @@ void pm_tick(pm_t *pm, uint32_t n)
             pm->rep_playing = 0;
             pm->rep_n = 0;
         }
-    } else if (pm->mode == PM_SYNTH && pm->style == PM_ST_KEYS && pm->rep_n && !pm->norder &&
+    } else if (pm->mode == PM_SYNTH && (pm->style == PM_ST_KEYS || pm->style == PM_ST_STRUM) && pm->rep_n && !pm->norder &&
                pm->rep_idle >= PM_MS(PM_REPEAT_WAIT)) {
         pm->rep_playing = 1;                    /* the pause is over: the pet sings back */
         pm->rep_i = 0;

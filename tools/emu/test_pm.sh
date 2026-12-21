@@ -110,6 +110,50 @@ want="cat:0:0:4 cat:13:0:24 cat:13:0:24 cat:13:0:25 cat:13:0:25 cat:13:0:26 cat:
 quiet va
 cpu va 70 tools/emu/scripts/pm_va.txt
 
+# the STRUM style (GLO): the white keys pluck the pet's chord; a swipe strums it, the repeat sings it back
+# after the pause, a new press yields to it, and EDIT leaves for TALK
+"$EMU" --headless --script tools/emu/scripts/pm_strum.txt --wav "$OUT/strum.wav" >"$OUT/strum.log" 2>&1 \
+    && ok "strum: exit 0 ($(grep -c '^expect .*: ok' "$OUT/strum.log") expectations met)" || bad "strum: exit $? (see $OUT/strum.log)"
+grep '  pm: mode' "$OUT/strum.log" | head -1 | grep -q 'style 3' \
+    && ok "GLO enters the STRUM style (style 3)" || bad "GLO did not enter STRUM: $(grep '  pm: mode' "$OUT/strum.log" | head -1)"
+n=$(grep -c '^expect sound .*: ok' "$OUT/strum.log")
+[ "$n" = 6 ] && ok "the swipe and the new press all sounded (6 of 6)" || bad "$n of 6 presses sounded"
+got=$(grep '  pm: held' "$OUT/strum.log" | sed 's/.*notes-on \([0-9]*\).*/\1/' | tr '\n' ' ')
+want="0 5 10 11 11 "
+[ "$got" = "$want" ] \
+    && ok "the strum: 5 plucks, the repeat sings the 5 back after the pause (10), the new press yields (11)" \
+    || bad "strum notes-on: got $got, want $want"
+grep '  pm: mode' "$OUT/strum.log" | tail -1 | grep -q 'style 2' \
+    && ok "EDIT leaves STRUM for TALK" || bad "EDIT did not leave STRUM"
+quiet strum
+cpu strum 70 tools/emu/scripts/pm_strum.txt
+
+# the RADIO world (ALGORITHM +12): the 1947 output color sounds, and the knob round to NIGHT bypasses it
+"$EMU" --headless --script tools/emu/scripts/pm_radio.txt --wav "$OUT/radio.wav" >"$OUT/radio.log" 2>&1 \
+    && ok "radio: exit 0 ($(grep -c '^expect .*: ok' "$OUT/radio.log") expectations met)" || bad "radio: exit $? (see $OUT/radio.log)"
+got=$(grep '  pm: mode' "$OUT/radio.log" | sed 's/.*world \([0-9]*\).*/\1/' | tr '\n' ' ')
+want="12 12 0 0 "
+[ "$got" = "$want" ] \
+    && ok "ALGORITHM reaches the RADIO world (12) and wraps round to NIGHT (0)" || bad "radio worlds: got $got, want $want"
+n=$(grep -c '^expect sound .*: ok' "$OUT/radio.log")
+[ "$n" = 4 ] && ok "the radio color and NIGHT both sound (4 of 4)" || bad "$n of 4 presses sounded"
+quiet radio
+cpu radio 70 tools/emu/scripts/pm_radio.txt
+
+# the drones (the bank's eighth group, mined from GR!MM): MONK (ANALOG), DEEPWELL (FM6), IRONLUNG and
+# BOWBELL (PHYS), each sounding when held, then the bank wraps round to the KALIMBA
+"$EMU" --headless --script tools/emu/scripts/pm_drones.txt --wav "$OUT/drones.wav" >"$OUT/drones.log" 2>&1 \
+    && ok "drones: exit 0 ($(grep -c '^expect .*: ok' "$OUT/drones.log") expectations met)" || bad "drones: exit $? (see $OUT/drones.log)"
+got=$(grep '  pm: mode' "$OUT/drones.log" | sed 's/.*pet \([a-z]*\) eng \([0-9]*\) scale \([0-9]*\).*sound \([0-9]*\).*/\1:\2:\3:\4/' | tr '\n' ' ')
+want="cat:0:0:28 cat:0:0:28 cat:12:0:29 cat:12:0:29 cat:9:0:30 cat:9:0:30 cat:9:0:31 cat:9:0:31 cat:12:0:0 cat:12:0:0 "
+[ "$got" = "$want" ] \
+    && ok "the drones: MONK (ANALOG), DEEPWELL (FM6), IRONLUNG and BOWBELL (PHYS), then the bank wraps to the KALIMBA" \
+    || bad "drones: got $got"
+n=$(grep -c '^expect sound .*: ok' "$OUT/drones.log")
+[ "$n" = 4 ] && ok "all four drones sound when held (4 of 4)" || bad "$n of 4 drones sounded"
+quiet drones
+cpu drones 70 tools/emu/scripts/pm_drones.txt
+
 echo "every key, both modes, the beat off and on (pm_keys.txt)"
 run keys "$OUT/pm_keys.txt"
 n=$(grep -c '^expect sound .*: ok' "$OUT/keys.log")

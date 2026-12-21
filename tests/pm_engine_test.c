@@ -311,6 +311,62 @@ static void test_tune(void)
     pm_set_style(&pm, PM_ST_KEYS);
 }
 
+static void test_strum(void)
+{
+    static const uint8_t W2[7] = {0, 2, 4, 5, 7, 9, 11};   /* a white key's semitones above F */
+    uint32_t pet, k, i, a;
+    printf("synth: STRUM plucks the pet's chord string by string; the bloom and the repeat work there too\n");
+    for (pet = 0; pet < PM_NPET; pet++) {
+        uint32_t root = PM_STRUM_CHORD[pet][0], type = PM_STRUM_CHORD[pet][1] % 9u;
+        reset();
+        pm_set_pet(&pm, pet);
+        pm_set_style(&pm, PM_ST_STRUM);
+        for (k = 0; k < PM_NKEY; k++) {         /* every key's string: a tone of the pet's chord, near its pitch */
+            uint32_t note = pm_strum_note(&pm, k), w = pm_white_key(k), nat = 53u + 12u * (w / 7u) + W2[w % 7u];
+            int d = (int)note - (int)nat, istone = 0;
+            if (d < 0)
+                d = -d;
+            for (i = 0; i < 3u; i++)
+                if (note % 12u == (root + (uint32_t)PM_STRUM_TONES[type][i]) % 12u)
+                    istone = 1;
+            CHECK(istone, "pet %u key %u: note %u is not a chord tone", pet, k, note);
+            CHECK(d <= 6, "pet %u key %u: note %u is %d semitones from the key's own pitch %u", pet, k, note, d, nat);
+            if (k == 1u)
+                CHECK(note == pm_strum_note(&pm, 0), "pet %u: F#3 is not F3's string", pet);
+        }
+    }
+    reset();                                    /* a press plucks its string at once, the release ends it */
+    pm_set_style(&pm, PM_ST_STRUM);
+    a = n_on;
+    pm_key(&pm, 5, 1);
+    CHECK(n_on == a + 1u && sounding[pm_strum_note(&pm, 5)], "no note-on on the press");
+    pm_key(&pm, 5, 0);
+    CHECK(!sounding[pm_strum_note(&pm, 5)] && pm_notes_on(&pm) == 0, "the string still on after the release");
+    for (k = 0; k < PM_NKEY; k++)               /* every key held: bounded, as in KEYS */
+        pm_key(&pm, k, 1);
+    CHECK(nsounding() <= PM_MAX_HELD, "%u notes on with every key down", nsounding());
+    run_ms(PM_PHRASE_MS + 200u);                /* the bloom opens under two or more held strings */
+    CHECK(nsounding() <= PM_MAX_HELD + 1u && pm.ph_bass, "the bloom did not open in STRUM (%u on)", nsounding());
+    for (k = 0; k < PM_NKEY; k++)
+        pm_key(&pm, k, 0);
+    run_ms(700);
+    CHECK(nsounding() == 0, "%u notes stuck after every release", nsounding());
+    reset();                                    /* a fresh phrase for the repeat (the bound test filled it) */
+    pm_set_style(&pm, PM_ST_STRUM);
+    a = n_on;                                   /* the repeat sings the strum back after the pause, once */
+    pm_key(&pm, 3, 1); run_ms(80); pm_key(&pm, 3, 0);
+    pm_key(&pm, 9, 1); run_ms(80); pm_key(&pm, 9, 0);
+    run_ms(PM_REPEAT_WAIT + 400u);
+    CHECK(n_on - a == 4u, "the repeat played %u notes for two taps (2 + 2 sung back)", n_on - a);
+    run_ms(3000);
+    CHECK(n_on - a == 4u && nsounding() == 0, "the repeat went on unasked (%u notes)", n_on - a);
+    pm_set_style(&pm, PM_ST_KEYS);               /* leaving STRUM lets every string go */
+    pm_key(&pm, 7, 1); run_ms(50);
+    pm_set_style(&pm, PM_ST_TALK);
+    CHECK(nsounding() == 0, "a string left on after leaving STRUM");
+    pm_set_style(&pm, PM_ST_KEYS);
+}
+
 static void test_drum_keys(void)
 {
     uint32_t k;
@@ -552,8 +608,10 @@ static void test_mash(void)
         }
         else if (op < 70u)
             pm_set_pet(&pm, (r >> 8) % PM_NPET);
-        else if (op < 78u)
+        else if (op < 74u)
             pm_set_knob(&pm, (r >> 8) % PM_NKNOB, (int32_t)((r >> 12) % 40u) - 20);
+        else if (op < 78u)
+            pm_set_style(&pm, (r >> 8) % PM_NSTYLE);
         else if (op == 78u)
             pm_home(&pm);
         else {
@@ -627,6 +685,7 @@ int main(void)
     test_phrase();
     test_song();
     test_tune();
+    test_strum();
     test_drum_keys();
     test_beat();
     test_knobs();

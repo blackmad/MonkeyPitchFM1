@@ -1,0 +1,26 @@
+# the RADIO world (ALGORITHM +12 from the cat's NIGHT): the 1947 output color on the whole mix (the
+# Clavioline's valve and speaker), then round the knob back to NIGHT, which bypasses the insert
+wait 400
+knob ALGORITHM +12
+wait 400
+dump
+btn C4 300
+wait 80
+expect sound
+btn E4 300
+wait 80
+expect sound
+btn G4 300
+wait 80
+expect sound
+wait 500
+dump
+knob ALGORITHM +1
+wait 400
+dump
+btn C4 300
+wait 80
+expect sound
+btn EDIT
+wait 3000
+dump

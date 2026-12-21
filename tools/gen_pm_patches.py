@@ -5,10 +5,10 @@
 
   tools/gen_pm_patches.py OUT.h
 
-The bank is eight groups of four: six pets (the pet's own sound first in its group, pm_engine.h
-pm_preset_home: pet * 4), the VA group (engine 13, below) and the drones (the last group, mined from
-GR!MM's factory sounds — credit below). SOUND (the PRESETS knob) steps through all
-thirty-two, HOME and a pet change go to the pet's own (the environment is WORLD's, the ALGORITHM knob:
+The bank is nine groups of four: six pets (the pet's own sound first in its group, pm_engine.h
+pm_preset_home: pet * 4), the VA group (engine 13, below), the drones and the ladder (the last two
+groups). SOUND (the PRESETS knob) steps through all
+thirty-six, HOME and a pet change go to the pet's own (the environment is WORLD's, the ALGORITHM knob:
 pm_ui.c). Each preset carries its ENGINE (the sound
 follows the preset, not the pet: stepping SOUND across pets switches engine, through voice.c's fade):
   Monkey and Bird play FM6 (a 128-byte packed voice, as before);
@@ -30,7 +30,9 @@ An FM6 preset carries
 For the other engines TONE moves their own P_E values (the recipe above), WOBBLE opens the track LFO's pitch
 depth, and LENGTH stretches the ADSR's decay and release instead of FM6's operator rates.
 Algorithm 5 = three pairs (1<-2, 3<-4, 5<-6 with the feedback); 32 = six carriers.
-Engine ids (engines.c ENGINES[], append-only): ANALOG 0, TRIO 6, PHYS 9, FM6 12, VA 13.
+Engine ids (engines.c ENGINES[], append-only): ANALOG 0, TRIO 6, PHYS 9, FM6 12, VA 13, MOOG 14 (the
+LADDER engine, eng_moog.c — a credited FMini-1 port; its patches are MOOG_PATCHES below, emitted to
+pm_moog.h).
 """
 import sys
 from pathlib import Path
@@ -38,7 +40,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from gen_fm6_patches import op, voice, pack  # noqa: E402
 
-ENGI_ANALOG, ENGI_TRIO, ENGI_PHYS, ENGI_FM6, ENGI_VA = 0, 6, 9, 12, 13
+ENGI_ANALOG, ENGI_TRIO, ENGI_PHYS, ENGI_FM6, ENGI_VA, ENGI_MOOG = 0, 6, 9, 12, 13, 14
 
 PETS = ["MONKEY", "CAT", "DOG", "LLAMA", "BIRD", "STORK"]
 MORPH_KEYS = ["fb", "mlvl", "mrat", "meg", "vmod", "dtun", "len"]
@@ -50,6 +52,34 @@ MORPH_KEYS = ["fb", "mlvl", "mrat", "meg", "vmod", "dtun", "len"]
 # taken — credit: Baud Girl, baudgirl.com/work/FM-1+VA.
 VA_K = {"SUPSAW": 25, "SAWORCH": 26, "PWMPAD": 27, "UNIBASS": 28}
 VOICE_OF = {"UNIBASS": 3}                     # V_UNISON: the fat mono bass; the leads and pads stay poly
+
+# the LADDER group (the ninth group of four): the Minimoog-style engine (eng_moog.c, a credited FMini-1
+# port — credit: Guilherme Ruppert / FMini-1, and the CA-72 calibration facts). Each preset carries its
+# 32-byte patch (FMini-1's FG_* layout: ranges, waves, mixer levels, switches, tuning, detune; the tempo
+# bytes stay 0 — no patch-driven tempo, and the KBD byte is unused, P_E7 holds the keyboard tracking live).
+# FG indices: 0 R1, 1 R2, 2 R3, 3 W1, 4 W2, 5 W3, 6 F2, 7 F3, 8 L1, 9 L2, 10 L3, 11 LN, 12 SW1, 13 SW2,
+# 14 TUNE, 15 MMIX, 16 KBD, 17 GLID, 18 DC2L, 19 DC2H, 20 DC3L, 21 DC3H, 22 BPML, 23 BPMH, 24..31 padding.
+# Waves: 0 TRI, 1 SHARK, 2 SAW, 3 SQR, 4 PLS W, 5 PLS N, 6 SIN. Ranges: 0 LO, 1 32', 2 16', 3 8', 4 4', 5 2'.
+# SW1 bits: O1 1, O2 2, O3 4, NZ 8, PINK 16, MOSC 32 (off everywhere: WOBBLE reaches the pitch via voice.c),
+# MFLT 64. SW2 bits: GLIDE 1, SQR 2, HP 4. Detune cents c: byte lo = |c| & 127, byte hi = (|c| >> 7 & 7) | (8 if c < 0).
+def moog_patch(r=(3, 3, 3), w=(2, 2, 2), f=(64, 64), l=(100, 80, 50, 0), sw1=0x47, sw2=0, tune=64, mmix=0,
+               glid=40, dc2=0, dc3=0):
+    """the 32-byte patch row; sw1 default 0x47 = O1|O2|O3|MFLT"""
+    row = list(r) + list(w) + list(f) + list(l) + [sw1, sw2, tune, mmix, 0, glid]
+    for c in (dc2, dc3):
+        m = abs(c)
+        row += [m & 127, (m >> 7 & 7) | (8 if c < 0 else 0)]
+    row += [0, 0]                                      # BPML, BPMH: no patch-driven tempo
+    row += [0] * (32 - len(row))
+    assert len(row) == 32
+    return row
+
+MOOG_PATCHES = {
+    "LADDER": moog_patch(r=(3, 3, 2), w=(2, 2, 0), l=(100, 80, 50, 0), dc2=7),
+    "BASS":   moog_patch(r=(2, 2, 2), w=(2, 2, 2), l=(110, 90, 0, 0), sw1=0x43, dc2=-5),   # 0x43 = O1|O2|MFLT
+    "SOLO":   moog_patch(r=(3, 3, 3), w=(2, 2, 2), l=(90, 70, 40, 0), dc2=9),
+    "FLUTE":  moog_patch(r=(3, 4, 3), w=(0, 6, 0), l=(100, 60, 30, 0), sw1=0x07),          # 0x07 = O1|O2|O3, no MFLT
+}
 
 # the scales (pm_engine.h PM_SC_*): every preset but the stork's plays today's C pentatonic; the stork's
 # leads each carry their makam, and the scale follows the preset like the engine does (pm_out.c applies
@@ -249,11 +279,27 @@ BANK = [
      ENGI_PHYS, (0, 100, 60, 120, 10, 80, 60, 0), (30, 100, 127, 90), 0, (0, 0, 3, 0, 0, 0, 0, 0)),
     ("BOWBELL", "a bowed bell that blooms and rings on",
      ENGI_PHYS, (0, 70, 80, 110, 10, 85, 45, 0), (20, 90, 127, 100), 0, (0, 0, 4, 2, 0, 0, 0, 0)),
+
+    # ---- the LADDER group (the ninth group): the Minimoog-style engine (eng_moog.c, a credited FMini-1
+    # port). e = {CUT, EMPH, CNTR, F.ATK, F.DEC, F.SUS, MOD, KBD} — the filter's dial, emphasis, contour
+    # amount, the contour's own ADSR (its release takes F.DEC), the LFO->filter depth, and the keyboard
+    # tracking (1 V/oct at 127); env = the loudness ADSR (the host's); the patch bytes (waves, ranges,
+    # mixer) are MOOG_PATCHES above. Voiced for small hands: attacks quick enough to answer a press.
+    ("LADDER", "the classic ladder lead: three oscillators into the singing filter",
+     ENGI_MOOG, (64, 40, 64, 20, 64, 40, 30, 96), (4, 70, 100, 50), 0, (4, 2, 0, 0, 0, 0, 2, 0)),
+    ("BASS", "a deep ladder bass, the contour opening under the finger",
+     ENGI_MOOG, (30, 70, 80, 10, 50, 30, 20, 64), (2, 60, 110, 40), 0, (3, 3, 2, 0, 0, 0, 0, 0)),
+    ("SOLO", "a singing solo lead, the emphasis near the edge",
+     ENGI_MOOG, (70, 88, 70, 30, 70, 50, 40, 110), (8, 80, 110, 60), 0, (2, 4, 0, 0, 0, 0, 3, 0)),
+    ("FLUTE", "a soft triangle and sine flute through the open ladder",
+     ENGI_MOOG, (80, 10, 30, 40, 60, 60, 10, 80), (15, 80, 110, 70), 0, (2, 0, 2, 0, 0, 0, 0, 0)),
 ]
 
 
 def main(path):
-    assert len(BANK) == 32, "the bank is eight groups of four (pm_engine.h PM_NPRESET): six pets + the VA group + the drones"
+    assert len(BANK) == 36, "the bank is nine groups of four (pm_engine.h PM_NPRESET): six pets + the VA group + the drones + the ladder"
+    moog_names = [e[0] for e in BANK if len(e) == 7 and e[2] == ENGI_MOOG]
+    assert moog_names == list(MOOG_PATCHES), "the ladder group's order must match MOOG_PATCHES"
     homes = ["KALIMBA", "MOOG", "CHIPLEAD", "BOWL", "BLORP", "HICAZ"]           # each pet's own sound: first in its group
     for i, h in enumerate(homes):
         assert BANK[i * 4][0] == h, f"{PETS[i]}'s own sound must be preset {i * 4}"
@@ -268,9 +314,10 @@ def main(path):
     L = ["/* generated by tools/gen_pm_patches.py: PurpleMonkey's sounds (FM6 voices packed, the other engines'",
          " * preset values), PM_NPRESET of them, four a pet (the pet's own first: pm_preset_home), each with its",
          " * TONE recipe. The engine follows the preset (pm_sound.c): MONKEY and BIRD play FM6, CAT ANALOG,",
-         " * DOG TRIO, LLAMA PHYS, then the VA group (engine 13) and the drones (ANALOG, FM6, PHYS;",
+         " * DOG TRIO, LLAMA PHYS, then the VA group (engine 13), the drones and the ladder (engine 14;",
          " * engines.c ENGINES[]: ANALOG 0, TRIO 6, PHYS 9, FM6 12,",
-         " * VA 13; the VA patches load from eng_va.c's factory presets, PM_PRESET_VA below). */",
+         " * VA 13, MOOG 14; the VA patches load from eng_va.c's factory presets, PM_PRESET_VA below, the",
+         " * ladder's from pm_moog.h, PM_PRESET_MOOG below). */",
          "#pragma once",
          f"static const uint8_t PM_PRESET_ENG[{len(BANK)}] = {{" +
          ", ".join(str(e[2] if len(e) == 7 else ENGI_FM6) for e in BANK) + "};",
@@ -320,6 +367,10 @@ def main(path):
     L.append(" * pm_out.c applies it with the tuning map below when SOUND changes */")
     L.append(f"static const uint8_t PM_PRESET_SCALE[{len(BANK)}] = {{" +
              ", ".join(str(SCALE_ID[SCALE_OF.get(e[0], "PENT")]) for e in BANK) + "};")
+    L.append("/* the LADDER group's patch row in pm_moog.h (255 = not the ladder engine: pm_sound.c loads the")
+    L.append(" * patch with the preset, moog_load_patch) */")
+    L.append(f"static const uint8_t PM_PRESET_MOOG[{len(BANK)}] = {{" +
+             ", ".join(str(moog_names.index(e[0]) if e[0] in moog_names else 0xFF) for e in BANK) + "};")
     L.append("/* the tuning map per preset: 12 signed fine units (1 cent ~= 2.367), one per semitone class")
     L.append(" * (0 = C .. 11 = B), applied at note-on by voice.c's voice_fine_map; all-zero rows are equal")
     L.append(" * temperament. The makam rows are Arel-Ezgi-Uzdilek commas on D — see CENTS above; editable. */")
@@ -329,6 +380,23 @@ def main(path):
     L.append("};")
     Path(path).write_text("\n".join(L) + "\n")
     print(f"pm patches: {len(BANK)} -> {path}")
+    # the ladder engine's own header (eng_moog.c includes it): the patch rows and the factory presets
+    M = ["/* generated by tools/gen_pm_patches.py: the LADDER engine's patches and factory presets",
+         " * (eng_moog.c, a credited FMini-1 port; the patch bytes are FMini-1's FG_* layout) */",
+         "#pragma once",
+         f"#define PM_MOOG_N {len(moog_names)}u",
+         f"static const uint8_t PM_MOOG_PATCH[PM_MOOG_N][32] = {{"]
+    for nm in moog_names:
+        M.append("    {" + ", ".join(str(x) for x in MOOG_PATCHES[nm]) + f"}},   /* {nm} */")
+    M.append("};")
+    M.append("static const preset_t PM_MOOG_PRESETS[PM_MOOG_N] = {")
+    for e in BANK:
+        if len(e) == 7 and e[2] == ENGI_MOOG:
+            M.append(f"    {{\"{e[0]}\", {{" + ", ".join(str(x) for x in e[3]) + "}, {"
+                     + ", ".join(str(x) for x in e[4]) + f"}}, {e[5]}, 0, {{0, 0, 0, 0}}, 0}},")
+    M.append("};")
+    Path(path).parent.joinpath("pm_moog.h").write_text("\n".join(M) + "\n")
+    print(f"pm moog: {len(moog_names)} patches -> {Path(path).parent.joinpath('pm_moog.h')}")
 
 
 if __name__ == "__main__":

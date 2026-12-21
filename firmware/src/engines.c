@@ -101,6 +101,9 @@ static uint32_t step_accents(const step_t *s) { (void)s; return 0; }
 #if FELUCCA_VA
 #include "eng_va.c"             /* VA: ChoralRoot's four-oscillator virtual analog (deep pages, its own patch) */
 #endif
+#if FELUCCA_MOOG
+#include "eng_moog.c"           /* LADDER: the Minimoog-style 3-VCO + transistor ladder, a credited FMini-1 port */
+#endif
 
 /* the editor protocol, user presets and projects store these indices: append, never reorder */
 static const engine_t *const ENGINES[NENGINES] = {
@@ -142,6 +145,9 @@ static const engine_t *const ENGINES[NENGINES] = {
 #if FELUCCA_CZ
     &ENG_CZ,                     /* 13 + FELUCCA_SLICE + FELUCCA_VA (ENGI_CZ; ChoralRoot: 14) */
 #endif
+#if FELUCCA_MOOG
+    &ENG_MOOG,                   /* 13 + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ (ENGI_MOOG; PM: 14) */
+#endif
 };
 
 /* a track's engine number as an index (the audio paths: a compare, cheaper than % NENGINES; a bad number: 0) */
@@ -155,6 +161,9 @@ static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
     12,                          /* FM6 */
 #if FELUCCA_VA
     ENGI_VA,                     /* VA */
+#endif
+#if FELUCCA_MOOG
+    ENGI_MOOG,                   /* LADDER */
 #endif
 #if FELUCCA_FM4
     1,                           /* DIGITAL */

@@ -1,0 +1,60 @@
+# the LADDER group (the bank's ninth group, engine 14): the Minimoog-style ladder engine (a credited
+# FMini-1 port) — LADDER, BASS, SOLO, FLUTE, each held to hear its filter, then the bank wraps to the
+# KALIMBA
+wait 400
+knob PRESETS +28
+wait 300
+dump
+btn C4 down
+wait 700
+btn C4 up
+wait 100
+expect sound
+wait 100
+dump
+knob PRESETS +1
+wait 300
+dump
+btn F3 down
+wait 700
+btn F3 up
+wait 100
+expect sound
+wait 100
+dump
+knob PRESETS +1
+wait 300
+dump
+btn A4 down
+wait 700
+btn A4 up
+wait 100
+expect sound
+wait 100
+dump
+knob PRESETS +1
+wait 300
+dump
+btn E4 down
+wait 700
+btn E4 up
+wait 100
+expect sound
+wait 100
+dump
+btn C4 down
+btn E4 down
+btn G4 down
+wait 700
+expect sound
+btn C4 up
+btn E4 up
+btn G4 up
+wait 200
+dump
+knob PRESETS +1
+wait 300
+dump
+btn EDIT
+wait 3000
+dump

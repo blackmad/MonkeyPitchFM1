@@ -41,7 +41,7 @@ wait 100
 expect sound
 wait 100
 dump
-knob PRESETS +1
+knob PRESETS +5
 wait 300
 dump
 btn EDIT

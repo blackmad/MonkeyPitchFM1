@@ -46,10 +46,15 @@
 #define FELUCCA_CZ 0             /* Melodee's CZ-1 engine (eng_cz.c, docs/CZ1.md): engine 13 + FELUCCA_SLICE + FELUCCA_VA (14 on
                                   * ChoralRoot); Felucca builds without it (choralroot.c, the emulator and tests/regress.c set 1) */
 #endif
-#define NENGINES (13 + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ)   /* SLICE (13), VA and CZ-1 come last: the other engines
-                                                                   * keep their numbers */
+#ifndef FELUCCA_MOOG
+#define FELUCCA_MOOG 0           /* the LADDER engine (eng_moog.c, a credited FMini-1 port): engine 13 + SLICE + VA + CZ
+                                  * (14 in PurpleMonkey's builds, which set FELUCCA_MOOG 1) */
+#endif
+#define NENGINES (13 + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ + FELUCCA_MOOG)   /* SLICE (13), VA, CZ-1 and the LADDER come
+                                                                   * last: the other engines keep their numbers */
 #define ENGI_VA (13u + FELUCCA_SLICE)              /* engines.c ENGINES[] (append-only): 13 on ChoralRoot */
 #define ENGI_CZ (13u + FELUCCA_SLICE + FELUCCA_VA)   /* engines.c ENGINES[] (append-only): 14 on ChoralRoot (Melodee: 15) */
+#define ENGI_MOOG (13u + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ)   /* engines.c ENGINES[] (append-only): 14 in PM builds */
 #define ENGI_DIGITAL 1u          /* reserved without FELUCCA_FM4: never selectable (eng_ok), its sounds load as FM6 */
 #define NENG_SHOWN (NENGINES - !FELUCCA_FM4 - !FELUCCA_SAMPLE - !FELUCCA_GRAIN - !FELUCCA_DRUM)
                                  /* the engines one can pick: PRESETS, the EDIT layer, the editor, in the display order

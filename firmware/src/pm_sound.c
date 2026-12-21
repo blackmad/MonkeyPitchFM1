@@ -134,6 +134,13 @@ static void pm_sound_apply(uint32_t pet, int32_t preset, int32_t tone, int32_t w
                 ENGINES[eng_idx(eng)]->deep->blob_preset(t, PM_PRESET_VA[preset]);
             pm_sound_e_load((uint32_t)preset, 0, length, wobble);
             pm_va_tone = (int8_t)tone;
+        } else if (eng == ENGI_MOOG) {
+            /* the ladder's patch (waves, ranges, mixer — pm_moog.h) loads with the preset; its P_E (CUT ..
+             * MOD, KBD) are the generic load below, live under the sounding notes like the other engines */
+            t->preset = 0xFF;
+            pm_va_tone = -1;
+            moog_load_patch(PM_PART, PM_PRESET_MOOG[preset]);
+            pm_sound_e_load((uint32_t)preset, tone, length, wobble);
         } else {
             t->preset = 0xFF;
             pm_va_tone = -1;

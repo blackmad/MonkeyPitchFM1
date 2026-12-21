@@ -154,6 +154,20 @@ n=$(grep -c '^expect sound .*: ok' "$OUT/drones.log")
 quiet drones
 cpu drones 70 tools/emu/scripts/pm_drones.txt
 
+# the LADDER group (the bank's ninth group, engine 14, a credited FMini-1 port): LADDER, BASS, SOLO,
+# FLUTE each sounding when held, then the bank wraps round to the KALIMBA
+"$EMU" --headless --script tools/emu/scripts/pm_moog.txt --wav "$OUT/moog.wav" >"$OUT/moog.log" 2>&1 \
+    && ok "moog: exit 0 ($(grep -c '^expect .*: ok' "$OUT/moog.log") expectations met)" || bad "moog: exit $? (see $OUT/moog.log)"
+got=$(grep '  pm: mode' "$OUT/moog.log" | sed 's/.*pet \([a-z]*\) eng \([0-9]*\) scale \([0-9]*\).*sound \([0-9]*\).*/\1:\2:\3:\4/' | tr '\n' ' ')
+want="cat:14:0:32 cat:14:0:32 cat:14:0:33 cat:14:0:33 cat:14:0:34 cat:14:0:34 cat:14:0:35 cat:14:0:35 cat:14:0:35 cat:12:0:0 cat:12:0:0 "
+[ "$got" = "$want" ] \
+    && ok "the ladder group: LADDER, BASS, SOLO, FLUTE on engine 14 (a three-key chord at the poly cap), then the bank wraps to the KALIMBA" \
+    || bad "moog: got $got"
+n=$(grep -c '^expect sound .*: ok' "$OUT/moog.log")
+[ "$n" = 5 ] && ok "all four ladder presets and the three-key chord sound (5 of 5)" || bad "$n of 5 ladder expectations sounded"
+quiet moog
+cpu moog 70 tools/emu/scripts/pm_moog.txt
+
 echo "every key, both modes, the beat off and on (pm_keys.txt)"
 run keys "$OUT/pm_keys.txt"
 n=$(grep -c '^expect sound .*: ok' "$OUT/keys.log")

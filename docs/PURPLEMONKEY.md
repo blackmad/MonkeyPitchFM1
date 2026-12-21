@@ -35,7 +35,7 @@ ready at `build/purplemonkey.fwsc`; the owner deferred that flash.
 | SELECT | PET: Monkey, Cat, Dog, Llama, round and round | its name shows for a second |
 | ENV | KEYS | the keys play the scale (the bloom's bass, the repeat): lit when so |
 | LFO | TUNE | any key plays the next note of a nursery tune; lit when so. Pressed again: the next of the three tunes the pet has in this world |
-| PRESETS | SOUND | the synth's sound: a bank of 32, eight groups of four (six pets + the VA group + the drones; the pet's own first), round and round; its name shows; HOME and a pet change go to the pet's own |
+| PRESETS | SOUND | the synth's sound: a bank of 36, nine groups of four (six pets + the VA group + the drones + the ladder; the pet's own first), round and round; its name shows; HOME and a pet change go to the pet's own |
 | ALGORITHM | WORLD | the environment: night, sea, balloons, space, meadow, snow, canyon, candy, jungle, storm, spooky, circus, radio, round and round; neither HOME nor a pet change touches it |
 | KNOB 1 | SPEED in DRUMS and TUNE, TONE in SYNTH keys | 72 .. 136 BPM, 104 at HOME; the sound's own morph (soft .. bright, dry .. wide ..), 17 steps |
 | KNOB 2 | BUSY in DRUMS, WOBBLE in SYNTH | 7 levels of the pattern; vibrato, none .. a lot |
@@ -115,14 +115,16 @@ anchor (kick and backbeat); each level adds hits and removes none; a change wait
 never restarted by a mode or pet change.
 
 **Pets and sounds.** Each pet has a drum kit and a pattern: Monkey the LATIN kit, Cat the VINTAGE (rhythm box) kit,
-Dog the 808 kit, Llama the JAZZ kit. The synth's sound is one of a bank of 32 (`tools/gen_pm_patches.py`), eight
-groups of four — six pets with the pet's own first, then the VA group (engine 13) and the drones: Monkey a
+Dog the 808 kit, Llama the JAZZ kit. The synth's sound is one of a bank of 36 (`tools/gen_pm_patches.py`), nine
+groups of four — six pets with the pet's own first, then the VA group (engine 13), the drones and the ladder
+(engine 14): Monkey a
 kalimba, marimba, toy piano, steel pan; Cat a warm saw lead, an accordion musette, a pluck, a sine key (ANALOG);
 Dog chip leads, a sync lead, a chip flute, a chip bass (TRIO); Llama a singing bowl, a gong, a koto, a
 sympathetic drone (PHYS); Bird blorp, coo, peep, warble (the chirp-marimba family); Stork its three makam leads
 and the bowed leylek drone; the VA group '90s virtual analog (super saw, orchestra, PWM pad, unison bass); the
 drones mined from GR!MM — a monk saw drone (ANALOG), a deep organ well (FM6), an iron lung and a bowed bell
-(PHYS). SOUND steps through all thirty-two, round and round; a pet change and HOME go to the pet's own. In SYNTH the four
+(PHYS); the ladder group (FMini-1's Minimoog ladder filter) — LADDER, BASS, SOLO, FLUTE. SOUND steps through all
+thirty-six, round and round; a pet change and HOME go to the pet's own. In SYNTH the four
 KNOBs are the sound's: TONE is one knob per sound with its own recipe of FM6's bounded macros (modulator level,
 ratio and envelope, feedback, detune spread, decay and release), so at either end the sound is still the sound;
 WOBBLE adds vibrato; SPACE moves the reverb around the pet's own and adds a delay past the middle; LENGTH shortens
@@ -426,8 +428,19 @@ Not done: the monkey, dog and llama still have the earlier, simpler choreography
    Phase 1 cost +1.8 KB XIP (68.8 → 69.1 %), RAM and POOL unchanged. **Excluded everywhere** (owner's rules):
    all samples, OFL fonts, art, every autonomous sequencer/arp/generator, X0X's BB Gen break generator
    (permission-only provenance), GR!MM's CC BY 4.0 choir tables, "MOOG" trademarked preset names.
-   **Phase 2 (next)**: fmini-1's ladder filter as a moog engine (poly cap 2-4, CPU ~1.6x an FM6 voice).
-   **Phase 3**: the X0X jungle kit (tape delay + compressor, one 303, 808/909 kicks).
+2c. **The upstream survey, phase 2 — done 2026-12-22.** The ladder engine (engine 14, `eng_moog.c` +
+   `eng_moog_filter.h`): FMini-1's Minimoog ladder filter ported verbatim (ruppert, GPL-3.0-only; the filter
+   tables in `eng_moog_filter.h` after the CA-72/idlefoundry analysis). Four presets — LADDER, BASS, SOLO,
+   FLUTE — as the ninth bank group (32 → 36), poly cap 3, CPU 20 % of the 70 % test limit (1 voice 13 %).
+   The host test (`tests/pm_moog_test.c`) checks the ladder stays bounded at every knob extreme, is exactly
+   silent with a silent mixer and no emphasis, sings a sine with the mixer silent and the emphasis full
+   (FMini-1's own host test's core claim), and tracks the keyboard 1 V/oct. The port needed UBSan fixes the
+   JieLi clang never flags: left shifts of negative values cast through `uint32_t` (the drift walk, the
+   modulation noise, the filter's internal Q8 shifts and the output shift). Verified by
+   `tools/emu/scripts/pm_moog.txt` (test_pm.sh: the group on engine 14, a three-key chord at the poly cap,
+   the bank wrap, quiet, CPU) and `sh tests/run_pm_tests.sh`. Device build: XIP 69.1 → 70.5 %, RAM 41.5 →
+   42.5 %, POOL unchanged 77.4 %. **Phase 3 (next)**: the X0X jungle kit (tape delay + compressor, one 303,
+   808/909 kicks).
 3. **New friends.** Three more new pets to go, each with its own music (sprite art through the rig pipeline is
    the long pole, not code): the **raccoon** with klezmer
    (Freygish — the same intervals as Hicaz, so one scale table serves both; clarinet-ish 1:2 FM ratio, oom-pah

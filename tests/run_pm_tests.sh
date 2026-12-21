@@ -10,6 +10,15 @@ CC=${CC:-cc}
 $CC -std=c99 -O1 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wno-sign-conversion -Werror \
     -fsanitize=address,undefined -fno-sanitize-recover=undefined -o build/host/pm_engine_test tests/pm_engine_test.c
 build/host/pm_engine_test
+# the ladder engine (tests/pm_moog_test.c): bounded at the extremes, silent when silent, sings, tracks 1 V/oct
+[ -f build/gen/felucca_tables.h ] && [ -f build/gen/pm_moog.h ] || {
+    PY="${PYTHON:-python3}"
+    "$PY" tools/gen_pm_patches.py build/gen/pm_fm6.h
+    [ -f build/gen/felucca_tables.h ] || "$PY" -c 'import sys; sys.path.insert(0, "tools"); import build; build.generate()'
+}
+$CC -std=c99 -O1 -Wall -Wextra -Wshadow -Wno-sign-conversion -Werror -Ibuild/gen -Ifirmware/src \
+    -fsanitize=address,undefined -fno-sanitize-recover=undefined -o build/host/pm_moog_test tests/pm_moog_test.c -lm
+build/host/pm_moog_test
 # the voice (tests/pm_speech_test.c): every word bounded and ending in silence, no step at a cut; build/host/pm_speech.wav
 $CC -std=c99 -O1 -Wall -Wextra -Wshadow -Wconversion -Wno-sign-conversion -Werror \
     -fsanitize=address,undefined -fno-sanitize-recover=undefined -o build/host/pm_speech_test tests/pm_speech_test.c

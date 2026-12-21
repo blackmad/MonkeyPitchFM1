@@ -12,6 +12,7 @@ be compared against, or rebased onto, its sources. All are GPL-3.0-only as a who
 | **FoMni** <https://github.com/charlesvestal/fm1-fomni> | shallow clone 2026-12-21 (surveyed at `build/upstream-survey/fm1-fomni`, git-ignored) | `fold()` and `OM_TYPE_TONES` verbatim from `firmware/src/dsp/omni.c` -> `firmware/src/pm_strum.c` (the STRUM style's voicing, window scheme adapted). Nothing else |
 | **Clavioline** <https://github.com/MammothCheese/clavioline> | shallow clone 2026-12-21, v1.3 (`build/upstream-survey/clavioline`) | `valve()` and `speaker()` verbatim with `SPEAKER[3][5]` from `firmware/src/clavioline.c` -> `pmfx_radio` in `firmware/src/pm_fx.c` (the RADIO world's insert stage). Nothing else |
 | **GR!MM** <https://github.com/GRiMMBIENT/grimm> | shallow clone 2026-12-21, V3.0 (`build/upstream-survey/grimm`) | `dsp.c`: the `tsvf_coef` reso clamp and `tsvf_lp`'s +4096 rounding (its rc9 fixes, marked); `pm_fx.c`: the at-rest skip after its `hall_idle`/`tape_idle` pattern; `tools/gen_pm_patches.py`: the drones group's starting values from `store.c` `SND_FACTORY`. Nothing else |
+| **FMini-1** <https://github.com/ruppert/fmini-1> | shallow clone 2026-12-21 (`build/upstream-survey/fmini-1`) | `eng_fmini.c`'s voice code verbatim -> `firmware/src/eng_moog.c` (symbols `fmini_`→`moog_`; PM adaptations in the file header); `eng_fmini_filter.h`'s ladder tables -> `firmware/src/eng_moog_filter.h` (minus the UI-only graph tables). The four presets are PM's own. Nothing else: not its UI, sequencer, arp, samples or fonts |
 
 `ChoralRootFM1Designer/` supplied the approved concept art and notes, copied to
 [`../assets/purplemonkey/concept/`](../assets/purplemonkey/concept/) (see the README there). `MWaveFM1Reference/`
@@ -45,6 +46,8 @@ and came over with three changes.
 | `tools/gen_drumkits.py` (SLOOP's) | `--kits NAME,...` added: emit only the named kits |
 | `tools/build.py` | The unit, identity and version name come from `FM1_UNIT` (default `purplemonkey`; `choralroot` builds the upstream unit); three PurpleMonkey generators added to `generate()` |
 | `tools/size_fns.py` | PurpleMonkey's main-loop files added to the build-for-size list |
+| `firmware/src/core.h` | `FELUCCA_VA` and `FELUCCA_MOOG` flags (both default 0, inert in ChoralRoot's unit); `NENGINES` grows by each; `ENGI_VA` and `ENGI_MOOG` appended to the engine ids |
+| `firmware/src/engines.c` | `#if FELUCCA_VA` / `#if FELUCCA_MOOG` include `eng_va.c` / `eng_moog.c`; `&ENG_VA` / `&ENG_MOOG` in `ENGINES[]`; both in `ENGINE_ORDER` |
 | `README.md`, `PLAN.md`, `BUILDING.md` | Moved to `docs/upstream/CHORALROOT-*.md`; new ones written |
 
 Everything else imported is byte-identical to its source revision. ChoralRoot's own unit, emulator and tests still
@@ -53,10 +56,10 @@ numbers are compared with.
 
 ## New files
 
-`firmware/src/purplemonkey.c`, `pm_engine.c`, `pm_engine.h`, `pm_out.c`, `pm_fx.c`, `pm_sound.c`, `pm_ui.c`, `pm_shim.c`, `pm_info.c`;
+`firmware/src/purplemonkey.c`, `pm_engine.c`, `pm_engine.h`, `pm_out.c`, `pm_fx.c`, `pm_sound.c`, `pm_ui.c`, `pm_shim.c`, `pm_info.c`, `pm_strum.c`, `eng_moog.c`, `eng_moog_filter.h`;
 `tools/gen_pm_patches.py`, `gen_pm_sprites.py`, `pm_contact.py`, `gen.sh`; `tools/emu/pm_firmware.h`,
-`pm_emu_fw.c`, `build_pm.sh`, `test_pm.sh`, `pm_scripts.py`, `pm_wav.py`, `scripts/pm_slice.txt`;
-`tests/pm_engine_test.c`, `pm_info_test.c`, `run_pm_tests.sh`; `docs/PURPLEMONKEY.md`, `UPSTREAM.md`, `baseline/`, `img/`;
+`pm_emu_fw.c`, `build_pm.sh`, `test_pm.sh`, `pm_scripts.py`, `pm_wav.py`, `scripts/pm_slice.txt`, `scripts/pm_strum.txt`, `scripts/pm_radio.txt`, `scripts/pm_va.txt`, `scripts/pm_drones.txt`, `scripts/pm_moog.txt`;
+`tests/pm_engine_test.c`, `pm_info_test.c`, `pm_moog_test.c`, `run_pm_tests.sh`; `docs/PURPLEMONKEY.md`, `UPSTREAM.md`, `baseline/`, `img/`;
 `assets/purplemonkey/`.
 
 ## Not carried over, on purpose

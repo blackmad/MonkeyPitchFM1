@@ -47,6 +47,7 @@
 #define FELUCCA_DRUM 0
 #define FELUCCA_SEQ 0            /* no Felucca sequencer: pm_out.c has events_block */
 #define FELUCCA_VA 1           /* the VA engine (eng_va.c): the seventh sound group (tools/gen_pm_patches.py) */
+#define FELUCCA_MOOG 1         /* the LADDER engine (eng_moog.c, a credited FMini-1 port): the ninth sound group */
 #define FELUCCA_CZ 0
 #ifndef FM6_POLY
 #define FM6_POLY 8               /* FM6's voices (ChoralRoot's cap; docs/PURPLEMONKEY.md, Budgets) */

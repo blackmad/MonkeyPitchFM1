@@ -184,6 +184,11 @@ it per preset, tools/gen_pm_patches.py VOICE_OF; UNISON BASS is the one that use
 ChoralRoot's bank rows; PurpleMonkey's seventh sound group loads them by index through the vtable's
 blob_preset (pm_sound.c, PM_PRESET_VA).
 
+**2026-12-22 update:** the owner found the saw stacks too annoying, so the owl's group is no longer these
+four — it is CLOUD PAD (23), BELLS (12), SOFT AAH (14) and HOLLOW (11), soft night sounds on the same
+engine and load path (tools/gen_pm_patches.py VA_K). The '90s four stay in the factory bank above,
+append-only, reachable by index but in no pet's group.
+
 ### Levels (the limiter)
 
 The method is docs/INTEGRATION.md Defaults: a 6-note chord held, both parts at LEVEL 92, MASTER at power-on, the

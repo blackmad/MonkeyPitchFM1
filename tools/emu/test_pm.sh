@@ -99,13 +99,13 @@ want="cat:0:0:4 dog:6:0:8 llama:9:0:12 bird:12:0:16 stork:0:1:20 stork:0:2:21 st
 quiet slice
 cpu slice 70 tools/emu/scripts/pm_slice.txt
 
-# the OWL's group (engine 13, the VA sounds): select the owl, then step through SUPSAW, SAWORCH, PWMPAD,
-# UNIBASS — each pet only plays its own four
+# the OWL's group (engine 13, the VA sounds): select the owl, then step through CLOUDPAD, BELLS, SOFTAAH,
+# HOLLOW — each pet only plays its own four
 "$EMU" --headless --script tools/emu/scripts/pm_va.txt --wav "$OUT/va.wav" >"$OUT/va.log" 2>&1
 got=$(grep '  pm: mode' "$OUT/va.log" | sed 's/.*pet \([a-z]*\) eng \([0-9]*\) scale \([0-9]*\).*sound \([0-9]*\).*/\1:\2:\3:\4/' | tr '\n' ' ')
 want="owl:13:0:28 owl:13:0:28 owl:13:0:29 owl:13:0:29 owl:13:0:30 owl:13:0:30 owl:13:0:31 owl:13:0:31 owl:13:0:28 owl:13:0:28 "
 [ "$got" = "$want" ] \
-    && ok "the owl's VA group: SUPSAW, SAWORCH, PWMPAD, UNIBASS on engine 13, wrapping within the owl's own four" \
+    && ok "the owl's VA group: CLOUDPAD, BELLS, SOFTAAH, HOLLOW on engine 13, wrapping within the owl's own four" \
     || bad "VA group: got $got"
 quiet va
 cpu va 70 tools/emu/scripts/pm_va.txt

@@ -45,13 +45,14 @@ ENGI_ANALOG, ENGI_TRIO, ENGI_PHYS, ENGI_FM6, ENGI_VA, ENGI_MOOG = 0, 6, 9, 12, 1
 PETS = ["MONKEY", "CAT", "DOG", "LLAMA", "BIRD", "STORK", "FROG", "OWL", "TURTLE"]
 MORPH_KEYS = ["fb", "mlvl", "mrat", "meg", "vmod", "dtun", "len"]
 
-# the VA group (the eighth group of four): each preset loads its patch from eng_va.c's factory presets
-# (VA_PRESETS, append-only) through the engine vtable's blob_preset (pm_sound.c), and carries the track's
-# voice mode (core.h: V_POLY 0, V_MONO 1, V_LEGATO 2, V_UNISON 3 — UNISON is the '90s stack, one note on
-# all the voices). Inspired by Baud Girl's closed-source FM-1+VA (detuned-oscillator '90s VAs); no code
-# taken — credit: Baud Girl, baudgirl.com/work/FM-1+VA.
-VA_K = {"SUPSAW": 25, "SAWORCH": 26, "PWMPAD": 27, "UNIBASS": 28}
-VOICE_OF = {"UNIBASS": 3}                     # V_UNISON: the fat mono bass; the leads and pads stay poly
+# the VA group (the eighth group of four, the owl's): each preset loads its patch from eng_va.c's factory
+# presets (VA_PRESETS, append-only) through the engine vtable's blob_preset (pm_sound.c), and carries the
+# track's voice mode (core.h: V_POLY 0, V_MONO 1, V_LEGATO 2, V_UNISON 3). Soft night sounds since the
+# owner found the old '90s saw stacks too annoying; the engine itself remains inspired by Baud Girl's
+# closed-source FM-1+VA (detuned-oscillator '90s VAs); no code taken — credit: Baud Girl,
+# baudgirl.com/work/FM-1+VA.
+VA_K = {"CLOUDPAD": 23, "BELLS": 12, "SOFTAAH": 14, "HOLLOW": 11}
+VOICE_OF = {}                                 # the owl's four all stay poly (was: UNIBASS was V_UNISON)
 
 # the LADDER group (the FROG's own, the seventh pet): the Minimoog-style engine (eng_moog.c, a credited FMini-1
 # port — credit: Guilherme Ruppert / FMini-1, and the CA-72 calibration facts). Each preset carries its
@@ -259,18 +260,20 @@ BANK = [
     ("ACID", "a squelchy 303-style acid line, the filter screaming and closing",
      ENGI_MOOG, (30, 70, 90, 5, 25, 20, 50, 80), (2, 60, 100, 30), 0, (3, 3, 2, 0, 0, 0, 0, 0)),
 
-    # ---- OWL: the VA group (engine 13): '90s virtual analog, inspired by Baud Girl's FM-1+VA (credit above).
-    # The patch loads from eng_va.c's factory presets (VA_K); e = the macros {CUT, RES, FENV, DRIVE, MIX,
-    # DTN, ATK, REL} kept in step with VA_PRESETS (pm_sound.c reads them from the engine's preset row),
-    # env = ENV 1 (ATK DEC SUS REL), then ENV->FLT (0: the patch's own FENV is in e), then TONE's deltas.
-    ("SUPSAW", "a fat detuned saw stack of a lead, wide and singing",
-     ENGI_VA, (80, 6, 0, 0, 64, 70, 18, 64), (18, 86, 116, 64), 0, (4, 1, 0, 0, 0, 3, 0, 0)),
-    ("SAWORCH", "a wide orchestra of detuned saws, slow to bloom",
-     ENGI_VA, (70, 6, 6, 0, 64, 50, 82, 104), (82, 90, 118, 104), 0, (3, 1, 0, 0, 0, 2, 0, 0)),
-    ("PWMPAD", "two breathing pulse waves over a sine sub",
-     ENGI_VA, (64, 8, 8, 0, 64, 0, 72, 96), (72, 90, 116, 96), 0, (3, 1, 0, 0, 0, 0, 0, 0)),
-    ("UNIBASS", "a mono unison bass, fat and round",
-     ENGI_VA, (46, 14, 28, 18, 64, 0, 0, 38), (0, 86, 96, 38), 0, (3, 2, 0, 1, 0, 0, 0, 0)),
+    # ---- OWL: the VA group (engine 13): soft night sounds. The owner found the old saw stacks (SUPSAW,
+    # SAWORCH, UNIBASS) too annoying, so the group is now four gentle factory presets. The patch and its
+    # macros load from eng_va.c's factory rows (VA_K; pm_sound.c reads a VA preset's P_E from the factory
+    # row, so the e below is that row's, kept in step); env = the loudness ADSR (the factory ENV 1, the two
+    # slow pads' attacks capped at 64 so a press answers — the turtle's drones sit at 55 and are liked);
+    # then ENV->FLT (0) and TONE's deltas.
+    ("CLOUDPAD", "a soft cloud pad that blooms under the hand",
+     ENGI_VA, (74, 10, 6, 0, 64, 0, 96, 104), (64, 100, 116, 104), 0, (2, 1, 0, 0, 0, 2, 0, 0)),
+    ("BELLS", "soft bells that ring and fade, a round hoot",
+     ENGI_VA, (112, 0, 0, 0, 64, 0, 0, 100), (0, 105, 0, 100), 0, (2, 0, 0, 0, 0, 0, 0, 1)),
+    ("SOFTAAH", "a warm breathy choir aah, slow to bloom",
+     ENGI_VA, (76, 40, 0, 0, 64, 0, 84, 92), (64, 90, 118, 92), 0, (2, 1, 0, 0, 0, 1, 0, 0)),
+    ("HOLLOW", "a hollow hoot of a lead, round and soft",
+     ENGI_VA, (90, 10, 0, 0, 64, 0, 10, 80), (10, 85, 100, 80), 0, (3, 1, 0, 0, 0, 2, 0, 0)),
 
     # ---- TURTLE: the drones (long sustained sounds, mined from GR!MM's factory sounds
     # (GRiMMBIENT/grimm, GPL-3.0-only, firmware/src/store.c SND_FACTORY — MONK DRONE, DEEP WELL, IRON LUNG,
@@ -300,7 +303,7 @@ def main(path):
     assert len(BANK) == 36, "the bank is nine groups of four (pm_engine.h PM_NPRESET): nine pets"
     moog_names = [e[0] for e in BANK if len(e) == 7 and e[2] == ENGI_MOOG]
     assert moog_names == list(MOOG_PATCHES), "the ladder group's order must match MOOG_PATCHES"
-    homes = ["KALIMBA", "MOOG", "CHIPLEAD", "BOWL", "BLORP", "HICAZ", "LADDER", "SUPSAW", "MONK"]           # each pet's own sound: first in its group
+    homes = ["KALIMBA", "MOOG", "CHIPLEAD", "BOWL", "BLORP", "HICAZ", "LADDER", "CLOUDPAD", "MONK"]           # each pet's own sound: first in its group
     for i, h in enumerate(homes):
         assert BANK[i * 4][0] == h, f"{PETS[i]}'s own sound must be preset {i * 4}"
     for e in BANK:

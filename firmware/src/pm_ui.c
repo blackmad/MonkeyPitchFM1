@@ -987,6 +987,10 @@ static void pm_scene_paint(int32_t x0, int32_t y0, int32_t w, int32_t h, uint32_
         if (pu.gauge_on) {
             const pm_knob_t *k = &PM_KNOB[pu.gauge_id];
             int32_t n = k->max - k->min, v = pu.knob[pu.gauge_id] - k->min, bx = 96, bw = 132;
+            if (pu.gauge_id == PM_K_SOUND) {          /* the pet's own four dots, not all thirty-six */
+                n = 3;
+                v = pu.knob[PM_K_SOUND] - (int32_t)pm_preset_home(pu.pet);
+            }
             cv_text_on(10 - x0, PM_DOTS_Y - 9 - y0, &AF_M, pu.gauge_id == PM_K_SOUND ? PM_PRESET_NAME[pu.knob[PM_K_SOUND] % PM_NPRESET]
                        : pu.gauge_id == PM_K_WORLD ? PM_WORLDS[pu.knob[PM_K_WORLD] % PM_NWORLD].name : PM_KNOB_NAME[pu.gauge_id], PM_C_CREAM, pu.hill_near);
             for (i = 0; i <= n; i++)
@@ -1067,7 +1071,12 @@ static void pm_knob_turn(uint32_t id, int32_t d)
     int32_t v;
     if (!d)
         return;
-    if (PM_KNOB[id].wrap) {                       /* round and round */
+    if (id == PM_K_SOUND) {                     /* each pet plays only its own group of four: the UI
+                                                 * wraps here too, so the gauge and the name stay inside
+                                                 * the group (the engine wraps again, a safety net) */
+        int32_t home = (int32_t)pm_preset_home(pu.pet);
+        v = ((pu.knob[id] + d - home) % 4 + 4) % 4 + home;
+    } else if (PM_KNOB[id].wrap) {                       /* round and round */
         int32_t n = PM_KNOB[id].max - PM_KNOB[id].min + 1;
         v = ((pu.knob[id] + d - PM_KNOB[id].min) % n + n) % n + PM_KNOB[id].min;
     } else

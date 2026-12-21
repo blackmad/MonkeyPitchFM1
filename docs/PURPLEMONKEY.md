@@ -123,7 +123,7 @@ kalimba, marimba, toy piano, steel pan; Cat a warm saw lead, an accordion musett
 Dog chip leads, a sync lead, a chip flute, a chip bass (TRIO); Llama a singing bowl, a gong, a koto, a
 sympathetic drone (PHYS); Bird blorp, coo, peep, warble (the chirp-marimba family); Stork its three makam leads
 and the bowed leylek drone; Frog the ladder group (FMini-1's Minimoog ladder filter, engine 14) — LADDER, BASS,
-SOLO, ACID; Owl the VA group (engine 13) — SUPSAW, SAWORCH, PWMPAD, UNIBASS ('90s virtual analog); Turtle the
+SOLO, ACID; Owl the VA group (engine 13) — CLOUDPAD, BELLS, SOFTAAH, HOLLOW (soft virtual-analog night sounds); Turtle the
 drones mined from GR!MM — MONK (ANALOG), DEEPWELL (FM6), IRONLUNG and BOWBELL (PHYS). Each pet's SOUND steps
 through its own four, round and round; a pet change and HOME go to the pet's own. In SYNTH the four
 KNOBs are the sound's: TONE is one knob per sound with its own recipe of FM6's bounded macros (modulator level,
@@ -401,7 +401,10 @@ Not done: the monkey, dog and llama still have the earlier, simpler choreography
    eng_va.c's factory presets 25..28 through the engine vtable's blob_preset (pm_sound.c; TONE's deltas defer
    until the engine switch's load path has run, or its equality check would fall back to the init patch).
    Inspired by Baud Girl's closed-source FM-1+VA (baudgirl.com/work/FM-1+VA, detuned-oscillator '90s VAs) —
-   facts and ideas only, no code taken; credit: Baud Girl. The BLEP audit found every PM-reachable engine
+   facts and ideas only, no code taken; credit: Baud Girl. **2026-12-22: the owner found the saw stacks too
+   annoying, so the owl's group became four soft factory presets — CLOUDPAD (factory 23, CLOUD PAD), BELLS
+   (12), SOFTAAH (14, SOFT AAH), HOLLOW (11)** — same engine, same load path; the '90s four (25..28) remain
+   in eng_va.c's append-only factory bank, just no longer in any pet's group. The BLEP audit found every PM-reachable engine
    already band-limited (VA/TRIO polyBLEP, ANALOG's dsp.c oscillators), so no aliasing fixes were needed.
    Verified by tools/emu/scripts/pm_va.txt (test_pm.sh: the group on engine 13, the wrap to FM6, quiet, CPU).
 2b. **The upstream survey, phase 1 — done 2026-12-21.** Five repos surveyed (clones in `build/upstream-survey/`,
@@ -462,6 +465,15 @@ Not done: the monkey, dog and llama still have the earlier, simpler choreography
    instead of fading with the activity gate. Verified by `tools/emu/scripts/pm_storm.txt` (new in
    test_pm.sh: the world on ALGORITHM +9, quiet, CPU 23 %, and a WAV check that low-band energy sounds in
    the gaps between presses). Device build: XIP 79.2 %, RAM 42.6 %, POOL 84.6 % (unchanged).
+2f. **Each pet's four, truly — done 2026-12-22.** The owner heard UNIBASS and asked why the animals were
+   not limited to their own instruments. The audio always was (the engine's `pm_set_knob` wraps SOUND into
+   the pet's group of four), but the UI's `pm_knob_turn` wrapped the knob across all 36 and kept that value
+   for the gauge and the preset name — the screen scrolled through every instrument while only four
+   sounded. Fixed: the UI wraps within the pet's four too (same result the engine always computed — 36 is a
+   multiple of 4, so no scripted expectation changes), and the gauge draws four dots. The owl's group also
+   changed at the owner's pick: SUPSAW, SAWORCH, PWMPAD, UNIBASS → CLOUDPAD, BELLS, SOFTAAH, HOLLOW (soft
+   VA factory presets 23, 12, 14, 11; the two slow pads' attacks capped at 64 so a press answers). All
+   suites pass (emu, PM host 462,695 checks, CR).
 3. **New friends.** Three more new pets to go, each with its own music (sprite art through the rig pipeline is
    the long pole, not code): the **raccoon** with klezmer
    (Freygish — the same intervals as Hicaz, so one scale table serves both; clarinet-ish 1:2 FM ratio, oom-pah

@@ -1,5 +1,5 @@
 # the OWL's group (engine 13, the VA sounds): select the owl (SELECT +6 from the cat), then step through
-# SUPSAW, SAWORCH, PWMPAD, UNIBASS — each pet only plays its own four
+# CLOUDPAD, BELLS, SOFTAAH, HOLLOW — each pet only plays its own four
 wait 400
 knob SELECT +6
 wait 300

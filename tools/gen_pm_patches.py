@@ -5,9 +5,9 @@
 
   tools/gen_pm_patches.py OUT.h
 
-The bank is nine groups of four: seven pets (the pet's own sound first in its group, pm_engine.h
-pm_preset_home: pet * 4), the VA group (engine 13, below) and the drones (the last two
-groups). SOUND (the PRESETS knob) steps through all
+The bank is nine groups of four: nine pets (the pet's own sound first in its group, pm_engine.h
+pm_preset_home: pet * 4). Each pet only plays its own four (pm_set_knob wraps SOUND within the group).
+SOUND (the PRESETS knob) steps through all
 thirty-six, HOME and a pet change go to the pet's own (the environment is WORLD's, the ALGORITHM knob:
 pm_ui.c). Each preset carries its ENGINE (the sound
 follows the preset, not the pet: stepping SOUND across pets switches engine, through voice.c's fade):
@@ -42,7 +42,7 @@ from gen_fm6_patches import op, voice, pack  # noqa: E402
 
 ENGI_ANALOG, ENGI_TRIO, ENGI_PHYS, ENGI_FM6, ENGI_VA, ENGI_MOOG = 0, 6, 9, 12, 13, 14
 
-PETS = ["MONKEY", "CAT", "DOG", "LLAMA", "BIRD", "STORK", "FROG"]
+PETS = ["MONKEY", "CAT", "DOG", "LLAMA", "BIRD", "STORK", "FROG", "OWL", "TURTLE"]
 MORPH_KEYS = ["fb", "mlvl", "mrat", "meg", "vmod", "dtun", "len"]
 
 # the VA group (the eighth group of four): each preset loads its patch from eng_va.c's factory presets
@@ -158,11 +158,11 @@ BANK = [
     # presets (eng_analog.c), attacks quickened for small hands. e = {WAVE, DTN, MIX, NOIS, CUT, RES, DRV, KTR},
     # env = {ATK, DEC, SUS, REL}, then ENV->FLT, then TONE's per-detent delta on each e.
     ("MOOG", "a warm saw lead, the filter opening under the finger",
-     ENGI_ANALOG, (0, 12, 64, 0, 90, 30, 10, 64), (4, 70, 100, 50), 20, (0, 0, 0, 0, 4, 2, 0, 0)),
+     ENGI_ANALOG, (0, 12, 64, 0, 60, 18, 10, 64), (4, 70, 100, 50), 20, (0, 0, 0, 0, 4, 2, 0, 0)),
     ("MUSETTE", "two detuned saws beating like a small accordion",
-     ENGI_ANALOG, (0, 25, 64, 0, 70, 10, 0, 32), (15, 90, 115, 90), 5, (0, 2, 0, 0, 3, 0, 0, 0)),
+     ENGI_ANALOG, (0, 25, 64, 0, 50, 6, 0, 32), (15, 90, 115, 90), 5, (0, 2, 0, 0, 3, 0, 0, 0)),
     ("PLUCK", "a round pluck that opens as it is pressed harder",
-     ENGI_ANALOG, (0, 8, 50, 0, 30, 40, 0, 64), (0, 88, 0, 60), 55, (0, 0, 0, 0, 5, 2, 0, 0)),
+     ENGI_ANALOG, (0, 8, 50, 0, 22, 24, 0, 64), (0, 88, 0, 60), 55, (0, 0, 0, 0, 5, 2, 0, 0)),
     ("SINEKEY", "a soft sine key with a gentle chorus in it",
      ENGI_ANALOG, (3, 6, 50, 0, 127, 0, 0, 0), (2, 80, 30, 70), 0, (0, 3, 2, 0, 0, 0, 0, 0)),
 
@@ -237,11 +237,11 @@ BANK = [
     # envelope opens: a ney-ish blat), PHYS's bowed modal for the drone — makam is a melody over a drone,
     # and the stork's progression is its tonic D (pm_engine.c PM_PROG).
     ("HICAZ", "a reedy lead in makam Hicaz: D Eb F# G A Bb C",
-     ENGI_ANALOG, (0, 8, 64, 0, 70, 35, 15, 64), (6, 60, 100, 55), 35, (0, 0, 0, 0, 4, 2, 0, 0)),
+     ENGI_ANALOG, (0, 8, 64, 0, 50, 20, 15, 64), (6, 60, 100, 55), 35, (0, 0, 0, 0, 4, 2, 0, 0)),
     ("RAST", "a softer reedy lead in makam Rast: D E F# G A B C#",
-     ENGI_ANALOG, (0, 12, 64, 0, 60, 20, 8, 64), (8, 70, 105, 60), 25, (0, 2, 0, 0, 3, 0, 0, 0)),
+     ENGI_ANALOG, (0, 12, 64, 0, 44, 12, 8, 64), (8, 70, 105, 60), 25, (0, 2, 0, 0, 3, 0, 0, 0)),
     ("USSAK", "a warm dark lead in makam Ussak: D E F G A Bb C",
-     ENGI_ANALOG, (0, 6, 64, 0, 50, 25, 10, 64), (10, 75, 100, 65), 20, (0, 0, 0, 0, 3, 2, 0, 0)),
+     ENGI_ANALOG, (0, 6, 64, 0, 38, 15, 10, 64), (10, 75, 100, 65), 20, (0, 0, 0, 0, 3, 2, 0, 0)),
     ("LEYLEK", "a bowed drone under the melody: the stork's own hum",
      ENGI_PHYS, (0, 98, 70, 112, 10, 80, 90, 0), (20, 90, 127, 90), 0, (0, 0, 3, 2, 0, 0, 0, 0)),
 
@@ -251,34 +251,34 @@ BANK = [
     # keyboard tracking (1 V/oct at 127); env = the loudness ADSR (the host's); the patch bytes (waves,
     # ranges, mixer) are MOOG_PATCHES above. Voiced for small hands: attacks quick enough to answer a press.
     ("LADDER", "the classic ladder lead: three oscillators into the singing filter",
-     ENGI_MOOG, (64, 40, 64, 20, 64, 40, 30, 96), (4, 70, 100, 50), 0, (4, 2, 0, 0, 0, 0, 2, 0)),
+     ENGI_MOOG, (48, 26, 64, 20, 64, 40, 30, 96), (4, 70, 100, 50), 0, (4, 2, 0, 0, 0, 0, 2, 0)),
     ("BASS", "a deep ladder bass, the contour opening under the finger",
-     ENGI_MOOG, (30, 70, 80, 10, 50, 30, 20, 64), (2, 60, 110, 40), 0, (3, 3, 2, 0, 0, 0, 0, 0)),
+     ENGI_MOOG, (24, 45, 80, 10, 50, 30, 20, 64), (2, 60, 110, 40), 0, (3, 3, 2, 0, 0, 0, 0, 0)),
     ("SOLO", "a singing solo lead, the emphasis near the edge",
-     ENGI_MOOG, (70, 88, 70, 30, 70, 50, 40, 110), (8, 80, 110, 60), 0, (2, 4, 0, 0, 0, 0, 3, 0)),
+     ENGI_MOOG, (52, 55, 70, 30, 70, 50, 40, 110), (8, 80, 110, 60), 0, (2, 4, 0, 0, 0, 0, 3, 0)),
     ("ACID", "a squelchy 303-style acid line, the filter screaming and closing",
-     ENGI_MOOG, (40, 110, 90, 5, 25, 20, 50, 80), (2, 60, 100, 30), 0, (3, 3, 2, 0, 0, 0, 0, 0)),
+     ENGI_MOOG, (30, 70, 90, 5, 25, 20, 50, 80), (2, 60, 100, 30), 0, (3, 3, 2, 0, 0, 0, 0, 0)),
 
-    # ---- the VA group (engine 13): '90s virtual analog, inspired by Baud Girl's FM-1+VA (credit above).
+    # ---- OWL: the VA group (engine 13): '90s virtual analog, inspired by Baud Girl's FM-1+VA (credit above).
     # The patch loads from eng_va.c's factory presets (VA_K); e = the macros {CUT, RES, FENV, DRIVE, MIX,
     # DTN, ATK, REL} kept in step with VA_PRESETS (pm_sound.c reads them from the engine's preset row),
     # env = ENV 1 (ATK DEC SUS REL), then ENV->FLT (0: the patch's own FENV is in e), then TONE's deltas.
     ("SUPSAW", "a fat detuned saw stack of a lead, wide and singing",
-     ENGI_VA, (112, 10, 0, 0, 64, 70, 18, 64), (18, 86, 116, 64), 0, (4, 1, 0, 0, 0, 3, 0, 0)),
+     ENGI_VA, (80, 6, 0, 0, 64, 70, 18, 64), (18, 86, 116, 64), 0, (4, 1, 0, 0, 0, 3, 0, 0)),
     ("SAWORCH", "a wide orchestra of detuned saws, slow to bloom",
-     ENGI_VA, (96, 10, 6, 0, 64, 50, 82, 104), (82, 90, 118, 104), 0, (3, 1, 0, 0, 0, 2, 0, 0)),
+     ENGI_VA, (70, 6, 6, 0, 64, 50, 82, 104), (82, 90, 118, 104), 0, (3, 1, 0, 0, 0, 2, 0, 0)),
     ("PWMPAD", "two breathing pulse waves over a sine sub",
-     ENGI_VA, (88, 14, 8, 0, 64, 0, 72, 96), (72, 90, 116, 96), 0, (3, 1, 0, 0, 0, 0, 0, 0)),
+     ENGI_VA, (64, 8, 8, 0, 64, 0, 72, 96), (72, 90, 116, 96), 0, (3, 1, 0, 0, 0, 0, 0, 0)),
     ("UNIBASS", "a mono unison bass, fat and round",
-     ENGI_VA, (62, 22, 28, 18, 64, 0, 0, 38), (0, 86, 96, 38), 0, (3, 2, 0, 1, 0, 0, 0, 0)),
+     ENGI_VA, (46, 14, 28, 18, 64, 0, 0, 38), (0, 86, 96, 38), 0, (3, 2, 0, 1, 0, 0, 0, 0)),
 
-    # ---- the drones (the ninth group): long sustained sounds, mined from GR!MM's factory sounds
+    # ---- TURTLE: the drones (long sustained sounds, mined from GR!MM's factory sounds
     # (GRiMMBIENT/grimm, GPL-3.0-only, firmware/src/store.c SND_FACTORY — MONK DRONE, DEEP WELL, IRON LUNG,
     # BOWED BELL; credit: GR!MM). GR!MM's records carry four engine knobs and an ADSR; the values below are
     # PM-native, voiced for small hands (attacks quick enough to answer a press, sustains that hold while
     # the key is held), with GR!MM's envelopes as the starting point. No code taken.
     ("MONK", "a saw drone that swells and hums on while the key is held",
-     ENGI_ANALOG, (0, 14, 64, 0, 44, 8, 0, 40), (55, 85, 127, 95), 12, (0, 2, 0, 0, 3, 1, 0, 0)),
+     ENGI_ANALOG, (0, 14, 64, 0, 32, 5, 0, 40), (55, 85, 127, 95), 12, (0, 2, 0, 0, 3, 1, 0, 0)),
     ("DEEPWELL", "a deep organ drone, slow to swell and long to let go",
      voice("PM DWELL", 5, [
          op(r=(60, 45, 40, 55), l=(99, 95, 90, 0), ol=95, kvs=1, rs=1),
@@ -297,10 +297,10 @@ BANK = [
 
 
 def main(path):
-    assert len(BANK) == 36, "the bank is nine groups of four (pm_engine.h PM_NPRESET): seven pets + the VA group + the drones"
+    assert len(BANK) == 36, "the bank is nine groups of four (pm_engine.h PM_NPRESET): nine pets"
     moog_names = [e[0] for e in BANK if len(e) == 7 and e[2] == ENGI_MOOG]
     assert moog_names == list(MOOG_PATCHES), "the ladder group's order must match MOOG_PATCHES"
-    homes = ["KALIMBA", "MOOG", "CHIPLEAD", "BOWL", "BLORP", "HICAZ", "LADDER"]           # each pet's own sound: first in its group
+    homes = ["KALIMBA", "MOOG", "CHIPLEAD", "BOWL", "BLORP", "HICAZ", "LADDER", "SUPSAW", "MONK"]           # each pet's own sound: first in its group
     for i, h in enumerate(homes):
         assert BANK[i * 4][0] == h, f"{PETS[i]}'s own sound must be preset {i * 4}"
     for e in BANK:

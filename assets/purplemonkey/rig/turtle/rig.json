@@ -1,0 +1,261 @@
+{
+ "note": "the turtle's rig: tools/make_rig_turtle.py (chunky native pixel art). Angles in degrees, clockwise on the screen, relative to the parent.",
+ "feet": 14,
+ "parts": [
+  {
+   "name": "body",
+   "file": "body.png",
+   "pivot": [
+    32,
+    38
+   ],
+   "parent": null,
+   "at": null
+  },
+  {
+   "name": "flipper_l",
+   "file": "flipper_l.png",
+   "pivot": [
+    4,
+    6
+   ],
+   "parent": "body",
+   "at": [
+    2,
+    20
+   ]
+  },
+  {
+   "name": "flipper_r",
+   "file": "flipper_r.png",
+   "pivot": [
+    4,
+    6
+   ],
+   "parent": "body",
+   "at": [
+    58,
+    20
+   ]
+  },
+  {
+   "name": "back_l",
+   "file": "back_l.png",
+   "pivot": [
+    4,
+    5
+   ],
+   "parent": "body",
+   "at": [
+    10,
+    36
+   ]
+  },
+  {
+   "name": "head",
+   "file": "head.png",
+   "pivot": [
+    12,
+    17
+   ],
+   "parent": "body",
+   "at": [
+    32,
+    2
+   ]
+  },
+  {
+   "name": "back_r",
+   "file": "back_r.png",
+   "pivot": [
+    4,
+    5
+   ],
+   "parent": "body",
+   "at": [
+    52,
+    36
+   ]
+  }
+ ],
+ "order": [
+  "back_l",
+  "back_r",
+  "flipper_l",
+  "body",
+  "head",
+  "flipper_r"
+ ],
+ "anims": {
+  "idle": [
+   {
+    "ms": 2000,
+    "root": [
+     0,
+     0
+    ],
+    "a": {
+     "head": -2,
+     "flipper_l": 2,
+     "flipper_r": -2
+    }
+   },
+   {
+    "ms": 2000,
+    "root": [
+     0,
+     1
+    ],
+    "a": {
+     "head": 2,
+     "flipper_l": 4,
+     "flipper_r": -4
+    }
+   },
+   {
+    "ms": 500,
+    "root": [
+     0,
+     0
+    ],
+    "a": {
+     "head": -4,
+     "flipper_l": 8,
+     "flipper_r": -8
+    }
+   },
+   {
+    "ms": 500,
+    "root": [
+     0,
+     0
+    ],
+    "a": {
+     "head": 4,
+     "flipper_l": 4,
+     "flipper_r": -4
+    }
+   },
+   {
+    "ms": 800,
+    "root": [
+     0,
+     0
+    ],
+    "a": {
+     "head": 0,
+     "flipper_l": 2,
+     "flipper_r": -2
+    }
+   }
+  ],
+  "play": [
+   {
+    "ms": 250,
+    "root": [
+     0,
+     2
+    ],
+    "a": {
+     "body": -2,
+     "head": 3,
+     "flipper_l": 25,
+     "flipper_r": -10
+    }
+   },
+   {
+    "ms": 250,
+    "root": [
+     0,
+     -2
+    ],
+    "a": {
+     "body": 0,
+     "head": -1,
+     "flipper_l": 8,
+     "flipper_r": -30
+    }
+   },
+   {
+    "ms": 250,
+    "root": [
+     0,
+     2
+    ],
+    "a": {
+     "body": 2,
+     "head": -3,
+     "flipper_l": 12,
+     "flipper_r": -25
+    }
+   },
+   {
+    "ms": 250,
+    "root": [
+     0,
+     -2
+    ],
+    "a": {
+     "body": 0,
+     "head": 1,
+     "flipper_l": 28,
+     "flipper_r": -8
+    }
+   }
+  ],
+  "dance": [
+   {
+    "ms": 200,
+    "root": [
+     -2,
+     0
+    ],
+    "a": {
+     "body": -4,
+     "head": -3,
+     "flipper_l": 50,
+     "flipper_r": -40
+    }
+   },
+   {
+    "ms": 200,
+    "root": [
+     0,
+     -4
+    ],
+    "a": {
+     "body": 0,
+     "head": 0,
+     "flipper_l": 35,
+     "flipper_r": -35
+    }
+   },
+   {
+    "ms": 200,
+    "root": [
+     2,
+     0
+    ],
+    "a": {
+     "body": 4,
+     "head": 3,
+     "flipper_l": 45,
+     "flipper_r": -50
+    }
+   },
+   {
+    "ms": 200,
+    "root": [
+     0,
+     -4
+    ],
+    "a": {
+     "body": 0,
+     "head": 0,
+     "flipper_l": 35,
+     "flipper_r": -35
+    }
+   }
+  ]
+ }
+}

@@ -225,10 +225,10 @@ static void test_song(void)
         pm_set_pet(&pm, i);
         CHECK(pm.knob[PM_K_SOUND] == (int8_t)pm_preset_home(i), "pet %u: SOUND %d, not its own %u", i, pm.knob[PM_K_SOUND], pm_preset_home(i));
         CHECK(pm.knob[PM_K_WORLD] == w0, "pet %u changed the world to %d", i, pm.knob[PM_K_WORLD]);
-        pm_set_knob(&pm, PM_K_SOUND, PM_NPRESET);          /* round and round */
-        CHECK(pm.knob[PM_K_SOUND] == 0, "SOUND past the bank: %d, not round to 0", pm.knob[PM_K_SOUND]);
+        pm_set_knob(&pm, PM_K_SOUND, PM_NPRESET);          /* wraps within the pet's own four */
+        CHECK(pm.knob[PM_K_SOUND] == (int8_t)pm_preset_home(i), "SOUND past the bank: %d, not round to own %u", pm.knob[PM_K_SOUND], pm_preset_home(i));
         pm_set_knob(&pm, PM_K_SOUND, -1);
-        CHECK(pm.knob[PM_K_SOUND] == PM_NPRESET - 1, "SOUND before the bank: %d, not round to the last", pm.knob[PM_K_SOUND]);
+        CHECK(pm.knob[PM_K_SOUND] == (int8_t)(pm_preset_home(i) + 3u), "SOUND before the bank: %d, not round to own last %u", pm.knob[PM_K_SOUND], pm_preset_home(i) + 3u);
         pm_set_knob(&pm, PM_K_WORLD, PM_NWORLD + 1);
         CHECK(pm.knob[PM_K_WORLD] == 1, "WORLD past the last: %d", pm.knob[PM_K_WORLD]);
         pm_set_knob(&pm, PM_K_WORLD, 3);

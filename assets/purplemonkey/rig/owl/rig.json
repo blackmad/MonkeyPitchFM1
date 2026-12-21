@@ -1,0 +1,261 @@
+{
+ "note": "the owl's rig: tools/make_rig_owl.py (chunky native pixel art). Angles in degrees, clockwise on the screen, relative to the parent.",
+ "feet": 18,
+ "parts": [
+  {
+   "name": "body",
+   "file": "body.png",
+   "pivot": [
+    26,
+    50
+   ],
+   "parent": null,
+   "at": null
+  },
+  {
+   "name": "wing_l",
+   "file": "wing_l.png",
+   "pivot": [
+    7,
+    4
+   ],
+   "parent": "body",
+   "at": [
+    4,
+    20
+   ]
+  },
+  {
+   "name": "wing_r",
+   "file": "wing_r.png",
+   "pivot": [
+    7,
+    4
+   ],
+   "parent": "body",
+   "at": [
+    46,
+    20
+   ]
+  },
+  {
+   "name": "foot_l",
+   "file": "foot_l.png",
+   "pivot": [
+    6,
+    2
+   ],
+   "parent": "body",
+   "at": [
+    16,
+    52
+   ]
+  },
+  {
+   "name": "head",
+   "file": "head.png",
+   "pivot": [
+    24,
+    38
+   ],
+   "parent": "body",
+   "at": [
+    26,
+    6
+   ]
+  },
+  {
+   "name": "foot_r",
+   "file": "foot_r.png",
+   "pivot": [
+    6,
+    2
+   ],
+   "parent": "body",
+   "at": [
+    34,
+    52
+   ]
+  }
+ ],
+ "order": [
+  "foot_l",
+  "foot_r",
+  "wing_l",
+  "body",
+  "head",
+  "wing_r"
+ ],
+ "anims": {
+  "idle": [
+   {
+    "ms": 1500,
+    "root": [
+     0,
+     0
+    ],
+    "a": {
+     "head": -4,
+     "wing_l": 3,
+     "wing_r": -3
+    }
+   },
+   {
+    "ms": 1500,
+    "root": [
+     0,
+     1
+    ],
+    "a": {
+     "head": 4,
+     "wing_l": 6,
+     "wing_r": -6
+    }
+   },
+   {
+    "ms": 200,
+    "root": [
+     0,
+     0
+    ],
+    "a": {
+     "head": -8,
+     "wing_l": 10,
+     "wing_r": -10
+    }
+   },
+   {
+    "ms": 400,
+    "root": [
+     0,
+     0
+    ],
+    "a": {
+     "head": 8,
+     "wing_l": 6,
+     "wing_r": -6
+    }
+   },
+   {
+    "ms": 600,
+    "root": [
+     0,
+     0
+    ],
+    "a": {
+     "head": 0,
+     "wing_l": 3,
+     "wing_r": -3
+    }
+   }
+  ],
+  "play": [
+   {
+    "ms": 180,
+    "root": [
+     0,
+     2
+    ],
+    "a": {
+     "body": -3,
+     "head": 4,
+     "wing_l": 30,
+     "wing_r": -15
+    }
+   },
+   {
+    "ms": 180,
+    "root": [
+     0,
+     -2
+    ],
+    "a": {
+     "body": 0,
+     "head": -2,
+     "wing_l": 10,
+     "wing_r": -40
+    }
+   },
+   {
+    "ms": 180,
+    "root": [
+     0,
+     2
+    ],
+    "a": {
+     "body": 3,
+     "head": -4,
+     "wing_l": 15,
+     "wing_r": -35
+    }
+   },
+   {
+    "ms": 180,
+    "root": [
+     0,
+     -2
+    ],
+    "a": {
+     "body": 0,
+     "head": 2,
+     "wing_l": 35,
+     "wing_r": -10
+    }
+   }
+  ],
+  "dance": [
+   {
+    "ms": 160,
+    "root": [
+     -2,
+     0
+    ],
+    "a": {
+     "body": -6,
+     "head": -5,
+     "wing_l": 80,
+     "wing_r": -70
+    }
+   },
+   {
+    "ms": 160,
+    "root": [
+     0,
+     -5
+    ],
+    "a": {
+     "body": 0,
+     "head": 0,
+     "wing_l": 60,
+     "wing_r": -60
+    }
+   },
+   {
+    "ms": 160,
+    "root": [
+     2,
+     0
+    ],
+    "a": {
+     "body": 6,
+     "head": 5,
+     "wing_l": 75,
+     "wing_r": -80
+    }
+   },
+   {
+    "ms": 160,
+    "root": [
+     0,
+     -5
+    ],
+    "a": {
+     "body": 0,
+     "head": 0,
+     "wing_l": 60,
+     "wing_r": -60
+    }
+   }
+  ]
+ }
+}

@@ -1,7 +1,7 @@
-# the drones (the bank's ninth group, mined from GR!MM): MONK (ANALOG saw), DEEPWELL (FM6 organ),
-# IRONLUNG and BOWBELL (PHYS bowed), each held to hear its swell, then the bank wraps to the KALIMBA
+# the TURTLE's group (the drones, mined from GR!MM): select the turtle (SELECT +7 from the cat), then step
+# through MONK (ANALOG), DEEPWELL (FM6), IRONLUNG and BOWBELL (PHYS), each held to hear its swell
 wait 400
-knob PRESETS +28
+knob SELECT +7
 wait 300
 dump
 btn C4 down
@@ -41,7 +41,7 @@ wait 100
 expect sound
 wait 100
 dump
-knob PRESETS +5
+knob PRESETS +1
 wait 300
 dump
 btn EDIT

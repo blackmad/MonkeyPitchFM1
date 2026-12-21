@@ -83,7 +83,7 @@ NCOL = 31
 MAXP = 24
 ANIMS = ["idle", "play", "dance"]
 EXPRS = ["neutral", "blink", "happy", "sing", "surprised", "sleepy"]      # pm_rig.c PM_RF_*
-PETS = ["monkey", "cat", "dog", "llama", "bird", "stork", "frog"]                     # pm_engine.h PM_MONKEY .. PM_FROG
+PETS = ["monkey", "cat", "dog", "llama", "bird", "stork", "frog", "owl", "turtle"]                     # pm_engine.h PM_MONKEY .. PM_TURTLE
 # the parts that change picture (pm_rig.c PM_RL_*) and their variants, in the firmware's order
 LAYERS = [("eyes", ["open", "blink", "happy", "surprised"]), ("mouth", ["smile", "sing", "happy", "sleepy"]),
           ("nose", ["neutral", "scrunch", "tilt"]), ("ear_l", ["relaxed", "perk", "droop", "flick"]),

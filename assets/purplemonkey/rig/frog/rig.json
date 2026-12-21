@@ -1,13 +1,13 @@
 {
- "note": "the frog's rig: tools/make_rig_frog.py (programmatic ellipses; AI pixel art pending). Angles in degrees, clockwise on the screen, relative to the parent.",
- "feet": 16,
+ "note": "the frog's rig: tools/make_rig_frog.py (chunky native pixel art). Angles in degrees, clockwise on the screen, relative to the parent.",
+ "feet": 20,
  "parts": [
   {
    "name": "body",
    "file": "body.png",
    "pivot": [
-    18,
-    26
+    30,
+    44
    ],
    "parent": null,
    "at": null
@@ -16,65 +16,65 @@
    "name": "leg_l",
    "file": "leg_l.png",
    "pivot": [
-    4,
-    4
+    6,
+    6
    ],
    "parent": "body",
    "at": [
-    6,
-    22
+    8,
+    38
    ]
   },
   {
    "name": "leg_r",
    "file": "leg_r.png",
    "pivot": [
-    4,
-    4
+    6,
+    6
    ],
    "parent": "body",
    "at": [
-    28,
-    22
+    50,
+    38
    ]
   },
   {
    "name": "arm_l",
    "file": "arm_l.png",
    "pivot": [
-    4,
-    3
+    5,
+    4
    ],
    "parent": "body",
    "at": [
-    4,
-    10
+    6,
+    18
    ]
   },
   {
    "name": "head",
    "file": "head.png",
    "pivot": [
-    20,
-    29
+    26,
+    40
    ],
    "parent": "body",
    "at": [
-    18,
-    4
+    30,
+    6
    ]
   },
   {
    "name": "arm_r",
    "file": "arm_r.png",
    "pivot": [
-    4,
-    3
+    5,
+    4
    ],
    "parent": "body",
    "at": [
-    30,
-    10
+    52,
+    18
    ]
   }
  ],
@@ -116,12 +116,12 @@
     "ms": 150,
     "root": [
      0,
-     -4
+     -6
     ],
     "a": {
      "head": 0,
-     "leg_l": -20,
-     "leg_r": -20
+     "leg_l": -25,
+     "leg_r": -25
     }
    },
    {
@@ -231,15 +231,15 @@
     "ms": 120,
     "root": [
      0,
-     -8
+     -10
     ],
     "a": {
      "body": 0,
      "head": 0,
      "arm_l": 110,
      "arm_r": -110,
-     "leg_l": -30,
-     "leg_r": -30
+     "leg_l": -35,
+     "leg_r": -35
     }
    },
    {
@@ -261,15 +261,15 @@
     "ms": 120,
     "root": [
      0,
-     -8
+     -10
     ],
     "a": {
      "body": 0,
      "head": 0,
      "arm_l": 110,
      "arm_r": -110,
-     "leg_l": -30,
-     "leg_r": -30
+     "leg_l": -35,
+     "leg_r": -35
     }
    }
   ]

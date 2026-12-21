@@ -1,8 +1,7 @@
-# the LADDER group (the FROG's own, engine 14): the Minimoog-style ladder engine (a credited
-# FMini-1 port) — LADDER, BASS, SOLO, ACID, each held to hear its filter, then the bank steps on to
-# the VA group
+# the FROG's group (engine 14, the ladder): select the frog (SELECT +5 from the cat), then step through
+# LADDER, BASS, SOLO, ACID — each held to hear its filter, then a three-key chord at the poly cap
 wait 400
-knob PRESETS +20
+knob SELECT +5
 wait 300
 dump
 btn C4 down

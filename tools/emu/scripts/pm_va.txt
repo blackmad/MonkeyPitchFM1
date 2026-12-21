@@ -1,8 +1,7 @@
-# the VA group (engine 13): the bank's eighth group of four loads its patches from eng_va.c's factory
-# presets (tools/emu/test_pm.sh reads the dumps: pet, eng, scale, sound), then the bank wraps to FM6
+# the OWL's group (engine 13, the VA sounds): select the owl (SELECT +6 from the cat), then step through
+# SUPSAW, SAWORCH, PWMPAD, UNIBASS — each pet only plays its own four
 wait 400
-dump
-knob PRESETS +24
+knob SELECT +6
 wait 300
 dump
 btn C4 300
@@ -30,7 +29,7 @@ dump
 btn F3 400
 wait 500
 dump
-knob PRESETS +9
+knob PRESETS +1
 wait 300
 dump
 btn EDIT

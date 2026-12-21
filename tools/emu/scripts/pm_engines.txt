@@ -1,5 +1,6 @@
 # PurpleMonkey: the engine and the scale follow the preset: each pet's own sound plays its own engine, the
-# stork's leads carry their makam (tools/emu/test_pm.sh reads the dumps: pet, eng, scale, sound)
+# stork's leads carry their makam (tools/emu/test_pm.sh reads the dumps: pet, eng, scale, sound).
+# Cycles through all nine pets: cat -> dog -> llama -> bird -> stork -> frog -> owl -> turtle -> monkey -> cat
 wait 400
 dump
 btn C4 300
@@ -48,3 +49,22 @@ knob SELECT +1
 wait 300
 dump
 btn C4 300
+wait 200
+knob SELECT +1
+wait 300
+dump
+btn C4 300
+wait 200
+knob SELECT +1
+wait 300
+dump
+btn C4 300
+wait 200
+knob SELECT +1
+wait 300
+dump
+btn C4 300
+wait 200
+knob SELECT +1
+wait 300
+dump

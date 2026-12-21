@@ -18,7 +18,7 @@ static uint32_t pm_step_len(const pm_t *pm, uint32_t step);
 const pm_knob_t PM_KNOB[PM_NKNOB] = {{-8, 8, 0, 0}, {0, 6, 2, 0}, {0, 8, 0, 0}, {-8, 8, 0, 0}, {0, PM_NPRESET - 1, 4, 1},
                                      {-8, 8, 0, 0}, {0, 8, 0, 0}, {-8, 8, 0, 0}, {-8, 8, 0, 0}, {0, PM_NWORLD - 1, 0, 1}};
 const uint8_t PM_WORLD_HOME[PM_NPET] = {[PM_MONKEY] = 4, [PM_CAT] = 0, [PM_DOG] = 2, [PM_LLAMA] = 3, [PM_BIRD] = 4,
-    [PM_STORK] = 4, [PM_FROG] = 8};   /* the frog lives in the JUNGLE */
+    [PM_STORK] = 4, [PM_FROG] = 8, [PM_OWL] = 3, [PM_TURTLE] = 4};   /* owl in SPACE, turtle in MEADOW */
 uint8_t pm_startup_pet = PM_CAT;       /* the power-on pet; pm_ui_init picks it from ADC noise before pm_out_init */
 
 /* the scales: the white keys climb them from the root (pm_key_note). The makams sit on D so one tonic drone
@@ -139,7 +139,9 @@ const pm_tune_t *pm_tune(const pm_t *pm) { return &PM_TUNE[pm_tune_of(pm->pet, (
 static const uint8_t PM_PROG[PM_NPET][4] = {[PM_MONKEY] = {0, 5, 0, 7}, [PM_CAT] = {0, 9, 5, 7}, [PM_DOG] = {0, 7, 9, 5}, [PM_LLAMA] = {0, 5, 9, 5},
     [PM_BIRD] = {0, 5, 0, 7},                   /* the bird shares the monkey's (one progression is enough) */
     [PM_STORK] = {2, 2, 2, 2},                 /* the stork drones its tonic D: makam is a melody over a drone */
-    [PM_FROG] = {0, 5, 9, 7}};                  /* the frog bounces I..IV..vi..V */
+    [PM_FROG] = {0, 5, 9, 7},                  /* the frog bounces I..IV..vi..V */
+    [PM_OWL] = {0, 9, 5, 7},                   /* the owl hoots a minor-tinged progression */
+    [PM_TURTLE] = {0, 0, 5, 5}};               /* the turtle plods I..I..IV..IV, slow and steady */
 uint32_t pm_chord_root(const pm_t *pm)
 {
     if (pm->style == PM_ST_TUNE)
@@ -253,6 +255,22 @@ static const pm_row_t PM_PATTERN[PM_NPET][PM_ROWS] = {
         {PM_L_CONGA,    74, "...4.4...4.4..4....4.4...4.4.5.5"},
         {PM_L_SHAKER,   44, ".2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2"},
         {PM_L_COWBELL,  56, "7.......7.......7.......7...7..."},
+    },
+    [PM_OWL] = {                            /* a soft night groove (the llama's sparse pattern): wise and quiet */
+        {PM_L_KICK,     92, "1.......1.......1.......1.....5."},
+        {PM_L_RIM,      70, "....1.......1.......1.......1..."},
+        {PM_L_RIDE,     58, "2...2..32...2..32...2..32...2..3"},
+        {PM_L_CHH,      52, "....4.......4.......4.......4..."},
+        {PM_L_COWBELL,  50, "......6.......6.......6.......6."},
+        {PM_L_TOMHI,    66, ".............7.7.............7.7"},
+    },
+    [PM_TURTLE] = {                         /* a slow half-time plod: heavy and steady */
+        {PM_L_KICK,    100, "1.......1.......1.......1.....5."},
+        {PM_L_SNARE,    88, "........1...............1......."},
+        {PM_L_CHH,      56, "....4.......4.......4.......4..."},
+        {PM_L_TOMLO,    72, "..............5.......7.......5."},
+        {PM_L_SHAKER,   38, ".2...3...2...3...2...3...2...3.."},
+        {PM_L_COWBELL,  48, "........6...............6......."},
     },
 };
 
@@ -495,7 +513,10 @@ void pm_set_knob(pm_t *pm, uint32_t id, int32_t v)
     if (id >= PM_NKNOB)
         return;
     k = &PM_KNOB[id];
-    if (k->wrap) {                                    /* round and round */
+    if (id == PM_K_SOUND) {                        /* each pet plays only its own group of four */
+        int32_t home = (int32_t)pm_preset_home(pm->pet);
+        v = ((v - home) % 4 + 4) % 4 + home;
+    } else if (k->wrap) {                             /* round and round */
         int32_t n = k->max - k->min + 1;
         v = ((v - k->min) % n + n) % n + k->min;
     }

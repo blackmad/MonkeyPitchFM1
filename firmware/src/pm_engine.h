@@ -49,7 +49,7 @@
 #define PM_REP_VOICES 8u         /* the repeat's notes sounding at once (the oldest lets go for a newer) */
 
 enum { PM_SYNTH, PM_DRUMS };
-enum { PM_MONKEY, PM_CAT, PM_DOG, PM_LLAMA, PM_BIRD, PM_STORK, PM_FROG, PM_NPET };   /* append only: saved settings keep the old values */
+enum { PM_MONKEY, PM_CAT, PM_DOG, PM_LLAMA, PM_BIRD, PM_STORK, PM_FROG, PM_OWL, PM_TURTLE, PM_NPET };   /* append only: saved settings keep the old values */
 extern uint8_t pm_startup_pet;               /* the power-on pet (pm_ui.c picks it from ADC noise; pm_init reads it) */
 enum { PM_SRC_KEY, PM_SRC_REPEAT, PM_SRC_BEAT };      /* who asked for a drum hit */
 /* the kit's sounds (pm_drum_synth.c's lanes, tools/gen_drumkits.py LANES) */

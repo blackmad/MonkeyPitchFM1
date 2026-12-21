@@ -61,6 +61,7 @@ OUT_SHIFT = 6                   # pm_speech.c: the lattice's output >> this is t
 WORDS = [(c, c, c) for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"] + [
     ("YAY", "YAY", "yay"), ("MONKEY", "MONKEY", "monkey"), ("CAT", "CAT", "cat"), ("DOG", "DOG", "dog"),
     ("LLAMA", "LLAMA", "llama"), ("BIRD", "BIRD", "bird"), ("STORK", "STORK", "stork"),
+    ("FROG", "FROG", "frog"),
     ("HELLO", "HELLO", "hello"), ("BYE", "BYE", "bye")]
 SAID = {"Z": "zee"}             # (a British voice would say zed)
 

@@ -1,0 +1,277 @@
+{
+ "note": "the frog's rig: tools/make_rig_frog.py (programmatic ellipses; AI pixel art pending). Angles in degrees, clockwise on the screen, relative to the parent.",
+ "feet": 16,
+ "parts": [
+  {
+   "name": "body",
+   "file": "body.png",
+   "pivot": [
+    18,
+    26
+   ],
+   "parent": null,
+   "at": null
+  },
+  {
+   "name": "leg_l",
+   "file": "leg_l.png",
+   "pivot": [
+    4,
+    4
+   ],
+   "parent": "body",
+   "at": [
+    6,
+    22
+   ]
+  },
+  {
+   "name": "leg_r",
+   "file": "leg_r.png",
+   "pivot": [
+    4,
+    4
+   ],
+   "parent": "body",
+   "at": [
+    28,
+    22
+   ]
+  },
+  {
+   "name": "arm_l",
+   "file": "arm_l.png",
+   "pivot": [
+    4,
+    3
+   ],
+   "parent": "body",
+   "at": [
+    4,
+    10
+   ]
+  },
+  {
+   "name": "head",
+   "file": "head.png",
+   "pivot": [
+    20,
+    29
+   ],
+   "parent": "body",
+   "at": [
+    18,
+    4
+   ]
+  },
+  {
+   "name": "arm_r",
+   "file": "arm_r.png",
+   "pivot": [
+    4,
+    3
+   ],
+   "parent": "body",
+   "at": [
+    30,
+    10
+   ]
+  }
+ ],
+ "order": [
+  "leg_l",
+  "leg_r",
+  "arm_l",
+  "body",
+  "head",
+  "arm_r"
+ ],
+ "anims": {
+  "idle": [
+   {
+    "ms": 1200,
+    "root": [
+     0,
+     0
+    ],
+    "a": {
+     "head": -3,
+     "arm_l": 4,
+     "arm_r": -4
+    }
+   },
+   {
+    "ms": 1200,
+    "root": [
+     0,
+     1
+    ],
+    "a": {
+     "head": 3,
+     "arm_l": 8,
+     "arm_r": -8
+    }
+   },
+   {
+    "ms": 150,
+    "root": [
+     0,
+     -4
+    ],
+    "a": {
+     "head": 0,
+     "leg_l": -20,
+     "leg_r": -20
+    }
+   },
+   {
+    "ms": 300,
+    "root": [
+     0,
+     0
+    ],
+    "a": {
+     "head": 0,
+     "leg_l": 0,
+     "leg_r": 0
+    }
+   },
+   {
+    "ms": 800,
+    "root": [
+     0,
+     0
+    ],
+    "a": {
+     "head": -2,
+     "arm_l": 4,
+     "arm_r": -4
+    }
+   }
+  ],
+  "play": [
+   {
+    "ms": 140,
+    "root": [
+     0,
+     3
+    ],
+    "a": {
+     "body": -4,
+     "head": 5,
+     "arm_l": 60,
+     "arm_r": -20,
+     "leg_l": 10,
+     "leg_r": -6
+    }
+   },
+   {
+    "ms": 140,
+    "root": [
+     0,
+     -3
+    ],
+    "a": {
+     "body": 0,
+     "head": -2,
+     "arm_l": 15,
+     "arm_r": -70,
+     "leg_l": 0,
+     "leg_r": 0
+    }
+   },
+   {
+    "ms": 140,
+    "root": [
+     0,
+     3
+    ],
+    "a": {
+     "body": 4,
+     "head": -5,
+     "arm_l": 20,
+     "arm_r": -60,
+     "leg_l": 4,
+     "leg_r": -8
+    }
+   },
+   {
+    "ms": 140,
+    "root": [
+     0,
+     -3
+    ],
+    "a": {
+     "body": 0,
+     "head": 2,
+     "arm_l": 70,
+     "arm_r": -15,
+     "leg_l": 0,
+     "leg_r": 0
+    }
+   }
+  ],
+  "dance": [
+   {
+    "ms": 120,
+    "root": [
+     -3,
+     0
+    ],
+    "a": {
+     "body": -8,
+     "head": -6,
+     "arm_l": 140,
+     "arm_r": -130,
+     "leg_l": 20,
+     "leg_r": -4
+    }
+   },
+   {
+    "ms": 120,
+    "root": [
+     0,
+     -8
+    ],
+    "a": {
+     "body": 0,
+     "head": 0,
+     "arm_l": 110,
+     "arm_r": -110,
+     "leg_l": -30,
+     "leg_r": -30
+    }
+   },
+   {
+    "ms": 120,
+    "root": [
+     3,
+     0
+    ],
+    "a": {
+     "body": 8,
+     "head": 6,
+     "arm_l": 130,
+     "arm_r": -140,
+     "leg_l": 4,
+     "leg_r": -20
+    }
+   },
+   {
+    "ms": 120,
+    "root": [
+     0,
+     -8
+    ],
+    "a": {
+     "body": 0,
+     "head": 0,
+     "arm_l": 110,
+     "arm_r": -110,
+     "leg_l": -30,
+     "leg_r": -30
+    }
+   }
+  ]
+ }
+}

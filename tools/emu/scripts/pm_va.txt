@@ -1,8 +1,8 @@
-# the VA group (engine 13): the bank's seventh group of four loads its patches from eng_va.c's factory
+# the VA group (engine 13): the bank's eighth group of four loads its patches from eng_va.c's factory
 # presets (tools/emu/test_pm.sh reads the dumps: pet, eng, scale, sound), then the bank wraps to FM6
 wait 400
 dump
-knob PRESETS +20
+knob PRESETS +24
 wait 300
 dump
 btn C4 300

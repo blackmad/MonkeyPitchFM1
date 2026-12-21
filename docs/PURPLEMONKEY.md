@@ -32,10 +32,10 @@ ready at `build/purplemonkey.fwsc`; the owner deferred that flash.
 | SEL | SYNTH | lit in SYNTH, a glow otherwise |
 | PLAY | BEAT: the backing pattern on / off | orange LED lit while it plays, the green one on each beat |
 | HOME | every knob but WORLD back to its familiar setting | pet, mode, beat and world stay |
-| SELECT | PET: Monkey, Cat, Dog, Llama, round and round | its name shows for a second |
+| SELECT | PET: Monkey, Cat, Dog, Llama, Bird, Stork, Frog, round and round | its name shows for a second |
 | ENV | KEYS | the keys play the scale (the bloom's bass, the repeat): lit when so |
 | LFO | TUNE | any key plays the next note of a nursery tune; lit when so. Pressed again: the next of the three tunes the pet has in this world |
-| PRESETS | SOUND | the synth's sound: a bank of 36, nine groups of four (six pets + the VA group + the drones + the ladder; the pet's own first), round and round; its name shows; HOME and a pet change go to the pet's own |
+| PRESETS | SOUND | the synth's sound: a bank of 36, nine groups of four (seven pets + the VA group + the drones; the pet's own first), round and round; its name shows; HOME and a pet change go to the pet's own |
 | ALGORITHM | WORLD | the environment: night, sea, balloons, space, meadow, snow, canyon, candy, jungle, storm, spooky, circus, radio, round and round; neither HOME nor a pet change touches it |
 | KNOB 1 | SPEED in DRUMS and TUNE, TONE in SYNTH keys | 72 .. 136 BPM, 104 at HOME; the sound's own morph (soft .. bright, dry .. wide ..), 17 steps |
 | KNOB 2 | BUSY in DRUMS, WOBBLE in SYNTH | 7 levels of the pattern; vibrato, none .. a lot |
@@ -116,14 +116,15 @@ never restarted by a mode or pet change.
 
 **Pets and sounds.** Each pet has a drum kit and a pattern: Monkey the LATIN kit, Cat the VINTAGE (rhythm box) kit,
 Dog the 808 kit, Llama the JAZZ kit. The synth's sound is one of a bank of 36 (`tools/gen_pm_patches.py`), nine
-groups of four — six pets with the pet's own first, then the VA group (engine 13), the drones and the ladder
-(engine 14): Monkey a
+groups of four — seven pets with the pet's own first, then the VA group (engine 13) and the drones:
+Monkey a
 kalimba, marimba, toy piano, steel pan; Cat a warm saw lead, an accordion musette, a pluck, a sine key (ANALOG);
 Dog chip leads, a sync lead, a chip flute, a chip bass (TRIO); Llama a singing bowl, a gong, a koto, a
 sympathetic drone (PHYS); Bird blorp, coo, peep, warble (the chirp-marimba family); Stork its three makam leads
-and the bowed leylek drone; the VA group '90s virtual analog (super saw, orchestra, PWM pad, unison bass); the
+and the bowed leylek drone; Frog the ladder group (FMini-1's Minimoog ladder filter, engine 14) — LADDER, BASS,
+SOLO, FLUTE; the VA group '90s virtual analog (super saw, orchestra, PWM pad, unison bass); the
 drones mined from GR!MM — a monk saw drone (ANALOG), a deep organ well (FM6), an iron lung and a bowed bell
-(PHYS); the ladder group (FMini-1's Minimoog ladder filter) — LADDER, BASS, SOLO, FLUTE. SOUND steps through all
+(PHYS). SOUND steps through all
 thirty-six, round and round; a pet change and HOME go to the pet's own. In SYNTH the four
 KNOBs are the sound's: TONE is one knob per sound with its own recipe of FM6's bounded macros (modulator level,
 ratio and envelope, feedback, detune spread, decay and release), so at either end the sound is still the sound;
@@ -358,7 +359,7 @@ in the image.
   head tips with each beat and turns over the bar, per pet; the built-in ones apply where a pet has none.
 - **Other motion** as before: play and dance loops locked to the beat (`moves.json`, `beats`), heads tipping
   with each beat and turning over the bar, the dog's and llama's bar-long breakdance.
-- **Cost.** 74,336 B of part pixels and 23,946 B of variants for the six pets (emulator build 2026-12-21; the
+- **Cost.** 77,122 B of part pixels and 23,946 B of variants for the seven pets (emulator build 2026-12-22; the
   bird's and stork's pixel rigs added about 7,000 B over their ellipse stand-ins, seven parts each, no face
   variants yet).
 - **LCD.** Only the parts that moved, turned or changed picture are repainted, at most 112 tiles (about 38 ms of

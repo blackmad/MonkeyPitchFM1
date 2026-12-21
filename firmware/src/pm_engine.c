@@ -18,7 +18,7 @@ static uint32_t pm_step_len(const pm_t *pm, uint32_t step);
 const pm_knob_t PM_KNOB[PM_NKNOB] = {{-8, 8, 0, 0}, {0, 6, 2, 0}, {0, 8, 0, 0}, {-8, 8, 0, 0}, {0, PM_NPRESET - 1, 4, 1},
                                      {-8, 8, 0, 0}, {0, 8, 0, 0}, {-8, 8, 0, 0}, {-8, 8, 0, 0}, {0, PM_NWORLD - 1, 0, 1}};
 const uint8_t PM_WORLD_HOME[PM_NPET] = {[PM_MONKEY] = 4, [PM_CAT] = 0, [PM_DOG] = 2, [PM_LLAMA] = 3, [PM_BIRD] = 4,
-    [PM_STORK] = 4};
+    [PM_STORK] = 4, [PM_FROG] = 8};   /* the frog lives in the JUNGLE */
 
 /* the scales: the white keys climb them from the root (pm_key_note). The makams sit on D so one tonic drone
  * (PM_PROG's root 2) serves all three; their cents are per preset in the sound layer (PM_PRESET_FINE), not
@@ -137,7 +137,8 @@ const pm_tune_t *pm_tune(const pm_t *pm) { return &PM_TUNE[pm_tune_of(pm->pet, (
  * vi 9: every note of C major pentatonic fits each of them), and the bass note under each (C2 .. A2) */
 static const uint8_t PM_PROG[PM_NPET][4] = {[PM_MONKEY] = {0, 5, 0, 7}, [PM_CAT] = {0, 9, 5, 7}, [PM_DOG] = {0, 7, 9, 5}, [PM_LLAMA] = {0, 5, 9, 5},
     [PM_BIRD] = {0, 5, 0, 7},                   /* the bird shares the monkey's (one progression is enough) */
-    [PM_STORK] = {2, 2, 2, 2}};                 /* the stork drones its tonic D: makam is a melody over a drone */
+    [PM_STORK] = {2, 2, 2, 2},                 /* the stork drones its tonic D: makam is a melody over a drone */
+    [PM_FROG] = {0, 5, 9, 7}};                  /* the frog bounces I..IV..vi..V */
 uint32_t pm_chord_root(const pm_t *pm)
 {
     if (pm->style == PM_ST_TUNE)
@@ -243,6 +244,14 @@ static const pm_row_t PM_PATTERN[PM_NPET][PM_ROWS] = {
         {PM_L_CHH,      52, "....4.......4.......4.......4..."},
         {PM_L_COWBELL,  50, "......6.......6.......6.......6."},
         {PM_L_TOMHI,    66, ".............7.7.............7.7"},
+    },
+    [PM_FROG] = {                           /* a bouncy swamp groove: the frog hops on the off-beats */
+        {PM_L_KICK,    100, "1.......1..4....1.......1..4..6."},
+        {PM_L_CLAP,     84, "....1.......1.......1.......1..."},
+        {PM_L_CHH,      60, "..3...3...3...3...3...3...3...3."},
+        {PM_L_CONGA,    74, "...4.4...4.4..4....4.4...4.4.5.5"},
+        {PM_L_SHAKER,   44, ".2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2"},
+        {PM_L_COWBELL,  56, "7.......7.......7.......7...7..."},
     },
 };
 

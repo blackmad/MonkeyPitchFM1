@@ -1,8 +1,8 @@
-# the LADDER group (the bank's ninth group, engine 14): the Minimoog-style ladder engine (a credited
-# FMini-1 port) — LADDER, BASS, SOLO, FLUTE, each held to hear its filter, then the bank wraps to the
-# KALIMBA
+# the LADDER group (the FROG's own, engine 14): the Minimoog-style ladder engine (a credited
+# FMini-1 port) — LADDER, BASS, SOLO, FLUTE, each held to hear its filter, then the bank steps on to
+# the VA group
 wait 400
-knob PRESETS +28
+knob PRESETS +20
 wait 300
 dump
 btn C4 down

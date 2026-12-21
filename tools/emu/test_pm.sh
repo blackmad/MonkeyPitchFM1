@@ -92,20 +92,20 @@ for r in 0 1 2 3 4 5; do want="$want$r:4:0 $r:N:0 $r:3:1 $r:2:2 $r:N:1 $r:5:0 ";
 # Hicaz's map; stepping SOUND within a pet stays on its engine, and crossing back to the cat is ANALOG again
 "$EMU" --headless --script tools/emu/scripts/pm_engines.txt >"$OUT/engines.log" 2>&1
 got=$(grep '  pm: mode' "$OUT/engines.log" | sed 's/.*pet \([a-z]*\) eng \([0-9]*\) scale \([0-9]*\).*sound \([0-9]*\).*/\1:\2:\3:\4/' | tr '\n' ' ')
-want="cat:0:0:4 dog:6:0:8 llama:9:0:12 bird:12:0:16 stork:0:1:20 stork:0:2:21 stork:0:3:22 stork:9:1:23 monkey:12:0:0 cat:0:0:4 "
+want="cat:0:0:4 dog:6:0:8 llama:9:0:12 bird:12:0:16 stork:0:1:20 stork:0:2:21 stork:0:3:22 stork:9:1:23 frog:14:0:24 monkey:12:0:0 "
 [ "$got" = "$want" ] \
-    && ok "the engine and scale follow the preset: cat ANALOG, dog TRIO, llama PHYS, bird and monkey FM6; the stork's leads carry Hicaz, Rast, Ussak, its drone PHYS" \
+    && ok "the engine and scale follow the preset: cat ANALOG, dog TRIO, llama PHYS, bird and monkey FM6; the stork's leads carry Hicaz, Rast, Ussak, its drone PHYS; the frog's ladder engine 14" \
     || bad "engines: got $got"
 quiet slice
 cpu slice 70 tools/emu/scripts/pm_slice.txt
 
-# the VA group (engine 13): the bank's seventh group of four, each loading its patch from eng_va.c's
-# factory presets through the engine vtable's blob_preset; the bank then wraps round to FM6
+# the VA group (engine 13): the bank's eighth group of four, each loading its patch from eng_va.c's
+# factory presets through the engine vtable's blob_preset; the bank then wraps round to the cat's own
 "$EMU" --headless --script tools/emu/scripts/pm_va.txt --wav "$OUT/va.wav" >"$OUT/va.log" 2>&1
 got=$(grep '  pm: mode' "$OUT/va.log" | sed 's/.*pet \([a-z]*\) eng \([0-9]*\) scale \([0-9]*\).*sound \([0-9]*\).*/\1:\2:\3:\4/' | tr '\n' ' ')
-want="cat:0:0:4 cat:13:0:24 cat:13:0:24 cat:13:0:25 cat:13:0:25 cat:13:0:26 cat:13:0:26 cat:13:0:27 cat:13:0:27 cat:12:0:0 cat:12:0:0 "
+want="cat:0:0:4 cat:13:0:28 cat:13:0:28 cat:13:0:29 cat:13:0:29 cat:13:0:30 cat:13:0:30 cat:13:0:31 cat:13:0:31 cat:0:0:4 cat:0:0:4 "
 [ "$got" = "$want" ] \
-    && ok "the VA group: SUPSAW, SAWORCH, PWMPAD, UNIBASS on engine 13 (their eng_va.c factory patches), then the bank wraps to FM6" \
+    && ok "the VA group: SUPSAW, SAWORCH, PWMPAD, UNIBASS on engine 13 (their eng_va.c factory patches), then the bank wraps to the cat's own" \
     || bad "VA group: got $got"
 quiet va
 cpu va 70 tools/emu/scripts/pm_va.txt
@@ -140,28 +140,28 @@ n=$(grep -c '^expect sound .*: ok' "$OUT/radio.log")
 quiet radio
 cpu radio 70 tools/emu/scripts/pm_radio.txt
 
-# the drones (the bank's eighth group, mined from GR!MM): MONK (ANALOG), DEEPWELL (FM6), IRONLUNG and
-# BOWBELL (PHYS), each sounding when held, then the bank wraps round to the KALIMBA
+# the drones (the bank's ninth group, mined from GR!MM): MONK (ANALOG), DEEPWELL (FM6), IRONLUNG and
+# BOWBELL (PHYS), each sounding when held, then the bank wraps round to the cat's own
 "$EMU" --headless --script tools/emu/scripts/pm_drones.txt --wav "$OUT/drones.wav" >"$OUT/drones.log" 2>&1 \
     && ok "drones: exit 0 ($(grep -c '^expect .*: ok' "$OUT/drones.log") expectations met)" || bad "drones: exit $? (see $OUT/drones.log)"
 got=$(grep '  pm: mode' "$OUT/drones.log" | sed 's/.*pet \([a-z]*\) eng \([0-9]*\) scale \([0-9]*\).*sound \([0-9]*\).*/\1:\2:\3:\4/' | tr '\n' ' ')
-want="cat:0:0:28 cat:0:0:28 cat:12:0:29 cat:12:0:29 cat:9:0:30 cat:9:0:30 cat:9:0:31 cat:9:0:31 cat:12:0:0 cat:12:0:0 "
+want="cat:0:0:32 cat:0:0:32 cat:12:0:33 cat:12:0:33 cat:9:0:34 cat:9:0:34 cat:9:0:35 cat:9:0:35 cat:0:0:4 cat:0:0:4 "
 [ "$got" = "$want" ] \
-    && ok "the drones: MONK (ANALOG), DEEPWELL (FM6), IRONLUNG and BOWBELL (PHYS), then the bank wraps to the KALIMBA" \
+    && ok "the drones: MONK (ANALOG), DEEPWELL (FM6), IRONLUNG and BOWBELL (PHYS), then the bank wraps to the cat's own" \
     || bad "drones: got $got"
 n=$(grep -c '^expect sound .*: ok' "$OUT/drones.log")
 [ "$n" = 4 ] && ok "all four drones sound when held (4 of 4)" || bad "$n of 4 drones sounded"
 quiet drones
 cpu drones 70 tools/emu/scripts/pm_drones.txt
 
-# the LADDER group (the bank's ninth group, engine 14, a credited FMini-1 port): LADDER, BASS, SOLO,
-# FLUTE each sounding when held, then the bank wraps round to the KALIMBA
+# the LADDER group (the FROG's own, engine 14, a credited FMini-1 port): LADDER, BASS, SOLO,
+# FLUTE each sounding when held, then the bank steps on to the VA group
 "$EMU" --headless --script tools/emu/scripts/pm_moog.txt --wav "$OUT/moog.wav" >"$OUT/moog.log" 2>&1 \
     && ok "moog: exit 0 ($(grep -c '^expect .*: ok' "$OUT/moog.log") expectations met)" || bad "moog: exit $? (see $OUT/moog.log)"
 got=$(grep '  pm: mode' "$OUT/moog.log" | sed 's/.*pet \([a-z]*\) eng \([0-9]*\) scale \([0-9]*\).*sound \([0-9]*\).*/\1:\2:\3:\4/' | tr '\n' ' ')
-want="cat:14:0:32 cat:14:0:32 cat:14:0:33 cat:14:0:33 cat:14:0:34 cat:14:0:34 cat:14:0:35 cat:14:0:35 cat:14:0:35 cat:12:0:0 cat:12:0:0 "
+want="cat:14:0:24 cat:14:0:24 cat:14:0:25 cat:14:0:25 cat:14:0:26 cat:14:0:26 cat:14:0:27 cat:14:0:27 cat:14:0:27 cat:13:0:28 cat:13:0:28 "
 [ "$got" = "$want" ] \
-    && ok "the ladder group: LADDER, BASS, SOLO, FLUTE on engine 14 (a three-key chord at the poly cap), then the bank wraps to the KALIMBA" \
+    && ok "the ladder group: LADDER, BASS, SOLO, FLUTE on engine 14 (a three-key chord at the poly cap), then the bank steps to the VA group" \
     || bad "moog: got $got"
 n=$(grep -c '^expect sound .*: ok' "$OUT/moog.log")
 [ "$n" = 5 ] && ok "all four ladder presets and the three-key chord sound (5 of 5)" || bad "$n of 5 ladder expectations sounded"

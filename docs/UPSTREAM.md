@@ -13,6 +13,7 @@ be compared against, or rebased onto, its sources. All are GPL-3.0-only as a who
 | **Clavioline** <https://github.com/MammothCheese/clavioline> | shallow clone 2026-12-21, v1.3 (`build/upstream-survey/clavioline`) | `valve()` and `speaker()` verbatim with `SPEAKER[3][5]` from `firmware/src/clavioline.c` -> `pmfx_radio` in `firmware/src/pm_fx.c` (the RADIO world's insert stage). Nothing else |
 | **GR!MM** <https://github.com/GRiMMBIENT/grimm> | shallow clone 2026-12-21, V3.0 (`build/upstream-survey/grimm`) | `dsp.c`: the `tsvf_coef` reso clamp and `tsvf_lp`'s +4096 rounding (its rc9 fixes, marked); `pm_fx.c`: the at-rest skip after its `hall_idle`/`tape_idle` pattern; `tools/gen_pm_patches.py`: the drones group's starting values from `store.c` `SND_FACTORY`. Nothing else |
 | **FMini-1** <https://github.com/ruppert/fmini-1> | shallow clone 2026-12-21 (`build/upstream-survey/fmini-1`) | `eng_fmini.c`'s voice code verbatim -> `firmware/src/eng_moog.c` (symbols `fmini_`→`moog_`; PM adaptations in the file header); `eng_fmini_filter.h`'s ladder tables -> `firmware/src/eng_moog_filter.h` (minus the UI-only graph tables). The four presets are PM's own. Nothing else: not its UI, sequencer, arp, samples or fonts |
+| **X0X** <https://github.com/charlesvestal/fm1-x0x> | shallow clone 2026-12-21 (`build/upstream-survey/x0x`) | The JUNGLE world's tape delay and glue compressor: fixed-point ports of `fxbus.c`'s TAPE delay and `master.c`'s compressor -> `pmfx_tape` / `pmfx_pump` in `firmware/src/pm_fx.c` (adapted to PM's fixed-point mix scale and activity gate). Nothing else: not its sequencer (autonomous), 303 bass, drum voices, break-slicer, 909 samples, BB Gen generator (permission-only), dual-core code, fonts or UI |
 
 `ChoralRootFM1Designer/` supplied the approved concept art and notes, copied to
 [`../assets/purplemonkey/concept/`](../assets/purplemonkey/concept/) (see the README there). `MWaveFM1Reference/`
@@ -58,7 +59,7 @@ numbers are compared with.
 
 `firmware/src/purplemonkey.c`, `pm_engine.c`, `pm_engine.h`, `pm_out.c`, `pm_fx.c`, `pm_sound.c`, `pm_ui.c`, `pm_shim.c`, `pm_info.c`, `pm_strum.c`, `eng_moog.c`, `eng_moog_filter.h`;
 `tools/gen_pm_patches.py`, `gen_pm_sprites.py`, `pm_contact.py`, `gen.sh`; `tools/emu/pm_firmware.h`,
-`pm_emu_fw.c`, `build_pm.sh`, `test_pm.sh`, `pm_scripts.py`, `pm_wav.py`, `scripts/pm_slice.txt`, `scripts/pm_strum.txt`, `scripts/pm_radio.txt`, `scripts/pm_va.txt`, `scripts/pm_drones.txt`, `scripts/pm_moog.txt`;
+`pm_emu_fw.c`, `build_pm.sh`, `test_pm.sh`, `pm_scripts.py`, `pm_wav.py`, `scripts/pm_slice.txt`, `scripts/pm_strum.txt`, `scripts/pm_radio.txt`, `scripts/pm_va.txt`, `scripts/pm_drones.txt`, `scripts/pm_moog.txt`, `scripts/pm_jungle.txt`;
 `tests/pm_engine_test.c`, `pm_info_test.c`, `pm_moog_test.c`, `run_pm_tests.sh`; `docs/PURPLEMONKEY.md`, `UPSTREAM.md`, `baseline/`, `img/`;
 `assets/purplemonkey/`.
 

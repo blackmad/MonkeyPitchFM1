@@ -168,6 +168,20 @@ n=$(grep -c '^expect sound .*: ok' "$OUT/moog.log")
 quiet moog
 cpu moog 70 tools/emu/scripts/pm_moog.txt
 
+# the JUNGLE world (ALGORITHM +8): the tape delay (wow, flutter, saturated feedback) and the glue
+# compressor on the whole mix, after X0X; the rain bed and critters under them; the knob round wraps
+# to NIGHT, which bypasses the insert
+"$EMU" --headless --script tools/emu/scripts/pm_jungle.txt --wav "$OUT/jungle.wav" >"$OUT/jungle.log" 2>&1 \
+    && ok "jungle: exit 0 ($(grep -c '^expect .*: ok' "$OUT/jungle.log") expectations met)" || bad "jungle: exit $? (see $OUT/jungle.log)"
+got=$(grep '  pm: mode' "$OUT/jungle.log" | sed 's/.*world \([0-9]*\).*/\1/' | tr '\n' ' ')
+want="8 8 8 0 0 "
+[ "$got" = "$want" ] \
+    && ok "ALGORITHM reaches the JUNGLE world (8) and wraps round to NIGHT (0)" || bad "jungle worlds: got $got, want $want"
+n=$(grep -c '^expect sound .*: ok' "$OUT/jungle.log")
+[ "$n" = 5 ] && ok "the jungle tape+compressor and NIGHT both sound (5 of 5)" || bad "$n of 5 presses sounded"
+quiet jungle
+cpu jungle 70 tools/emu/scripts/pm_jungle.txt
+
 echo "every key, both modes, the beat off and on (pm_keys.txt)"
 run keys "$OUT/pm_keys.txt"
 n=$(grep -c '^expect sound .*: ok' "$OUT/keys.log")

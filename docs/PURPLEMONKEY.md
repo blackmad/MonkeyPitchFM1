@@ -136,7 +136,8 @@ BALLOONS (green hills under a sun, clouds; a note a balloon on a string), SPACE 
 ringed planet, shooting stars; a note a twinkling star), MEADOW (hills under a sun, butterflies; a note a flower
 growing by the pet), SNOW (snowy hills, falling flakes; a note a puff), CANYON (desert hills, a cactus, dust;
 big dry echoes), CANDY (pink hills, lollipops, sprinkles), JUNGLE (green hills, vines, rain and critters — bird
-chirps, water drops, insect shimmer, only while the toy is played), STORM (dark hills, lightning, rain and
+chirps, water drops, insect shimmer, only while the toy is played — now with a tape delay and glue compressor
+on the whole mix, after X0X: the dub echo and pump of jungle/DnB), STORM (dark hills, lightning, rain and
 rumble), SPOOKY (a green moon, ghosts), CIRCUS (red-and-cream tent stripes, confetti, fireworks) and RADIO
 (1947: sepia hills under a low sun, dust motes in the lamplight; the whole mix through a valve amplifier and a
 loudspeaker cabinet — the Clavioline's output color, ported from MammothCheese/clavioline, GPL-3.0-only). Each
@@ -439,8 +440,17 @@ Not done: the monkey, dog and llama still have the earlier, simpler choreography
    modulation noise, the filter's internal Q8 shifts and the output shift). Verified by
    `tools/emu/scripts/pm_moog.txt` (test_pm.sh: the group on engine 14, a three-key chord at the poly cap,
    the bank wrap, quiet, CPU) and `sh tests/run_pm_tests.sh`. Device build: XIP 69.1 → 70.5 %, RAM 41.5 →
-   42.5 %, POOL unchanged 77.4 %. **Phase 3 (next)**: the X0X jungle kit (tape delay + compressor, one 303,
-   808/909 kicks).
+   42.5 %, POOL unchanged 77.4 %.
+2d. **The upstream survey, phase 3a — done 2026-12-22.** The JUNGLE world gained the jungle FEEL: a tape
+   delay (`PMFX_Tape`) and a glue compressor (`PMFX_Pump`) as new master-insert stages in `pm_fx.c`, after
+   X0X (charlesvestal/fm1-x0x, GPL-3.0-only; fixed-point ports of its fxbus.c TAPE and master.c compressor).
+   The tape: a mono line (280 ms) with wow (0.5 Hz) and flutter (6.1 Hz) on the read (linearly interpolated),
+   a darker feedback loop (one-pole LP), softclip saturation and a 30 Hz DC block; the echoes fade with the
+   bed's activity gate (the toy sleeps). The compressor: a feed-forward peak follower, ~4:1 above -12 dBFS,
+   fast attack (~5 ms), slow release (~120 ms). Verified by `tools/emu/scripts/pm_jungle.txt` (test_pm.sh:
+   the world on ALGORITHM +8, the wrap to NIGHT, quiet, CPU 19 %). Device build: XIP 70.5 → 70.6 %, POOL
+   77.4 → 84.6 % (the 24.7 KB tape line), RAM unchanged. **Phase 3b (next)**: the X0X drum voices (808/909
+   kicks, clap, rim) and the 303 bass.
 3. **New friends.** Three more new pets to go, each with its own music (sprite art through the rig pipeline is
    the long pole, not code): the **raccoon** with klezmer
    (Freygish — the same intervals as Hicaz, so one scale table serves both; clarinet-ish 1:2 FM ratio, oom-pah

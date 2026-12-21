@@ -10,7 +10,8 @@
  *   insert   a master insert on the full mix (synth, drums and the voice together), between fx.c's dry+wet sum
  *            and master_out: a noise bed (rain, rumble, and JUNGLE's critters — bird chirps, water drops,
  *            insect shimmer, panned and only while the toy is played), a bitcrusher, a state-variable filter,
- *            a 4-stage phaser and RADIO's 1947 output color, each world picking its own chain and parameters
+ *            a 4-stage phaser, RADIO's 1947 output color, and JUNGLE's tape delay and glue compressor (after
+ *            X0X), each world picking its own chain and parameters
  *
  * The insert's DSP is adapted from Skiff (illuminus5/Skiff, GPL-3.0-only, same Felucca fx.c lineage): the
  * phaser is its cho_mode PHASER branch (four first-order allpasses (a + z^-1) / (1 + a z^-1) swept by the LFO,
@@ -18,7 +19,10 @@
  * with a sample-hold and a two-pole post low-pass, the filter the trapezoidal SVF of dsp.c as its ins_filter
  * runs it (LP / BP / HP from the two integrators, BP level-matched by the damping k). RADIO's output color is
  * ported from the Clavioline (MammothCheese/clavioline, GPL-3.0-only): its valve() amplifier and speaker()
- * cabinet, verbatim with their coefficients, adapted to the mix's scale (pmfx_radio below).
+ * cabinet, verbatim with their coefficients, adapted to the mix's scale (pmfx_radio below). JUNGLE's tape
+ * delay and glue compressor are fixed-point ports of X0X's fxbus.c TAPE and master.c compressor
+ * (charlesvestal/fm1-x0x, GPL-3.0-only): wow and flutter on the delay read, a saturated feedback loop, and a
+ * feed-forward peak follower (pmfx_tape / pmfx_pump below).
  *
  * Changing the world is click-free: the UI thread only posts the new world (pmfx.pending); the audio ISR
  * fades the insert's wet share to 0 over ~3 ms (PMFX_SLOPE), swaps the configuration and clears the states at
@@ -27,7 +31,8 @@
  * master_out and dsp.c's helpers are above; pm_engine.h's PM_NWORLD too). */
 
 /* ------------------------------------------------------------------ config --- */
-enum { PMFX_Crush = 1, PMFX_SVF = 2, PMFX_Phaser = 4, PMFX_Noise = 8, PMFX_Radio = 16 };   /* insert stages, in chain order */
+enum { PMFX_Crush = 1, PMFX_SVF = 2, PMFX_Phaser = 4, PMFX_Noise = 8, PMFX_Radio = 16,
+       PMFX_Tape = 32, PMFX_Pump = 64 };   /* insert stages, in chain order */
 enum { PMFX_LP, PMFX_HP };                                 /* the SVF's output */
 enum { PMFX_NZ_RAIN = 1, PMFX_NZ_RUMBLE = 2, PMFX_NZ_CRITTER = 4 };   /* the noise bed's shapes (combinable) */
 #define PMFX_GDEF 0xff                                     /* a global field: keep the captured power-on default */
@@ -44,6 +49,18 @@ enum { PMFX_NZ_RAIN = 1, PMFX_NZ_RUMBLE = 2, PMFX_NZ_CRITTER = 4 };   /* the noi
                                                             * the toy falls silent when nobody plays (the pet
                                                             * sleeps, the rain stops) */
 #define PMFX_BED_PEAK 400                                  /* a block this loud counts as "being played" */
+/* the tape delay (PMFX_Tape, after X0X's fxbus.c TAPE — charlesvestal/fm1-x0x, GPL-3.0-only): a mono line
+ * (the mix summed, the echo added back to both sides — old tape delays were mono), wow (0.5 Hz) and flutter
+ * (6.1 Hz) on the read, a darker loop (one-pole LP), softclip saturation and a 30 Hz DC block inside it,
+ * feedback past unity for the runaway dub tail. Fixed parameters: 280 ms, feedback ~0.85, medium wear. */
+#define PMFX_TAPE_LEN 12348u                               /* 280 ms at 44.1 kHz */
+#define PMFX_TAPE_FDBK 27852                               /* ~0.85 Q15 (x1.15/0.85 headroom for wear) */
+#define PMFX_TAPE_TONE 20000                               /* the loop LP coefficient, Q15 (~3 kHz) */
+#define PMFX_TAPE_WOW PMFX_HZ / 2u                         /* 0.5 Hz */
+#define PMFX_TAPE_FLUT (PMFX_HZ * 61u / 10u)               /* 6.1 Hz */
+#define PMFX_TAPE_WOW_A (FS / 200u)                        /* wow depth: ~5 ms at full (we use /4 below) */
+#define PMFX_TAPE_FLUT_A (FS / 2000u)                      /* flutter depth: ~0.5 ms */
+#define PMFX_TAPE_HP_K 188                                 /* the 30 Hz DC block, Q15 (~0.0043) */
 enum { PMFX_G_DTIME, PMFX_G_DFDBK, PMFX_G_DCOLOR, PMFX_G_RSIZE, PMFX_G_RDAMP, PMFX_G_CRATE, PMFX_G_CDEPTH,
        PMFX_NG };                                           /* the song.g globals a world owns, in row order */
 
@@ -98,11 +115,13 @@ static const pm_fx_cfg_t PM_FX_CFG[PM_NWORLD] = {
      * ~ 1.2 Hz, depth 40, send +40); a short bright sixteenth delay (colour 110, send +25); a little reverb. */
     {15, 25, 40, 0, {2, 30, 110, 80, PMFX_GDEF, 60, 40},
      PMFX_SVF, PMFX_HP, 47, 20, 0, 60, 0, 0, 0, 0, 0, 0, 0, 127},
-    /* JUNGLE: wet and green. A soft rain bed (level 10) under the critters — bird chirps, water drops,
-     * insect shimmer (PMFX_NZ_CRITTER, panned, only while played) — a short canopy slap (32nd, feedback 35,
-     * send +20) and a little reverb (+10). */
+    /* JUNGLE: wet and green, and now with the jungle FEEL — a tape delay (PMFX_Tape: wow, flutter, saturated
+     * feedback — the dub echo) and a glue compressor (PMFX_Pump) on the whole mix, after X0X (charlesvestal/
+     * fm1-x0x, GPL-3.0-only); under them the soft rain bed (level 10) and the critters — bird chirps, water
+     * drops, insect shimmer (PMFX_NZ_CRITTER, panned, only while played); a short canopy slap (32nd, feedback
+     * 35, send +20) and a little reverb (+10). */
     {10, 20, 0, 0, {3, 35, 80, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF},
-     PMFX_Noise, PMFX_LP, 0, 0, 0, 40, 0, 0, 0, 0, 0, PMFX_NZ_RAIN | PMFX_NZ_CRITTER, 10, 127},
+     PMFX_Noise | PMFX_Tape | PMFX_Pump, PMFX_LP, 0, 0, 0, 40, 0, 0, 0, 0, 0, PMFX_NZ_RAIN | PMFX_NZ_CRITTER, 10, 127},
     /* STORM: rain and thunder. The rain bed plus a low rumble bed (both shapes, level 20) under a 1.5 kHz
      * low-pass (the whole mix, rain included, muffled), fully wet; a wide reverb (size 110, send +30); the
      * delay pulled back. */
@@ -147,6 +166,15 @@ static struct {
     int32_t rx1[2][3], rx2[2][3], ry1[2][3], ry2[2][3];   /* the radio's three biquads, per channel */
     uint32_t nz[2];                      /* the noise bed's xorshift states (never 0: seeded at apply) */
     int32_t nlp[2][5], nrum[2][2];       /* .. the rain's 2 average states + 2 LPs + HP tracker, the rumble's 2 LPs */
+    /* the tape delay (PMFX_Tape): a mono line, the mix summed in, the echo back to both sides */
+    uint32_t tape_w;                     /* the write position */
+    int32_t tape_lp;                     /* the feedback loop's low-pass state */
+    int32_t tape_hp;                     /* the DC block's state */
+    uint32_t tape_wow_ph, tape_flut_ph;  /* the wow / flutter LFO phases */
+    /* the compressor (PMFX_Pump): a feed-forward glue compressor on the stereo mix */
+    int32_t pump_env;                    /* the envelope follower (peak, Q15) */
+    int32_t pump_gain;                   /* the gain now, Q15 (glides toward the target per sample) */
+    int32_t pump_target;                 /* the gain's target this block, Q15 (pmfx_pump sets it) */
     /* the critters (PMFX_NZ_CRITTER): bird chirps, water drops, insect shimmer, only while the toy is played */
     uint32_t cr_rnd;                     /* their own xorshift (never 0: seeded at apply) */
     uint32_t cr_wait;                    /* samples until the next event */
@@ -159,6 +187,8 @@ static struct {
     uint8_t cr_type;                     /* 0 none, 1 chirp, 2 drop, 3 insect */
     int16_t gdef[PMFX_NG];               /* the globals' power-on defaults (pm_fx_init captures them) */
 } pmfx;
+
+static int16_t pmfx_tape_buf[PMFX_TAPE_LEN] __attribute__((section(".pool")));   /* the tape delay's line */
 
 static const uint8_t PMFX_GID[PMFX_NG] = {G_DTIME, G_DFDBK, G_DCOLOR, G_RSIZE, G_RDAMP, G_CRATE, G_CDEPTH};
 
@@ -242,6 +272,64 @@ static int32_t pmfx_radio(int32_t x, uint32_t ch)
         y = yo;
     }
     return clamp(((y >> 8) * 640 >> 8) << 3, -262143, 262143);   /* Q15, x2.5 (AMP_OUT_Q8), back to the mix's scale */
+}
+
+/* the tape delay (PMFX_Tape), after X0X's fxbus.c TAPE (charlesvestal/fm1-x0x, GPL-3.0-only), fixed-point:
+ * the stereo mix summed to mono into the line, the echo added back to both sides. The read position walks
+ * with wow (0.5 Hz) and flutter (6.1 Hz), linearly interpolated between the line's samples; the feedback
+ * loop runs through a one-pole LP (darker each pass), softclip saturation (the tape compresses the peaks)
+ * and a 30 Hz DC block (no latch-up past unity). The feedback follows the bed's activity gate (bed_g): when
+ * the toy falls silent, the echoes fade out with it (the toy sleeps). Takes the mono sum at the mix's scale
+ * (Q18), returns the echo at the mix's scale. The line holds Q15 (int16); the loop's states are Q15. */
+static int32_t pmfx_tape(int32_t mono)
+{
+    int32_t in_q15 = clamp(mono, -262143, 262143) >> 3;   /* the mix (Q18) -> Q15 */
+    int32_t dcur = PMFX_TAPE_LEN - 2048;               /* the nominal delay, samples */
+    uint32_t wp = pmfx.tape_wow_ph + PMFX_TAPE_WOW;
+    uint32_t fp = pmfx.tape_flut_ph + PMFX_TAPE_FLUT;
+    /* the modulated delay in Q16 samples (the LFOs are Q15, the depths in samples; Q15 * samples << 1 = Q16) */
+    int32_t dmod16 = ((int32_t)dcur << 16)
+                   + ((osc_sine(wp) * (PMFX_TAPE_WOW_A / 4)) << 1)
+                   + ((osc_sine(fp) * (PMFX_TAPE_FLUT_A / 4)) << 1);
+    int32_t rp16 = ((int32_t)pmfx.tape_w << 16) - dmod16;
+    int32_t i0, i1, fr, y, s, fb;
+    int32_t fdbk = mulq15(PMFX_TAPE_FDBK, pmfx.bed_g > 0 ? pmfx.bed_g : 0);   /* the echoes fade with the bed */
+    pmfx.tape_wow_ph = wp;
+    pmfx.tape_flut_ph = fp;
+    while (rp16 < 0) rp16 += (int32_t)PMFX_TAPE_LEN << 16;
+    while (rp16 >= ((int32_t)PMFX_TAPE_LEN << 16)) rp16 -= (int32_t)PMFX_TAPE_LEN << 16;
+    i0 = rp16 >> 16;
+    fr = rp16 & 0xFFFF;
+    i1 = i0 + 1 >= (int32_t)PMFX_TAPE_LEN ? 0 : i0 + 1;
+    y = (int32_t)pmfx_tape_buf[i0] + (((int32_t)pmfx_tape_buf[i1] - (int32_t)pmfx_tape_buf[i0]) * fr >> 16);
+    /* the feedback: LP -> saturation -> DC block -> write (all Q15) */
+    pmfx.tape_lp += ((mulq15(y, fdbk) - pmfx.tape_lp) * PMFX_TAPE_TONE) >> 15;
+    s = softclip(pmfx.tape_lp);                          /* Q15 -> Q15 */
+    pmfx.tape_hp += ((s - pmfx.tape_hp) * PMFX_TAPE_HP_K) >> 15;
+    s -= pmfx.tape_hp;
+    fb = clamp(in_q15 + s, -32768, 32767);              /* the input + the fed-back echo (both Q15) */
+    pmfx_tape_buf[pmfx.tape_w] = (int16_t)fb;
+    if (++pmfx.tape_w >= PMFX_TAPE_LEN) pmfx.tape_w = 0;
+    return mulq15(y, pmfx.bed_g > 0 ? pmfx.bed_g : 0) << 3;   /* the echo also fades with the bed; Q15 -> Q18 */
+}
+
+/* the glue compressor (PMFX_Pump), after X0X's master.c compressor (charlesvestal/fm1-x0x, GPL-3.0-only),
+ * fixed-point: a feed-forward peak follower on the stereo mix, gain reduction above the threshold, fast
+ * attack (~5 ms) and a slower release (~120 ms). Called once per block with the block's peak (Q15); the
+ * per-sample gain glide happens in the insert loop. Fixed: threshold -12 dBFS, ratio ~4:1. */
+#define PMFX_PUMP_THRESH 8192                            /* -12 dBFS Q15 */
+#define PMFX_PUMP_ATK 147                                 /* attack: ~5 ms (Q15 coefficient) */
+#define PMFX_PUMP_REL 6                                   /* release: ~120 ms (Q15 coefficient) */
+static void pmfx_pump(int32_t peak)
+{
+    int32_t target = 32767;
+    pmfx.pump_env += ((peak - pmfx.pump_env) * (peak > pmfx.pump_env ? PMFX_PUMP_ATK : PMFX_PUMP_REL)) >> 15;
+    if (pmfx.pump_env > PMFX_PUMP_THRESH) {
+        int32_t over = pmfx.pump_env - PMFX_PUMP_THRESH;
+        target = 32767 - ((over * 3) >> 2);             /* ~4:1 above the threshold */
+        if (target < 8192) target = 8192;                /* max ~12 dB reduction */
+    }
+    pmfx.pump_target = target;
 }
 
 /* one noise-bed sample, per channel: xorshift32 white noise through the world's shape — RAIN: two moving
@@ -415,6 +503,15 @@ static void pm_fx_apply(void)
     pmfx.cr_type = 0;                            /* the critters start fresh, the first soon after playing */
     pmfx.cr_wait = PMFX_MS(400u);
     pmfx.cr_rnd = 0x2545F491u;                   /* xorshift must not start at 0 */
+    pmfx.tape_w = 0;                             /* the tape delay starts fresh */
+    pmfx.tape_lp = 0;
+    pmfx.tape_hp = 0;
+    pmfx.tape_wow_ph = 0;
+    pmfx.tape_flut_ph = 0;
+    memset(pmfx_tape_buf, 0, sizeof pmfx_tape_buf);
+    pmfx.pump_env = 0;                           /* the compressor starts at unity */
+    pmfx.pump_gain = 32767;
+    pmfx.pump_target = 32767;
 }
 
 /* at rest (GR!MM's "off costs nothing" — hall.c's hall_idle / tape.c's tape_idle pattern, adapted to a master
@@ -439,6 +536,8 @@ static int pmfx_at_rest(int32_t pk)
             if (pmfx.rx1[ch][k] || pmfx.rx2[ch][k] || pmfx.ry1[ch][k] || pmfx.ry2[ch][k])
                 return 0;
     }
+    if (pmfx.tape_lp || pmfx.tape_hp || pmfx.pump_env > 16 || pmfx.pump_gain != 32767 || pmfx.pump_target != 32767)
+        return 0;
     return 1;
 }
 
@@ -496,9 +595,22 @@ static void pm_fx_process(uint32_t n)
         else
             pmfx.cr_wait = PMFX_CR_RETRY;
     }
+    /* the compressor's block-level envelope (once per block, before the per-sample loop) */
+    if (c->insert & PMFX_Pump) {
+        int32_t pk = 0, a;
+        for (i = 0; i < n; i++) {
+            a = mix_l[i] < 0 ? -mix_l[i] : mix_l[i];
+            if (a > pk) pk = a;
+            a = mix_r[i] < 0 ? -mix_r[i] : mix_r[i];
+            if (a > pk) pk = a;
+        }
+        pmfx_pump(pk >> 3);                           /* the mix (Q18) -> Q15 */
+    }
     for (i = 0; i < n; i++) {
-        int32_t bt, cm = 0, cl = 0, cr = 0;
+        int32_t bt, cm = 0, cl = 0, cr = 0, tape_echo = 0;
         pmfx.w += clamp(pmfx.w_target - pmfx.w, -PMFX_SLOPE, PMFX_SLOPE);
+        if (c->insert & PMFX_Pump)
+            pmfx.pump_gain += clamp(pmfx.pump_target - pmfx.pump_gain, -PMFX_SLOPE, PMFX_SLOPE);
         bt = pmfx.bed_idle < PMFX_BED_HOLD ? 32768 : 0;  /* the bed follows the playing, not the world's fade */
         pmfx.bed_g += clamp(bt - pmfx.bed_g, -PMFX_SLOPE, PMFX_SLOPE);
         pmfx.lfo += pmfx.lfo_inc;
@@ -508,6 +620,9 @@ static void pm_fx_process(uint32_t n)
                 cl = mulq15(cm, 32768 - (int32_t)pmfx.cr_pan);
                 cr = mulq15(cm, (int32_t)pmfx.cr_pan);
             }
+        }
+        if (c->insert & PMFX_Tape) {                  /* the tape: the mono sum in, the echo to both sides */
+            tape_echo = pmfx_tape((mix_l[i] + mix_r[i]) >> 1);
         }
         for (ch = 0; ch < 2; ch++) {
             int32_t *b = ch ? mix_r : mix_l;
@@ -523,6 +638,10 @@ static void pm_fx_process(uint32_t n)
                 x = pmfx_phaser(x, pmfx.phs[ch], &pmfx.phy[ch]);
             if (c->insert & PMFX_Radio)
                 x = pmfx_radio(x, (uint32_t)ch);
+            if (c->insert & PMFX_Tape)
+                x += tape_echo;
+            if (c->insert & PMFX_Pump)
+                x = (mulq15(clamp(x, -262143, 262143) >> 3, pmfx.pump_gain)) << 3;
             b[i] = dry + mulq15(x - dry, pmfx.w);
         }
     }

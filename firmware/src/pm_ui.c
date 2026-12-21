@@ -1156,10 +1156,27 @@ static void pm_ui_init(void)
     memset(&pu, 0, sizeof pu);
     palette_set(PM_PALETTE);                      /* (main.c's settings_init set the stored one: there is none) */
     pm_led_init();
+    /* the power-on pet: a different animal each time, from the battery ADC's low bits (thermal noise —
+     * fm1_adc_init ran in main.c). Read it eight times, XOR the low nibbles: a fair pick of PM_NPET.
+     * The emulator overrides this (PM_STARTUP_PET_OVERRIDE) so its scripted tests stay deterministic. */
+#ifdef PM_STARTUP_PET_OVERRIDE
+    pm_startup_pet = PM_STARTUP_PET_OVERRIDE;
+#else
+    {
+        uint32_t seed = 0, k;
+        for (k = 0; k < 8u; k++) {
+            int32_t v = fm1_adc_read(FM1_ADC_BATT);
+            if (v >= 0)
+                seed ^= (uint32_t)v;
+        }
+        seed ^= fm1_ms;                           /* the boot time's low bits too (clock jitter) */
+        pm_startup_pet = (uint8_t)(seed % PM_NPET);
+    }
+#endif
     pm_sound_init();
-    pm_out_init();
+    pm_out_init();                                /* pm_init reads pm_startup_pet */
     pu.mode = PM_SYNTH;
-    pu.pet = PM_CAT;
+    pu.pet = pm_startup_pet;
     for (i = 0; i < PM_NKNOB; i++)
         pu.knob[i] = (int8_t)pm_knob_def(i, pu.pet);
     pm_fx_init((uint32_t)pu.knob[PM_K_WORLD]);   /* the world's audio chain (after pm_sound_init's defaults) */

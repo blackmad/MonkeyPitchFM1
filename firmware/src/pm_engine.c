@@ -19,6 +19,7 @@ const pm_knob_t PM_KNOB[PM_NKNOB] = {{-8, 8, 0, 0}, {0, 6, 2, 0}, {0, 8, 0, 0}, 
                                      {-8, 8, 0, 0}, {0, 8, 0, 0}, {-8, 8, 0, 0}, {-8, 8, 0, 0}, {0, PM_NWORLD - 1, 0, 1}};
 const uint8_t PM_WORLD_HOME[PM_NPET] = {[PM_MONKEY] = 4, [PM_CAT] = 0, [PM_DOG] = 2, [PM_LLAMA] = 3, [PM_BIRD] = 4,
     [PM_STORK] = 4, [PM_FROG] = 8};   /* the frog lives in the JUNGLE */
+uint8_t pm_startup_pet = PM_CAT;       /* the power-on pet; pm_ui_init picks it from ADC noise before pm_out_init */
 
 /* the scales: the white keys climb them from the root (pm_key_note). The makams sit on D so one tonic drone
  * (PM_PROG's root 2) serves all three; their cents are per preset in the sound layer (PM_PRESET_FINE), not
@@ -702,7 +703,7 @@ void pm_init(pm_t *pm, const pm_out_t *out, void *ud)
     pm->out = out;
     pm->ud = ud;
     pm->mode = PM_SYNTH;
-    pm->pet = PM_CAT;
+    pm->pet = pm_startup_pet;
     pm->style = PM_ST_KEYS;
     pm_home(pm);
     pm->t_samples = 1;

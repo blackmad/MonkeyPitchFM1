@@ -6,6 +6,7 @@
 
 /* -------------------------------------------------------- time --- */
 #define FM1_TICKS_PER_US 1u                       /* fm1_ticks: microseconds */
+#define PM_STARTUP_PET_OVERRIDE 1                 /* the emulator always starts on the cat (PM_CAT=1; deterministic tests) */
 static uint64_t emu_t0_ns;
 static volatile uint32_t emu_sim_us;              /* --bench: simulated time */
 static uint8_t emu_sim;

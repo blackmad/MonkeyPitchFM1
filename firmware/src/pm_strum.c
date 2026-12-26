@@ -17,12 +17,12 @@ enum { PM_CH_MAJ, PM_CH_MIN, PM_CH_7, PM_CH_MAJ7, PM_CH_MIN7, PM_CH_DIM, PM_CH_A
 /* fold() — FoMni, verbatim: the pitch at or above lo whose pitch class is pc */
 static int pm_strum_fold(int pc, int lo) { return lo + (((pc - lo) % 12) + 12) % 12; }
 
-/* a pet's chord: {root (semitones above C), type} — consonant triads; the llama's add9 for its dreamy space,
- * the stork's D major inside its Hicaz (D, F#, A are all in the scale) */
+/* a pet's chord: {root (semitones above C), type} — distinct consonant colors per pet: sunny triads,
+ * warm 7ths, open sus4 / add9 voicings, and the stork's D major inside Hicaz (D minor in Ussak) */
 static const uint8_t PM_STRUM_CHORD[PM_NPET][2] = {
-    [PM_MONKEY] = {0, PM_CH_MAJ}, [PM_CAT] = {9, PM_CH_MIN}, [PM_DOG] = {5, PM_CH_MAJ},
-    [PM_LLAMA] = {2, PM_CH_ADD9}, [PM_BIRD] = {7, PM_CH_MAJ}, [PM_STORK] = {2, PM_CH_MAJ},
-    [PM_FROG] = {0, PM_CH_ADD9}, [PM_OWL] = {9, PM_CH_MIN}, [PM_TURTLE] = {0, PM_CH_MAJ}};
+    [PM_MONKEY] = {0, PM_CH_MAJ}, [PM_CAT] = {9, PM_CH_MIN7}, [PM_DOG] = {5, PM_CH_MAJ},
+    [PM_LLAMA] = {2, PM_CH_ADD9}, [PM_BIRD] = {7, PM_CH_SUS4}, [PM_STORK] = {2, PM_CH_MAJ},
+    [PM_FROG] = {0, PM_CH_ADD9}, [PM_OWL] = {5, PM_CH_MAJ7}, [PM_TURTLE] = {0, PM_CH_MAJ7}};
 
 /* a white key's natural pitch (F3 = 53 .. G5 = 79) */
 static uint32_t pm_strum_natural(uint32_t white)
@@ -34,10 +34,12 @@ static uint32_t pm_strum_natural(uint32_t white)
 uint32_t pm_strum_note(const pm_t *pm, uint32_t key)
 {
     const uint8_t *ch = PM_STRUM_CHORD[pm->pet % PM_NPET];
-    int root = ch[0], p = (int)pm_strum_natural(pm_white_key(key % PM_NKEY));
+    int root = ch[0], ctype = ch[1], p = (int)pm_strum_natural(pm_white_key(key % PM_NKEY));
     int best = p, bestd = 99, i;
+    if (pm->pet == PM_STORK && pm->scale == PM_SC_USSAK)
+        ctype = PM_CH_MIN;                    /* Ussak has F natural (D minor triad) instead of F# */
     for (i = 0; i < 3; i++) {                 /* the chord tone nearest the key's own pitch (within a tritone) */
-        int c = pm_strum_fold(root + PM_STRUM_TONES[ch[1] % 9u][i], p - 6);
+        int c = pm_strum_fold(root + PM_STRUM_TONES[ctype % 9u][i], p - 6);
         int d = c - p;
         if (d < 0)
             d = -d;

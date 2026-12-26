@@ -1,0 +1,75 @@
+{
+ "head_shape": {
+  "file": "head_shape.png",
+  "canvas": [
+   54,
+   50
+  ],
+  "pivot": [
+   27,
+   42
+  ]
+ },
+ "layers": {
+  "eyes": {
+   "canvas": [
+    54,
+    50
+   ],
+   "pivot": [
+    27,
+    42
+   ],
+   "default": "open",
+   "frames": {
+    "open": "eyes_open.png",
+    "blink": "eyes_blink.png",
+    "happy": "eyes_happy.png",
+    "surprised": "eyes_surprised.png"
+   }
+  },
+  "mouth": {
+   "canvas": [
+    54,
+    50
+   ],
+   "pivot": [
+    27,
+    42
+   ],
+   "default": "smile",
+   "frames": {
+    "smile": "mouth_smile.png",
+    "sing": "mouth_sing.png",
+    "happy": "mouth_happy.png",
+    "sleepy": "mouth_sleepy.png"
+   }
+  }
+ },
+ "expressions": {
+  "neutral": {
+   "eyes": "open",
+   "mouth": "smile"
+  },
+  "blink": {
+   "eyes": "blink",
+   "mouth": "smile"
+  },
+  "happy": {
+   "eyes": "happy",
+   "mouth": "happy"
+  },
+  "sing": {
+   "eyes": "open",
+   "mouth": "sing"
+  },
+  "surprised": {
+   "eyes": "surprised",
+   "mouth": "sing"
+  },
+  "sleepy": {
+   "eyes": "blink",
+   "mouth": "sleepy"
+  }
+ }
+}

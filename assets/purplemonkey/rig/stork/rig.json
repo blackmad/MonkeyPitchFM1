@@ -1,13 +1,13 @@
 {
- "note": "the stork's pixel-art rig: tools/make_rig_stork_pixel.py from parts-source-pixel-v1.png (nano banana + flat post-process). Angles in degrees, clockwise on the screen, relative to the parent.",
- "feet": 43,
+ "note": "Istanbul white stork (leylek) storybook pixel-art rig with curved neck, planted 2-bone legs, and modular face layers.",
+ "feet": 52,
  "parts": [
   {
    "name": "body",
    "file": "body.png",
    "pivot": [
-    28,
-    48
+    29,
+    36
    ],
    "parent": null,
    "at": null
@@ -16,283 +16,309 @@
    "name": "tail",
    "file": "tail.png",
    "pivot": [
-    22,
-    16
+    19,
+    10
    ],
    "parent": "body",
    "at": [
-    6,
-    42
-   ]
-  },
-  {
-   "name": "arm_l",
-   "file": "arm_l.png",
-   "pivot": [
-    43,
-    8
-   ],
-   "parent": "body",
-   "at": [
-    10,
-    18
-   ]
-  },
-  {
-   "name": "leg_l",
-   "file": "leg_l.png",
-   "pivot": [
-    9,
-    4
-   ],
-   "parent": "body",
-   "at": [
-    20,
-    48
-   ]
-  },
-  {
-   "name": "leg_r",
-   "file": "leg_r.png",
-   "pivot": [
-    7,
-    4
-   ],
-   "parent": "body",
-   "at": [
-    36,
-    48
-   ]
-  },
-  {
-   "name": "head",
-   "file": "head.png",
-   "pivot": [
-    14,
-    33
-   ],
-   "parent": "body",
-   "at": [
-    44,
-    6
+    13,
+    36
    ]
   },
   {
    "name": "arm_r",
    "file": "arm_r.png",
    "pivot": [
-    5,
-    7
+    10,
+    10
    ],
    "parent": "body",
    "at": [
-    47,
-    25
+    34,
+    17
+   ]
+  },
+  {
+   "name": "upper_leg_l",
+   "file": "upper_leg_l.png",
+   "pivot": [
+    7,
+    5
+   ],
+   "parent": "body",
+   "at": [
+    22,
+    41
+   ]
+  },
+  {
+   "name": "lower_leg_l",
+   "file": "lower_leg_l.png",
+   "pivot": [
+    6,
+    4
+   ],
+   "parent": "upper_leg_l",
+   "at": [
+    7,
+    23
+   ]
+  },
+  {
+   "name": "foot_l",
+   "file": "foot_l.png",
+   "pivot": [
+    8,
+    4
+   ],
+   "parent": "lower_leg_l",
+   "at": [
+    6,
+    24
+   ]
+  },
+  {
+   "name": "upper_leg_r",
+   "file": "upper_leg_r.png",
+   "pivot": [
+    7,
+    5
+   ],
+   "parent": "body",
+   "at": [
+    36,
+    41
+   ]
+  },
+  {
+   "name": "lower_leg_r",
+   "file": "lower_leg_r.png",
+   "pivot": [
+    6,
+    4
+   ],
+   "parent": "upper_leg_r",
+   "at": [
+    7,
+    23
+   ]
+  },
+  {
+   "name": "foot_r",
+   "file": "foot_r.png",
+   "pivot": [
+    8,
+    4
+   ],
+   "parent": "lower_leg_r",
+   "at": [
+    6,
+    24
+   ]
+  },
+  {
+   "name": "neck",
+   "file": "neck.png",
+   "pivot": [
+    13,
+    36
+   ],
+   "parent": "body",
+   "at": [
+    37,
+    13
+   ]
+  },
+  {
+   "name": "head_shape",
+   "file": "head_shape.png",
+   "pivot": [
+    21,
+    31
+   ],
+   "parent": "neck",
+   "at": [
+    13,
+    9
+   ]
+  },
+  {
+   "name": "eyes",
+   "file": "eyes_open.png",
+   "pivot": [
+    21,
+    31
+   ],
+   "parent": "head_shape",
+   "at": [
+    21,
+    31
+   ]
+  },
+  {
+   "name": "mouth",
+   "file": "mouth_smile.png",
+   "pivot": [
+    21,
+    31
+   ],
+   "parent": "head_shape",
+   "at": [
+    21,
+    31
+   ]
+  },
+  {
+   "name": "arm_l",
+   "file": "arm_l.png",
+   "pivot": [
+    30,
+    11
+   ],
+   "parent": "body",
+   "at": [
+    28,
+    18
    ]
   }
  ],
  "order": [
   "tail",
-  "arm_l",
-  "leg_l",
-  "leg_r",
+  "arm_r",
+  "upper_leg_l",
+  "lower_leg_l",
+  "foot_l",
+  "upper_leg_r",
+  "lower_leg_r",
+  "foot_r",
+  "neck",
   "body",
-  "head",
-  "arm_r"
+  "arm_l",
+  "head_shape",
+  "eyes",
+  "mouth"
  ],
  "anims": {
   "idle": [
    {
-    "ms": 1400,
+    "ms": 1300,
     "root": [
      0,
      0
     ],
     "a": {
-     "head": -3,
-     "arm_l": 3,
-     "arm_r": -3,
-     "tail": -4
+     "neck": -3,
+     "head_shape": 3,
+     "arm_l": 2,
+     "arm_r": -2,
+     "tail": -3
     }
    },
    {
-    "ms": 1400,
+    "ms": 1300,
     "root": [
      0,
-     2
+     1
     ],
     "a": {
-     "head": 3,
+     "neck": 4,
+     "head_shape": -4,
      "arm_l": 6,
      "arm_r": -6,
      "tail": 4
-    }
-   },
-   {
-    "ms": 400,
-    "root": [
-     0,
-     0
-    ],
-    "a": {
-     "head": 10,
-     "arm_l": 8,
-     "arm_r": -8
-    }
-   },
-   {
-    "ms": 300,
-    "root": [
-     0,
-     0
-    ],
-    "a": {
-     "head": -6,
-     "arm_l": 3,
-     "arm_r": -3
-    }
-   },
-   {
-    "ms": 500,
-    "root": [
-     0,
-     0
-    ],
-    "a": {
-     "head": 0,
-     "arm_l": 3,
-     "arm_r": -3
     }
    }
   ],
   "play": [
    {
-    "ms": 180,
+    "ms": 240,
     "root": [
-     0,
-     4
+     -2,
+     2
     ],
     "a": {
      "body": -3,
-     "head": 6,
-     "arm_l": 45,
-     "arm_r": -15,
-     "leg_l": 5,
-     "leg_r": -3,
-     "tail": 12
+     "neck": -8,
+     "head_shape": 10,
+     "arm_l": 28,
+     "arm_r": -22,
+     "tail": 10
     }
    },
    {
-    "ms": 180,
+    "ms": 240,
     "root": [
-     0,
-     -4
-    ],
-    "a": {
-     "body": 0,
-     "head": -3,
-     "arm_l": 12,
-     "arm_r": -45,
-     "leg_l": 0,
-     "leg_r": 0,
-     "tail": -6
-    }
-   },
-   {
-    "ms": 180,
-    "root": [
-     0,
-     4
+     2,
+     1
     ],
     "a": {
      "body": 3,
-     "head": -5,
-     "arm_l": 15,
-     "arm_r": -40,
-     "leg_l": 3,
-     "leg_r": -5,
-     "tail": -12
-    }
-   },
-   {
-    "ms": 180,
-    "root": [
-     0,
-     -4
-    ],
-    "a": {
-     "body": 0,
-     "head": 3,
-     "arm_l": 50,
-     "arm_r": -12,
-     "leg_l": 0,
-     "leg_r": 0,
-     "tail": 6
+     "neck": 8,
+     "head_shape": -8,
+     "arm_l": 12,
+     "arm_r": -34,
+     "tail": -8
     }
    }
   ],
   "dance": [
    {
-    "ms": 160,
+    "ms": 200,
     "root": [
-     -6,
-     0
+     -3,
+     3
     ],
     "a": {
-     "body": -6,
-     "head": -5,
-     "arm_l": 100,
-     "arm_r": -90,
-     "leg_l": 14,
-     "leg_r": -4,
-     "tail": 18
+     "body": -5,
+     "neck": -12,
+     "head_shape": 12,
+     "arm_l": 46,
+     "arm_r": -40,
+     "tail": 14
     }
    },
    {
-    "ms": 160,
+    "ms": 180,
     "root": [
      0,
-     -8
+     -3
     ],
     "a": {
      "body": 0,
-     "head": 0,
-     "arm_l": 80,
-     "arm_r": -80,
-     "leg_l": -6,
-     "leg_r": 6,
+     "neck": 4,
+     "head_shape": -4,
+     "arm_l": 32,
+     "arm_r": -32,
      "tail": 0
     }
    },
    {
-    "ms": 160,
+    "ms": 200,
     "root": [
-     6,
-     0
+     3,
+     3
     ],
     "a": {
-     "body": 6,
-     "head": 5,
-     "arm_l": 90,
-     "arm_r": -100,
-     "leg_l": 4,
-     "leg_r": -14,
-     "tail": -18
+     "body": 5,
+     "neck": 12,
+     "head_shape": -10,
+     "arm_l": 40,
+     "arm_r": -46,
+     "tail": -14
     }
    },
    {
-    "ms": 160,
+    "ms": 180,
     "root": [
      0,
-     -8
+     -3
     ],
     "a": {
      "body": 0,
-     "head": 0,
-     "arm_l": 80,
-     "arm_r": -80,
-     "leg_l": -6,
-     "leg_r": 6,
+     "neck": -4,
+     "head_shape": 4,
+     "arm_l": 32,
+     "arm_r": -32,
      "tail": 0
     }
    }

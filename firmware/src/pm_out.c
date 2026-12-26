@@ -38,9 +38,9 @@ static uint32_t kb_out_tick;                     /* (audio.c: seq.c's key latenc
 #ifndef PM_DRUM_SEND
 #define PM_DRUM_SEND 2600                        /* Q15: a little of the room */
 #endif
-/* a pet's kit (tools/build.py: pm_drumkits.h = VINTAGE, LATIN, 808, JAZZ, JUNGLE) */
-static const uint8_t PM_PET_KIT[PM_NPET] = {[PM_MONKEY] = 1, [PM_CAT] = 0, [PM_DOG] = 2, [PM_LLAMA] = 3, [PM_BIRD] = 1,
-    [PM_STORK] = 1, [PM_FROG] = 4, [PM_OWL] = 0, [PM_TURTLE] = 3};   /* owl: VINTAGE, turtle: JAZZ */
+/* a pet's kit (tools/build.py: pm_drumkits.h = VINTAGE, LATIN, 808, JAZZ, JUNGLE, DARBUKA, TOYBOX) */
+static const uint8_t PM_PET_KIT[PM_NPET] = {[PM_MONKEY] = 1, [PM_CAT] = 0, [PM_DOG] = 2, [PM_LLAMA] = 3, [PM_BIRD] = 6,
+    [PM_STORK] = 5, [PM_FROG] = 4, [PM_OWL] = 0, [PM_TURTLE] = 3};   /* bird: TOYBOX, stork: DARBUKA, owl: VINTAGE, turtle: JAZZ */
 static struct {
     dsv_t ds[PM_NDRUM];
     uint8_t on[PM_NDRUM], lane[PM_NDRUM];
@@ -96,6 +96,14 @@ static void pmd_all_off(void)
         if (pmd.on[i])
             pmd_cut(i);
 }
+/* gentle per-lane stereo pan (Q15 left gain; right = 65536 - left; 32768 = center, mono-sum invariant):
+ * kicks/snares centered, percussion spread slightly L/R for headphone width */
+static const uint16_t PM_DRUM_PAN[PM_NLANE] = {
+    [PM_L_KICK] = 32768, [PM_L_SNARE] = 32768, [PM_L_CLAP] = 34400, [PM_L_CHH] = 27800,
+    [PM_L_OHH] = 26200,  [PM_L_TOMLO] = 38500, [PM_L_TOMHI] = 27000, [PM_L_CRASH] = 39300,
+    [PM_L_RIDE] = 26200, [PM_L_SHAKER] = 38500,[PM_L_CONGA] = 28600, [PM_L_RIM] = 36800,
+    [PM_L_COWBELL] = 27800, [PM_L_CLAVE] = 37600, [PM_L_KICK2] = 32768, [PM_L_SNARE2] = 32768,
+};
 /* into fx.c's dry mix and reverb send (n <= CTL) */
 static void pmd_mix(int32_t *ml, int32_t *mr, int32_t *rev, uint32_t n)
 {
@@ -107,17 +115,20 @@ static void pmd_mix(int32_t *ml, int32_t *mr, int32_t *rev, uint32_t n)
         pmd.tail -= pmd.tail / 16 + (pmd.tail > 0 ? 1 : -1);
     }
     for (k = 0; k < PM_NDRUM; k++) {
+        uint32_t gl, gr;
         if (!pmd.on[k])
             continue;
         if (!ds_render(&pmd.ds[k], pmd_buf, n))
             pmd.on[k] = 0;
+        gl = PM_DRUM_PAN[pmd.lane[k] % PM_NLANE];
+        gr = 65536u - gl;
         for (i = 0; i < n; i++) {
             int32_t s = mulq15(clamp(pmd_buf[i], -60000, 60000), PM_DRUM_LEVEL);
             pmd.last[k] = s;
             if (s > pk || -s > pk)
                 pk = s < 0 ? -s : s;
-            ml[i] += s;
-            mr[i] += s;
+            ml[i] += (s * (int32_t)gl) >> 15;
+            mr[i] += (s * (int32_t)gr) >> 15;
             rev[i] += mulq15(s, PM_DRUM_SEND);
         }
         if (!pmd.on[k]) {
@@ -219,7 +230,7 @@ static void pm_midi_in(void)
 
 /* the UI's events (main loop -> ISR). A full ring loses the event: a lost key-up would be a stuck note, so the UI
  * retries key events until they fit (pm_ui.c) */
-enum { PME_KEY, PME_MODE, PME_BEAT, PME_PET, PME_KNOB, PME_HOME, PME_PANIC, PME_STYLE, PME_SAY };
+enum { PME_KEY, PME_MODE, PME_BEAT, PME_PET, PME_KNOB, PME_HOME, PME_PANIC, PME_STYLE, PME_SAY, PME_CHROM };
 typedef struct { uint8_t op, a; int16_t v; } pm_ev_t;
 #define PM_EVQ 64u                               /* a power of two */
 static pm_ev_t pm_evq[PM_EVQ];
@@ -250,6 +261,7 @@ static void pm_apply(const pm_ev_t *e)
     case PME_KNOB: pm_set_knob(&pm, e->a, e->v); break;
     case PME_HOME: pm_home(&pm); break;
     case PME_STYLE: pm_set_style(&pm, e->a); break;
+    case PME_CHROM: pm_set_chrom(&pm, e->a); break;
     case PME_SAY: pm_speech_say(e->a); pm_said.n++; pm_said.word = (uint8_t)e->a; break;
     case PME_PANIC:
         pm_panic(&pm);
@@ -306,6 +318,7 @@ static void pm_out_init(void)                    /* power-on (the audio ISR may 
 
 /* the audio ISR, once per CTL-sample block, before the block renders */
 static int16_t pm_sound_seen = -1;               /* the last preset whose scale and tuning map were applied */
+static int8_t pm_chrom_seen = -1;                /* the last chromatic flag applied to the tuning map */
 static void pm_audio_block(uint32_t n)
 {
     uint32_t w = pm_evq_w;
@@ -315,12 +328,13 @@ static void pm_audio_block(uint32_t n)
         pm_apply(&pm_evq[pm_evq_r % PM_EVQ]);
         pm_evq_r++;
     }
-    if (pm.knob[PM_K_SOUND] != pm_sound_seen) {  /* the preset changed (a knob, a pet, HOME, boot): the scale
-                                                  * and the tuning map follow it, like the engine does */
+    if (pm.knob[PM_K_SOUND] != pm_sound_seen || (int8_t)pm.chrom != pm_chrom_seen) {
+        /* the preset or 12-tone toggle changed: apply scale and tuning map (equal temperament in 12-tone) */
         uint32_t s = (uint32_t)pm.knob[PM_K_SOUND] % PM_NPRESET;
         pm_sound_seen = pm.knob[PM_K_SOUND];
+        pm_chrom_seen = (int8_t)pm.chrom;
         pm_set_scale(&pm, PM_PRESET_SCALE[s]);
-        voice_fine_map_set(PM_PART, PM_PRESET_FINE[s]);
+        voice_fine_map_set(PM_PART, pm.chrom ? PM_PRESET_FINE[0] : PM_PRESET_FINE[s]);
     }
     pm_midi_in();
     pm_samples += n;
@@ -329,7 +343,7 @@ static void pm_audio_block(uint32_t n)
 
 /* ------------------------------------------------------- what the UI reads --- */
 typedef struct {
-    uint8_t mode, pet, beat, step, style, tune_i;
+    uint8_t mode, pet, beat, step, style, tune_i, chrom;
     uint16_t bar_q16;                            /* where the clock is in the four beats (a bar) it is in, / 65536 */
     int8_t knob[PM_NKNOB];
     uint32_t held, voiced;                       /* the keys the engine holds, and those whose note sounds */
@@ -351,6 +365,7 @@ static void pm_snapshot(void)
     pm_snap.step = pm.step;
     pm_snap.style = pm.style;
     pm_snap.tune_i = pm.tune_i;
+    pm_snap.chrom = pm.chrom;
     pm_snap.bar_q16 = (uint16_t)(((pm.step % 16u) * 256u + pm.pos / (pm_step_len(&pm, pm.step) / 256u + 1u)) * 16u);
     memcpy(pm_snap.knob, pm.knob, sizeof pm_snap.knob);
     pm_snap.held = pm.held;

@@ -1,0 +1,121 @@
+{
+ "head_shape": {
+  "file": "head_shape.png",
+  "canvas": [
+   56,
+   48
+  ],
+  "pivot": [
+   28,
+   41
+  ]
+ },
+ "layers": {
+  "eyes": {
+   "canvas": [
+    56,
+    48
+   ],
+   "pivot": [
+    28,
+    41
+   ],
+   "default": "open",
+   "frames": {
+    "open": "eyes_open.png",
+    "blink": "eyes_blink.png",
+    "happy": "eyes_happy.png",
+    "surprised": "eyes_surprised.png"
+   }
+  },
+  "mouth": {
+   "canvas": [
+    56,
+    48
+   ],
+   "pivot": [
+    28,
+    41
+   ],
+   "default": "smile",
+   "frames": {
+    "smile": "mouth_smile.png",
+    "sing": "mouth_sing.png",
+    "happy": "mouth_happy.png",
+    "sleepy": "mouth_sleepy.png"
+   }
+  },
+  "ear_l": {
+   "canvas": [
+    28,
+    28
+   ],
+   "pivot": [
+    19,
+    20
+   ],
+   "default": "relaxed",
+   "frames": {
+    "relaxed": "ear_l_relaxed.png",
+    "perk": "ear_l_perk.png",
+    "droop": "ear_l_droop.png",
+    "flick": "ear_l_flick.png"
+   }
+  },
+  "ear_r": {
+   "canvas": [
+    28,
+    28
+   ],
+   "pivot": [
+    8,
+    20
+   ],
+   "default": "relaxed",
+   "frames": {
+    "relaxed": "ear_r_relaxed.png",
+    "perk": "ear_r_perk.png",
+    "droop": "ear_r_droop.png",
+    "flick": "ear_r_flick.png"
+   }
+  }
+ },
+ "expressions": {
+  "neutral": {
+   "eyes": "open",
+   "mouth": "smile",
+   "ear_l": "relaxed",
+   "ear_r": "relaxed"
+  },
+  "blink": {
+   "eyes": "blink",
+   "mouth": "smile",
+   "ear_l": "relaxed",
+   "ear_r": "relaxed"
+  },
+  "happy": {
+   "eyes": "happy",
+   "mouth": "happy",
+   "ear_l": "perk",
+   "ear_r": "perk"
+  },
+  "sing": {
+   "eyes": "open",
+   "mouth": "sing",
+   "ear_l": "flick",
+   "ear_r": "flick"
+  },
+  "surprised": {
+   "eyes": "surprised",
+   "mouth": "sing",
+   "ear_l": "perk",
+   "ear_r": "perk"
+  },
+  "sleepy": {
+   "eyes": "blink",
+   "mouth": "sleepy",
+   "ear_l": "droop",
+   "ear_r": "droop"
+  }
+ }
+}

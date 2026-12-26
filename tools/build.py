@@ -53,10 +53,10 @@ SDK_SHA256 = {
     "cfg/eq_cfg_hw.bin": "41167491bffed4651750719c973d2758adeb9021a5670d02d6a53c85ed80ea7d",
 }
 
-# PurpleMonkey FM-1: the unit is firmware/src/purplemonkey.c, identity FM-1_927. FM1_UNIT=choralroot builds the
-# ChoralRoot unit this tree was forked from (identity FM-1_920), unchanged: the baseline to compare sizes against
+# PurpleMonkey FM-1: the unit is firmware/src/purplemonkey.c, identity FM-1_938 (distinct from upstream FM-1_927).
+# FM1_UNIT=choralroot builds the ChoralRoot unit this tree was forked from (identity FM-1_920), unchanged.
 UNIT = os.environ.get("FM1_UNIT", "purplemonkey")   # firmware/src/UNIT.c; outputs build/UNIT.{bin,elf,dis,fwsc}
-PRODUCT = {"purplemonkey": "FM-1_927", "choralroot": "FM-1_920"}[UNIT]   # package identity (constant, releases too)
+PRODUCT = {"purplemonkey": "FM-1_938", "choralroot": "FM-1_920"}[UNIT]   # package identity (constant, releases too)
 VERSION_NAME = {"purplemonkey": "PurpleMonkey", "choralroot": "ChoralRoot"}[UNIT]
 VERSION = None                      # FELUCCA_VERSION for release builds (default: the unit's own)
 XIP_LEN, RAM_LEN, POOL_LEN, NOINIT_LEN = 0x8DFBC, 96 * 1024, 0x54000, 0x3D50   # firmware/app.ld
@@ -115,7 +115,7 @@ def generate():
             [tools / "gen_cz1_factory.py", GEN / "melodee_cz1.h"],   # CZ-1: Casio's 64 tones (Melodee's)
             [tools / "gen_samples.py", GEN / "felucca_samples.h"],
             # PurpleMonkey's: SLOOP's synthesised kits (a curated few), the bank of FM6 voices, the pets' sprites
-            [tools / "gen_drumkits.py", GEN / "pm_drumkits.h", "--kits", "VINTAGE,LATIN,808,JAZZ,JUNGLE"],
+            [tools / "gen_drumkits.py", GEN / "pm_drumkits.h", "--kits", "VINTAGE,LATIN,808,JAZZ,JUNGLE,DARBUKA,TOYBOX"],
             [tools / "gen_pm_patches.py", GEN / "pm_fm6.h"],
             [tools / "gen_pm_sprites.py", GEN / "pm_sprites.h", "--names-only"],
             [tools / "gen_pm_rig.py", GEN / "pm_rig.h"]]       # the rigs of assets/purplemonkey/rig/

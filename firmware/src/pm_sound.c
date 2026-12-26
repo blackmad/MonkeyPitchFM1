@@ -86,7 +86,8 @@ static void pm_sound_e_load(uint32_t preset, int32_t tone, int32_t length, int32
 }
 
 /* the engine's pet and knobs as the snapshot has them -> the part (cheap when nothing changed) */
-static int8_t pm_va_tone = -1;       /* a VA preset change's TONE, applied once the engine switch has run (-1: none) */
+static uint8_t pm_va_pend;           /* 1: a VA preset change's TONE awaits the engine switch */
+static int8_t pm_va_tone;            /* .. the TONE value (-8 .. +8) to apply once ENGI_VA is live */
 static void pm_sound_apply(uint32_t pet, int32_t preset, int32_t tone, int32_t wobble, int32_t space, int32_t length,
                            int32_t world)
 {
@@ -102,11 +103,11 @@ static void pm_sound_apply(uint32_t pet, int32_t preset, int32_t tone, int32_t w
     eng = PM_PRESET_ENG[preset];                  /* the engine follows the preset, not the pet */
     w = PM_MORPH[preset];
     len = clamp(tone * w[PMM_LEN] + length, -16, 16);   /* (PM_MORPH's LEN column is 0 for the other engines) */
-    if (pm_va_tone >= 0 && pms.preset == (uint8_t)preset && t->engine == ENGI_VA) {
+    if (pm_va_pend && pms.preset == (uint8_t)preset && t->engine == ENGI_VA) {
         /* a VA preset change's deferred TONE: the engine switch and its load path have run by now, so P_E
          * moves the patch's macros live (va_block) without failing the load's equality check */
         pm_sound_e_load((uint32_t)preset, pm_va_tone, length, wobble);
-        pm_va_tone = -1;
+        pm_va_pend = 0;
     }
     if (!pms.valid || pms.preset != preset || pms.eng != eng) {
         /* a preset change: the new engine's values and eng_req go together (voice.c's engine_block fades the
@@ -122,11 +123,11 @@ static void pm_sound_apply(uint32_t pet, int32_t preset, int32_t tone, int32_t w
             t->p[P_LD_PIT] = 0;
             t->p[P_LRATE] = TP[P_LRATE].def;
             t->preset = 0xFF;
-            pm_va_tone = -1;
+            pm_va_pend = 0;
         } else if (eng == ENGI_VA) {
             /* the patch loads from the factory preset through the vtable, and P_E holds that preset's macros
              * exactly, so the engine switch's load path (va_track_loaded) reloads the same patch by its
-             * equality check. TONE's deltas wait (pm_va_tone) until the switch has run: written now they
+             * equality check. TONE's deltas wait (pm_va_pend) until the switch has run: written now they
              * would fail the check and the load would fall back to the init patch. (A VA -> VA change has
              * no switch, so the direct blob_preset above is what loads it.) */
             t->preset = PM_PRESET_VA[preset];
@@ -134,16 +135,17 @@ static void pm_sound_apply(uint32_t pet, int32_t preset, int32_t tone, int32_t w
                 ENGINES[eng_idx(eng)]->deep->blob_preset(t, PM_PRESET_VA[preset]);
             pm_sound_e_load((uint32_t)preset, 0, length, wobble);
             pm_va_tone = (int8_t)tone;
+            pm_va_pend = 1;
         } else if (eng == ENGI_MOOG) {
             /* the ladder's patch (waves, ranges, mixer — pm_moog.h) loads with the preset; its P_E (CUT ..
              * MOD, KBD) are the generic load below, live under the sounding notes like the other engines */
             t->preset = 0xFF;
-            pm_va_tone = -1;
+            pm_va_pend = 0;
             moog_load_patch(PM_PART, PM_PRESET_MOOG[preset]);
             pm_sound_e_load((uint32_t)preset, tone, length, wobble);
         } else {
             t->preset = 0xFF;
-            pm_va_tone = -1;
+            pm_va_pend = 0;
             pm_sound_e_load((uint32_t)preset, tone, length, wobble);
         }
         fm1_irq_on();
@@ -205,5 +207,6 @@ static void pm_sound_init(void)
     fm6_init();                                  /* every part the init voice, Dexed's function settings */
     fm6_slot[PM_PART] = 0;                       /* (PTCH stays 0: the patch is the pet's, not a slot's) */
     pms.valid = 0;
+    pm_va_pend = 0;
     fm1_irq_on();
 }

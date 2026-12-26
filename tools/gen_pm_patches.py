@@ -30,9 +30,9 @@ An FM6 preset carries
 For the other engines TONE moves their own P_E values (the recipe above), WOBBLE opens the track LFO's pitch
 depth, and LENGTH stretches the ADSR's decay and release instead of FM6's operator rates.
 Algorithm 5 = three pairs (1<-2, 3<-4, 5<-6 with the feedback); 32 = six carriers.
-Engine ids (engines.c ENGINES[], append-only): ANALOG 0, TRIO 6, PHYS 9, FM6 12, VA 13, MOOG 14 (the
-LADDER engine, eng_moog.c — a credited FMini-1 port; its patches are MOOG_PATCHES below, emitted to
-pm_moog.h).
+Engine ids (engines.c ENGINES[], append-only): ANALOG 0, PHASE 2, LOFI 3, TRIO 6, WHEEL 7, PHYS 9, FM6 12,
+VA 13, MOOG 14 (the LADDER engine, eng_moog.c — a credited FMini-1 port; its patches are MOOG_PATCHES below,
+emitted to pm_moog.h).
 """
 import sys
 from pathlib import Path
@@ -40,7 +40,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from gen_fm6_patches import op, voice, pack  # noqa: E402
 
-ENGI_ANALOG, ENGI_TRIO, ENGI_PHYS, ENGI_FM6, ENGI_VA, ENGI_MOOG = 0, 6, 9, 12, 13, 14
+ENGI_ANALOG, ENGI_PHASE, ENGI_LOFI, ENGI_TRIO, ENGI_WHEEL, ENGI_PHYS, ENGI_FM6, ENGI_VA, ENGI_MOOG = (
+    0, 2, 3, 6, 7, 9, 12, 13, 14
+)
 
 PETS = ["MONKEY", "CAT", "DOG", "LLAMA", "BIRD", "STORK", "FROG", "OWL", "TURTLE"]
 MORPH_KEYS = ["fb", "mlvl", "mrat", "meg", "vmod", "dtun", "len"]
@@ -76,10 +78,10 @@ def moog_patch(r=(3, 3, 3), w=(2, 2, 2), f=(64, 64), l=(100, 80, 50, 0), sw1=0x4
     return row
 
 MOOG_PATCHES = {
-    "LADDER": moog_patch(r=(3, 3, 2), w=(2, 2, 0), l=(100, 80, 50, 0), dc2=7),
-    "BASS":   moog_patch(r=(2, 2, 2), w=(2, 2, 2), l=(110, 90, 0, 0), sw1=0x43, dc2=-5),   # 0x43 = O1|O2|MFLT
-    "SOLO":   moog_patch(r=(3, 3, 3), w=(2, 2, 2), l=(90, 70, 40, 0), dc2=9),
-    "ACID":   moog_patch(r=(2, 2, 2), w=(2, 2, 2), l=(110, 90, 0, 0), sw1=0x47, dc2=5),   # 0x47 = O1|O2|O3|MFLT
+    "LADDER": moog_patch(r=(3, 3, 2), w=(2, 2, 0), l=(100, 80, 55, 0), dc2=7),                    # dual saw + sub triangle
+    "BASS":   moog_patch(r=(2, 1, 2), w=(2, 3, 0), l=(110, 85, 0, 0), sw1=0x43, dc2=-5),          # saw + sub-octave square
+    "SOLO":   moog_patch(r=(3, 3, 4), w=(1, 2, 4), l=(95, 70, 35, 0), sw2=1, glid=26, dc2=8),     # shark + saw + high pulse, gentle glide
+    "ACID":   moog_patch(r=(2, 2, 2), w=(2, 3, 2), l=(115, 65, 0, 0), sw1=0x43, dc2=4),           # punchy 303 saw + square bite
 }
 
 # the scales (pm_engine.h PM_SC_*): every preset but the stork's plays today's C pentatonic; the stork's
@@ -164,15 +166,15 @@ BANK = [
      ENGI_ANALOG, (0, 25, 64, 0, 50, 6, 0, 32), (15, 90, 115, 90), 5, (0, 2, 0, 0, 3, 0, 0, 0)),
     ("PLUCK", "a round pluck that opens as it is pressed harder",
      ENGI_ANALOG, (0, 8, 50, 0, 22, 24, 0, 64), (0, 88, 0, 60), 55, (0, 0, 0, 0, 5, 2, 0, 0)),
-    ("SINEKEY", "a soft sine key with a gentle chorus in it",
-     ENGI_ANALOG, (3, 6, 50, 0, 127, 0, 0, 0), (2, 80, 30, 70), 0, (0, 3, 2, 0, 0, 0, 0, 0)),
+    ("ORGAN", "a warm tonewheel organ with 2nd harmonic perc and a slow rotary speaker",
+     ENGI_WHEEL, (6, 0, 0, 0, 1, 48, 18, 1), (0, 64, 127, 45), 0, (0, 0, 0, 1, 0, 0, 6, 0)),
 
     # ---- DOG: TRIO (three oscillators, ring and sync, a multimode filter: the early 8-bit chips). Values
     # adapted from Felucca's factory presets (eng_trio.c). e = {WAVE, INT2, INT3, DTN, MODE, CUT, RES, PW}.
     ("CHIPLEAD", "a bright chip lead with a square's bite",
      ENGI_TRIO, (2, 12, 0, 4, 0, 88, 25, 32), (0, 60, 90, 30), 8, (0, 0, 0, 0, 0, 4, 0, 4)),
-    ("SYNCLEAD", "a sync lead that sweeps as the filter opens",
-     ENGI_TRIO, (9, 9, 0, 0, 0, 82, 30, 64), (2, 70, 100, 40), 18, (0, 0, 0, 2, 0, 4, 0, 0)),
+    ("ARP8BIT", "a retro 8-bit chiptune pulse with a fast sparkling chord arpeggiator",
+     ENGI_LOFI, (2, 0, 64, 0, 0, 0, 2, 102), (0, 60, 82, 35), 0, (0, 0, -6, 3, 0, 0, 0, 4)),
     ("TRIFLUTE", "three soft triangles: a warm chip flute, no ring mod's bite",
      ENGI_TRIO, (4, 0, 12, 4, 0, 100, 10, 64), (4, 70, 100, 60), 10, (0, 0, 0, 2, 0, 4, 0, 0)),
     ("CHIPBASS", "a fat chip bass with the fifth under it",
@@ -222,43 +224,36 @@ BANK = [
          op(r=(99, 84, 60, 64), l=(99, 14, 0, 0), ol=30, fc=2, kvs=3)],
          fb=1),
      morph(mlvl=3, mrat=1)),   # round .. bright, and the chirp's ratio
-    ("WARBLE", "a wooden note whose wobble blooms after a moment",
-     voice("PM WARBLE", 5, [
-         op(r=(99, 46, 32, 40), l=(99, 62, 0, 0), ol=99, kvs=2, rs=3),
-         op(r=(99, 78, 56, 58), l=(99, 22, 0, 0), ol=60, fc=2, kvs=4, rs=4),
-         op(r=(99, 52, 36, 44), l=(99, 46, 0, 0), ol=86, fc=1, kvs=2, rs=3, det=7),
-         op(r=(99, 86, 64, 64), l=(99, 14, 0, 0), ol=44, fc=4, kvs=4, rs=4),
-         op(r=(99, 42, 30, 38), l=(99, 60, 0, 0), ol=78, fc=0, kvs=1, rs=2),
-         op(r=(99, 68, 48, 52), l=(99, 22, 0, 0), ol=36, fc=1, kvs=3)],
-         fb=1, lfs=36, lfd=30, lpmd=11, lfw=0, lpms=2),
-     morph(mlvl=2, meg=2, len=1)),   # dull mallets .. bright, and how long it rings
+    ("CZCHIME", "a sparkling phase-distortion glass chime with a warm sine body",
+     ENGI_PHASE, (6, 0, 74, 52, 7, 0, 16, 0), (0, 92, 0, 82), 0, (0, 0, 5, 3, 1, 0, 4, 0)),
 
     # ---- STORK: the makams, on D. Each lead carries its scale and its cents map (SCALE_OF / CENTS above);
-    # the engine follows the preset as always. ANALOG reeds for the leads (a saw through a filter the
-    # envelope opens: a ney-ish blat), PHYS's bowed modal for the drone — makam is a melody over a drone,
-    # and the stork's progression is its tonic D (pm_engine.c PM_PROG).
-    ("HICAZ", "a reedy lead in makam Hicaz: D Eb F# G A Bb C",
-     ENGI_ANALOG, (0, 8, 64, 0, 50, 20, 15, 64), (6, 60, 100, 55), 35, (0, 0, 0, 0, 4, 2, 0, 0)),
-    ("RAST", "a softer reedy lead in makam Rast: D E F# G A B C#",
-     ENGI_ANALOG, (0, 12, 64, 0, 44, 12, 8, 64), (8, 70, 105, 60), 25, (0, 2, 0, 0, 3, 0, 0, 0)),
-    ("USSAK", "a warm dark lead in makam Ussak: D E F G A Bb C",
-     ENGI_ANALOG, (0, 6, 64, 0, 38, 15, 10, 64), (10, 75, 100, 65), 20, (0, 0, 0, 0, 3, 2, 0, 0)),
-    ("LEYLEK", "a bowed drone under the melody: the stork's own hum",
-     ENGI_PHYS, (0, 98, 70, 112, 10, 80, 90, 0), (20, 90, 127, 90), 0, (0, 0, 3, 2, 0, 0, 0, 0)),
+    # the engine follows the preset as always. Three distinct ANALOG timbres (zurna reed, breathy ney flute,
+    # woody oud pluck) plus a sympathetic PHYS drone — makam is a melody over a drone, and the stork's
+    # progression is its tonic D (pm_engine.c PM_PROG).
+    ("HICAZ", "a nasal zurna-style reed lead in makam Hicaz: D Eb F# G A Bb C",
+     ENGI_ANALOG, (0, 8, 64, 0, 52, 28, 16, 64), (6, 60, 100, 55), 36, (0, 0, 0, 0, 4, 2, 0, 0)),
+    ("RAST", "a breathy wooden ney flute in makam Rast: D E F# G A B C#",
+     ENGI_ANALOG, (2, 4, 48, 14, 62, 18, 0, 56), (14, 72, 105, 65), 14, (0, 0, 0, 2, 4, 1, 0, 0)),
+    ("USSAK", "a warm woody oud pluck in makam Ussak: D E F G A Bb C",
+     ENGI_ANALOG, (1, 6, 44, 2, 26, 20, 6, 64), (0, 76, 18, 52), 50, (0, 0, 0, 0, 5, 2, 0, 0)),
+    ("LEYLEK", "a sympathetic tanbur string drone under the melody: the stork's own hum",
+     ENGI_PHYS, (3, 96, 68, 104, 72, 92, 74, 0), (24, 95, 127, 96), 0, (0, 0, 4, 0, 0, 0, 3, 0)),
 
     # ---- FROG: the LADDER group (the seventh pet's own): the Minimoog-style engine (eng_moog.c, a credited
     # FMini-1 port). e = {CUT, EMPH, CNTR, F.ATK, F.DEC, F.SUS, MOD, KBD} — the filter's dial, emphasis,
     # contour amount, the contour's own ADSR (its release takes F.DEC), the LFO->filter depth, and the
     # keyboard tracking (1 V/oct at 127); env = the loudness ADSR (the host's); the patch bytes (waves,
-    # ranges, mixer) are MOOG_PATCHES above. Voiced for small hands: attacks quick enough to answer a press.
-    ("LADDER", "the classic ladder lead: three oscillators into the singing filter",
-     ENGI_MOOG, (48, 26, 64, 20, 64, 40, 30, 96), (4, 70, 100, 50), 0, (4, 2, 0, 0, 0, 0, 2, 0)),
-    ("BASS", "a deep ladder bass, the contour opening under the finger",
-     ENGI_MOOG, (24, 45, 80, 10, 50, 30, 20, 64), (2, 60, 110, 40), 0, (3, 3, 2, 0, 0, 0, 0, 0)),
-    ("SOLO", "a singing solo lead, the emphasis near the edge",
-     ENGI_MOOG, (52, 55, 70, 30, 70, 50, 40, 110), (8, 80, 110, 60), 0, (2, 4, 0, 0, 0, 0, 3, 0)),
-    ("ACID", "a squelchy 303-style acid line, the filter screaming and closing",
-     ENGI_MOOG, (30, 70, 90, 5, 25, 20, 50, 80), (2, 60, 100, 30), 0, (3, 3, 2, 0, 0, 0, 0, 0)),
+    # ranges, mixer) are MOOG_PATCHES above. Voiced for small hands: attacks quick enough to answer a press,
+    # and MOD kept modest at rest so keypresses hit with consistent punch (TONE opens it).
+    ("LADDER", "the classic ladder lead: dual saws and sub triangle into the singing filter",
+     ENGI_MOOG, (48, 26, 64, 16, 64, 40, 8, 96), (4, 70, 100, 50), 0, (4, 2, 0, 0, 0, 0, 3, 0)),
+    ("BASS", "a deep saw + sub-square ladder bass, the contour opening under the finger",
+     ENGI_MOOG, (26, 42, 82, 6, 48, 26, 0, 64), (2, 60, 110, 40), 0, (3, 3, 2, 0, 0, 0, 2, 0)),
+    ("SOLO", "a singing shark + saw solo lead with gentle glide, emphasis near the edge",
+     ENGI_MOOG, (54, 52, 68, 22, 68, 48, 12, 110), (6, 80, 110, 60), 0, (2, 4, 0, 0, 0, 0, 3, 0)),
+    ("ACID", "a punchy squelchy 303-style acid line, the filter snapping and closing",
+     ENGI_MOOG, (32, 72, 92, 2, 28, 14, 6, 80), (1, 56, 95, 28), 0, (3, 3, 2, 0, 0, 0, 3, 0)),
 
     # ---- OWL: the VA group (engine 13): soft night sounds. The owner found the old saw stacks (SUPSAW,
     # SAWORCH, UNIBASS) too annoying, so the group is now four gentle factory presets. The patch and its

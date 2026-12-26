@@ -1,6 +1,6 @@
 {
- "note": "the turtle's rig: tools/make_rig_turtle.py (chunky native pixel art). Angles in degrees, clockwise on the screen, relative to the parent.",
- "feet": 14,
+ "note": "Upright storybook band turtle rig with domed tortoiseshell, plastron, mirrored articulated limbs, planted 2-bone IK legs, and modular face layers.",
+ "feet": 43,
  "parts": [
   {
    "name": "body",
@@ -13,247 +13,385 @@
    "at": null
   },
   {
-   "name": "flipper_l",
-   "file": "flipper_l.png",
+   "name": "tail",
+   "file": "tail.png",
    "pivot": [
-    4,
+    19,
+    9
+   ],
+   "parent": "body",
+   "at": [
+    12,
+    46
+   ]
+  },
+  {
+   "name": "upper_leg_l",
+   "file": "upper_leg_l.png",
+   "pivot": [
+    9,
     6
    ],
    "parent": "body",
    "at": [
-    2,
-    20
+    22,
+    50
    ]
   },
   {
-   "name": "flipper_r",
-   "file": "flipper_r.png",
+   "name": "lower_leg_l",
+   "file": "lower_leg_l.png",
    "pivot": [
-    4,
+    8,
+    5
+   ],
+   "parent": "upper_leg_l",
+   "at": [
+    9,
+    17
+   ]
+  },
+  {
+   "name": "foot_l",
+   "file": "foot_l.png",
+   "pivot": [
+    16,
+    5
+   ],
+   "parent": "lower_leg_l",
+   "at": [
+    8,
+    16
+   ]
+  },
+  {
+   "name": "upper_leg_r",
+   "file": "upper_leg_r.png",
+   "pivot": [
+    8,
     6
    ],
    "parent": "body",
    "at": [
-    58,
-    20
+    42,
+    50
    ]
   },
   {
-   "name": "back_l",
-   "file": "back_l.png",
+   "name": "lower_leg_r",
+   "file": "lower_leg_r.png",
    "pivot": [
-    4,
+    7,
+    5
+   ],
+   "parent": "upper_leg_r",
+   "at": [
+    8,
+    17
+   ]
+  },
+  {
+   "name": "foot_r",
+   "file": "foot_r.png",
+   "pivot": [
+    7,
+    5
+   ],
+   "parent": "lower_leg_r",
+   "at": [
+    7,
+    16
+   ]
+  },
+  {
+   "name": "upper_arm_l",
+   "file": "upper_arm_l.png",
+   "pivot": [
+    8,
     5
    ],
    "parent": "body",
    "at": [
-    10,
-    36
+    8,
+    22
    ]
   },
   {
-   "name": "head",
-   "file": "head.png",
+   "name": "forearm_l",
+   "file": "forearm_l.png",
    "pivot": [
-    12,
-    17
+    7,
+    4
+   ],
+   "parent": "upper_arm_l",
+   "at": [
+    8,
+    14
+   ]
+  },
+  {
+   "name": "hand_l",
+   "file": "hand_l.png",
+   "pivot": [
+    8,
+    4
+   ],
+   "parent": "forearm_l",
+   "at": [
+    7,
+    12
+   ]
+  },
+  {
+   "name": "upper_arm_r",
+   "file": "upper_arm_r.png",
+   "pivot": [
+    7,
+    5
+   ],
+   "parent": "body",
+   "at": [
+    56,
+    22
+   ]
+  },
+  {
+   "name": "forearm_r",
+   "file": "forearm_r.png",
+   "pivot": [
+    7,
+    4
+   ],
+   "parent": "upper_arm_r",
+   "at": [
+    7,
+    14
+   ]
+  },
+  {
+   "name": "hand_r",
+   "file": "hand_r.png",
+   "pivot": [
+    7,
+    4
+   ],
+   "parent": "forearm_r",
+   "at": [
+    7,
+    12
+   ]
+  },
+  {
+   "name": "neck",
+   "file": "neck.png",
+   "pivot": [
+    11,
+    16
    ],
    "parent": "body",
    "at": [
     32,
-    2
+    16
    ]
   },
   {
-   "name": "back_r",
-   "file": "back_r.png",
+   "name": "head_shape",
+   "file": "head_shape.png",
    "pivot": [
-    4,
-    5
+    25,
+    39
    ],
-   "parent": "body",
+   "parent": "neck",
    "at": [
-    52,
-    36
+    11,
+    6
+   ]
+  },
+  {
+   "name": "eyes",
+   "file": "eyes_open.png",
+   "pivot": [
+    25,
+    39
+   ],
+   "parent": "head_shape",
+   "at": [
+    25,
+    39
+   ]
+  },
+  {
+   "name": "mouth",
+   "file": "mouth_smile.png",
+   "pivot": [
+    25,
+    39
+   ],
+   "parent": "head_shape",
+   "at": [
+    25,
+    39
    ]
   }
  ],
  "order": [
-  "back_l",
-  "back_r",
-  "flipper_l",
+  "tail",
+  "upper_leg_l",
+  "lower_leg_l",
+  "foot_l",
+  "upper_leg_r",
+  "lower_leg_r",
+  "foot_r",
+  "upper_arm_l",
+  "forearm_l",
+  "hand_l",
+  "upper_arm_r",
+  "forearm_r",
+  "hand_r",
   "body",
-  "head",
-  "flipper_r"
+  "neck",
+  "head_shape",
+  "eyes",
+  "mouth"
  ],
  "anims": {
   "idle": [
    {
-    "ms": 2000,
+    "ms": 1600,
     "root": [
      0,
      0
     ],
     "a": {
-     "head": -2,
-     "flipper_l": 2,
-     "flipper_r": -2
+     "neck": -2,
+     "head_shape": -2,
+     "upper_arm_l": 16,
+     "forearm_l": -26,
+     "upper_arm_r": -16,
+     "forearm_r": 26,
+     "tail": -5
     }
    },
    {
-    "ms": 2000,
+    "ms": 1600,
     "root": [
      0,
-     1
+     3
     ],
     "a": {
-     "head": 2,
-     "flipper_l": 4,
-     "flipper_r": -4
-    }
-   },
-   {
-    "ms": 500,
-    "root": [
-     0,
-     0
-    ],
-    "a": {
-     "head": -4,
-     "flipper_l": 8,
-     "flipper_r": -8
-    }
-   },
-   {
-    "ms": 500,
-    "root": [
-     0,
-     0
-    ],
-    "a": {
-     "head": 4,
-     "flipper_l": 4,
-     "flipper_r": -4
-    }
-   },
-   {
-    "ms": 800,
-    "root": [
-     0,
-     0
-    ],
-    "a": {
-     "head": 0,
-     "flipper_l": 2,
-     "flipper_r": -2
+     "neck": 2,
+     "head_shape": 3,
+     "upper_arm_l": 22,
+     "forearm_l": -34,
+     "upper_arm_r": -22,
+     "forearm_r": 34,
+     "tail": 5
     }
    }
   ],
   "play": [
    {
-    "ms": 250,
+    "ms": 320,
     "root": [
-     0,
-     2
+     -2,
+     4
     ],
     "a": {
-     "body": -2,
-     "head": 3,
-     "flipper_l": 25,
-     "flipper_r": -10
+     "body": -3,
+     "neck": -4,
+     "head_shape": 6,
+     "upper_arm_l": 34,
+     "forearm_l": -38,
+     "upper_arm_r": -20,
+     "forearm_r": 28,
+     "tail": 10
     }
    },
    {
-    "ms": 250,
+    "ms": 320,
     "root": [
-     0,
-     -2
+     2,
+     4
     ],
     "a": {
-     "body": 0,
-     "head": -1,
-     "flipper_l": 8,
-     "flipper_r": -30
-    }
-   },
-   {
-    "ms": 250,
-    "root": [
-     0,
-     2
-    ],
-    "a": {
-     "body": 2,
-     "head": -3,
-     "flipper_l": 12,
-     "flipper_r": -25
-    }
-   },
-   {
-    "ms": 250,
-    "root": [
-     0,
-     -2
-    ],
-    "a": {
-     "body": 0,
-     "head": 1,
-     "flipper_l": 28,
-     "flipper_r": -8
+     "body": 3,
+     "neck": 4,
+     "head_shape": -6,
+     "upper_arm_l": 20,
+     "forearm_l": -28,
+     "upper_arm_r": -34,
+     "forearm_r": 38,
+     "tail": -10
     }
    }
   ],
   "dance": [
    {
-    "ms": 200,
+    "ms": 240,
     "root": [
-     -2,
-     0
+     -4,
+     5
     ],
     "a": {
-     "body": -4,
-     "head": -3,
-     "flipper_l": 50,
-     "flipper_r": -40
+     "body": -5,
+     "neck": -6,
+     "head_shape": 8,
+     "upper_arm_l": 52,
+     "forearm_l": -30,
+     "upper_arm_r": -26,
+     "forearm_r": 34,
+     "tail": 14
     }
    },
    {
-    "ms": 200,
+    "ms": 220,
     "root": [
      0,
-     -4
+     -3
     ],
     "a": {
      "body": 0,
-     "head": 0,
-     "flipper_l": 35,
-     "flipper_r": -35
+     "neck": 0,
+     "head_shape": 0,
+     "upper_arm_l": 44,
+     "forearm_l": -22,
+     "upper_arm_r": -44,
+     "forearm_r": 22,
+     "tail": 0
     }
    },
    {
-    "ms": 200,
+    "ms": 240,
     "root": [
-     2,
-     0
+     4,
+     5
     ],
     "a": {
-     "body": 4,
-     "head": 3,
-     "flipper_l": 45,
-     "flipper_r": -50
+     "body": 5,
+     "neck": 6,
+     "head_shape": -8,
+     "upper_arm_l": 26,
+     "forearm_l": -34,
+     "upper_arm_r": -52,
+     "forearm_r": 30,
+     "tail": -14
     }
    },
    {
-    "ms": 200,
+    "ms": 220,
     "root": [
      0,
-     -4
+     -3
     ],
     "a": {
      "body": 0,
-     "head": 0,
-     "flipper_l": 35,
-     "flipper_r": -35
+     "neck": 0,
+     "head_shape": 0,
+     "upper_arm_l": 44,
+     "forearm_l": -22,
+     "upper_arm_r": -44,
+     "forearm_r": 22,
+     "tail": 0
     }
    }
   ]

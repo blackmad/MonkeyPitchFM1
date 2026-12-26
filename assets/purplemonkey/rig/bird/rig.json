@@ -1,13 +1,13 @@
 {
- "note": "the bird's pixel-art rig: tools/make_rig_bird_pixel.py from parts-source-pixel-v2.png (nano banana + flat post-process). Angles in degrees, clockwise on the screen, relative to the parent.",
- "feet": 22,
+ "note": "Golden songbird storybook pixel-art rig with planted 2-bone legs and modular face layers.",
+ "feet": 42,
  "parts": [
   {
    "name": "body",
    "file": "body.png",
    "pivot": [
-    32,
-    50
+    28,
+    39
    ],
    "parent": null,
    "at": null
@@ -16,295 +16,287 @@
    "name": "tail",
    "file": "tail.png",
    "pivot": [
-    17,
+    25,
     17
    ],
    "parent": "body",
    "at": [
-    14,
+    12,
+    41
+   ]
+  },
+  {
+   "name": "upper_leg_l",
+   "file": "upper_leg_l.png",
+   "pivot": [
+    8,
+    6
+   ],
+   "parent": "body",
+   "at": [
+    20,
     50
    ]
   },
   {
-   "name": "leg_l",
-   "file": "leg_l.png",
+   "name": "lower_leg_l",
+   "file": "lower_leg_l.png",
    "pivot": [
-    7,
-    5
+    6,
+    4
    ],
-   "parent": "body",
+   "parent": "upper_leg_l",
    "at": [
-    22,
-    52
+    8,
+    14
    ]
   },
   {
-   "name": "leg_r",
-   "file": "leg_r.png",
+   "name": "foot_l",
+   "file": "foot_l.png",
    "pivot": [
-    5,
-    5
+    15,
+    4
+   ],
+   "parent": "lower_leg_l",
+   "at": [
+    6,
+    18
+   ]
+  },
+  {
+   "name": "upper_leg_r",
+   "file": "upper_leg_r.png",
+   "pivot": [
+    7,
+    6
    ],
    "parent": "body",
    "at": [
-    44,
-    52
+    36,
+    50
+   ]
+  },
+  {
+   "name": "lower_leg_r",
+   "file": "lower_leg_r.png",
+   "pivot": [
+    5,
+    4
+   ],
+   "parent": "upper_leg_r",
+   "at": [
+    7,
+    14
+   ]
+  },
+  {
+   "name": "foot_r",
+   "file": "foot_r.png",
+   "pivot": [
+    8,
+    4
+   ],
+   "parent": "lower_leg_r",
+   "at": [
+    5,
+    18
    ]
   },
   {
    "name": "arm_l",
    "file": "arm_l.png",
    "pivot": [
-    32,
-    5
-   ],
-   "parent": "body",
-   "at": [
-    8,
-    24
-   ]
-  },
-  {
-   "name": "head",
-   "file": "head.png",
-   "pivot": [
-    27,
-    45
-   ],
-   "parent": "body",
-   "at": [
-    36,
+    18,
     10
+   ],
+   "parent": "body",
+   "at": [
+    12,
+    22
    ]
   },
   {
    "name": "arm_r",
    "file": "arm_r.png",
    "pivot": [
-    11,
-    5
+    7,
+    10
    ],
    "parent": "body",
    "at": [
-    58,
-    16
+    44,
+    22
+   ]
+  },
+  {
+   "name": "head_shape",
+   "file": "head_shape.png",
+   "pivot": [
+    27,
+    42
+   ],
+   "parent": "body",
+   "at": [
+    28,
+    13
+   ]
+  },
+  {
+   "name": "eyes",
+   "file": "eyes_open.png",
+   "pivot": [
+    27,
+    42
+   ],
+   "parent": "head_shape",
+   "at": [
+    27,
+    42
+   ]
+  },
+  {
+   "name": "mouth",
+   "file": "mouth_smile.png",
+   "pivot": [
+    27,
+    42
+   ],
+   "parent": "head_shape",
+   "at": [
+    27,
+    42
    ]
   }
  ],
  "order": [
   "tail",
-  "leg_l",
-  "leg_r",
+  "upper_leg_l",
+  "lower_leg_l",
+  "foot_l",
+  "upper_leg_r",
+  "lower_leg_r",
+  "foot_r",
   "arm_l",
+  "arm_r",
   "body",
-  "head",
-  "arm_r"
+  "head_shape",
+  "eyes",
+  "mouth"
  ],
  "anims": {
   "idle": [
    {
-    "ms": 1200,
+    "ms": 1100,
     "root": [
      0,
      0
     ],
     "a": {
-     "head": -3,
+     "head_shape": -3,
      "arm_l": 4,
      "arm_r": -4,
-     "tail": -6
+     "tail": -5
     }
    },
    {
-    "ms": 1200,
+    "ms": 1100,
     "root": [
      0,
      2
     ],
     "a": {
-     "head": 3,
-     "arm_l": 8,
-     "arm_r": -8,
+     "head_shape": 3,
+     "arm_l": 9,
+     "arm_r": -9,
      "tail": 6
-    }
-   },
-   {
-    "ms": 300,
-    "root": [
-     0,
-     0
-    ],
-    "a": {
-     "head": 8,
-     "arm_l": 30,
-     "arm_r": -30
-    }
-   },
-   {
-    "ms": 250,
-    "root": [
-     0,
-     0
-    ],
-    "a": {
-     "head": 8,
-     "arm_l": -10,
-     "arm_r": 10
-    }
-   },
-   {
-    "ms": 250,
-    "root": [
-     0,
-     0
-    ],
-    "a": {
-     "head": 6,
-     "arm_l": 35,
-     "arm_r": -35
-    }
-   },
-   {
-    "ms": 400,
-    "root": [
-     0,
-     0
-    ],
-    "a": {
-     "head": 0,
-     "arm_l": 4,
-     "arm_r": -4
     }
    }
   ],
   "play": [
    {
-    "ms": 150,
+    "ms": 220,
     "root": [
-     0,
-     4
+     -2,
+     3
     ],
     "a": {
      "body": -4,
-     "head": 5,
-     "arm_l": 55,
-     "arm_r": -20,
-     "leg_l": 6,
-     "leg_r": -3,
-     "tail": 16
+     "head_shape": 6,
+     "arm_l": 34,
+     "arm_r": -14,
+     "tail": 14
     }
    },
    {
-    "ms": 150,
+    "ms": 220,
     "root": [
-     0,
-     -4
-    ],
-    "a": {
-     "body": 0,
-     "head": -3,
-     "arm_l": 15,
-     "arm_r": -60,
-     "leg_l": 0,
-     "leg_r": 0,
-     "tail": -8
-    }
-   },
-   {
-    "ms": 150,
-    "root": [
-     0,
-     4
+     2,
+     3
     ],
     "a": {
      "body": 4,
-     "head": -5,
-     "arm_l": 20,
-     "arm_r": -55,
-     "leg_l": 3,
-     "leg_r": -6,
-     "tail": -16
-    }
-   },
-   {
-    "ms": 150,
-    "root": [
-     0,
-     -4
-    ],
-    "a": {
-     "body": 0,
-     "head": 3,
-     "arm_l": 60,
-     "arm_r": -15,
-     "leg_l": 0,
-     "leg_r": 0,
-     "tail": 8
+     "head_shape": -6,
+     "arm_l": 14,
+     "arm_r": -34,
+     "tail": -14
     }
    }
   ],
   "dance": [
    {
-    "ms": 140,
+    "ms": 180,
     "root": [
-     -6,
-     0
+     -4,
+     4
     ],
     "a": {
-     "body": -8,
-     "head": -6,
-     "arm_l": 120,
-     "arm_r": -110,
-     "leg_l": 18,
-     "leg_r": -4,
-     "tail": 24
+     "body": -7,
+     "head_shape": 5,
+     "arm_l": 56,
+     "arm_r": -42,
+     "tail": 18
     }
    },
    {
-    "ms": 140,
+    "ms": 160,
     "root": [
      0,
-     -10
+     -7
     ],
     "a": {
      "body": 0,
-     "head": 0,
-     "arm_l": 95,
-     "arm_r": -95,
-     "leg_l": -8,
-     "leg_r": 8,
+     "head_shape": 0,
+     "arm_l": 48,
+     "arm_r": -48,
      "tail": 0
     }
    },
    {
-    "ms": 140,
+    "ms": 180,
     "root": [
-     6,
-     0
+     4,
+     4
     ],
     "a": {
-     "body": 8,
-     "head": 6,
-     "arm_l": 110,
-     "arm_r": -120,
-     "leg_l": 4,
-     "leg_r": -18,
-     "tail": -24
+     "body": 7,
+     "head_shape": -5,
+     "arm_l": 42,
+     "arm_r": -56,
+     "tail": -18
     }
    },
    {
-    "ms": 140,
+    "ms": 160,
     "root": [
      0,
-     -10
+     -7
     ],
     "a": {
      "body": 0,
-     "head": 0,
-     "arm_l": 95,
-     "arm_r": -95,
-     "leg_l": -8,
-     "leg_r": 8,
+     "head_shape": 0,
+     "arm_l": 48,
+     "arm_r": -48,
      "tail": 0
     }
    }

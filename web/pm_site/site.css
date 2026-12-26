@@ -81,20 +81,19 @@ section { padding: clamp(56px, 9vw, 110px) 0 0; }
 .cover .say { margin: 0 auto; }
 .cover .ver { display: inline-block; margin: 18px 0 0; padding: 4px 16px; background: var(--yellow); border: 3px solid var(--ink); border-radius: var(--wonk); font-weight: 800; font-size: 0.85em; transform: rotate(-2deg); }
 
-/* the band on its hill */
+/* the band on its hill (9 animal friends, responsive across desktop & mobile) */
 .band { position: relative; margin-top: clamp(20px, 4vw, 40px); }
-.band .pets { display: flex; justify-content: center; align-items: flex-end; gap: clamp(6px, 4vw, 56px); padding: 0 12px; position: relative; z-index: 1; margin-bottom: -6%; }
-.band .pets img { height: calc(var(--h) * clamp(0.8px, 0.19vw, 2px)); width: auto; image-rendering: pixelated; image-rendering: crisp-edges; filter: drop-shadow(0 6px 0 rgba(42, 22, 80, 0.25)); transform-origin: 50% 100%; }
-.band .pets img:nth-child(1) { transform: rotate(-5deg); }
-.band .pets img:nth-child(2) { transform: rotate(3deg) translateY(-8%); }
-.band .pets img:nth-child(3) { transform: rotate(-2deg) translateY(-10%); }
-.band .pets img:nth-child(4) { transform: rotate(5deg); }
+.band .pets { display: flex; flex-wrap: nowrap; justify-content: center; align-items: flex-end; gap: clamp(2px, 1.3vw, 18px); padding: 0 8px; position: relative; z-index: 1; margin-bottom: -5.5%; }
+.band .pets img { height: calc(var(--h) * clamp(0.42px, 0.115vw, 1.25px)); width: auto; image-rendering: pixelated; image-rendering: crisp-edges; filter: drop-shadow(0 5px 0 rgba(42, 22, 80, 0.25)); transform-origin: 50% 100%; }
+.band .pets img:nth-child(odd) { transform: rotate(-4deg); }
+.band .pets img:nth-child(even) { transform: rotate(3deg) translateY(-6%); }
+.band .pets img:nth-child(3n) { transform: rotate(-2deg) translateY(-9%); }
 .band svg { display: block; width: 100%; height: auto; }
 @media (prefers-reduced-motion: no-preference) {
   .band .pets img { animation: bob 1.15s ease-in-out infinite alternate; }
-  .band .pets img:nth-child(2) { animation-delay: -0.3s; animation-name: bob2; }
-  .band .pets img:nth-child(3) { animation-delay: -0.6s; animation-name: bob3; }
-  .band .pets img:nth-child(4) { animation-delay: -0.9s; animation-name: bob4; }
+  .band .pets img:nth-child(4n+2) { animation-delay: -0.3s; animation-name: bob2; }
+  .band .pets img:nth-child(4n+3) { animation-delay: -0.6s; animation-name: bob3; }
+  .band .pets img:nth-child(4n+4) { animation-delay: -0.9s; animation-name: bob4; }
   .cover h1 i { animation: jig 2.4s ease-in-out infinite alternate; }
   .cover h1 i:nth-child(even) { animation-delay: -1.2s; }
 }

@@ -478,5 +478,214 @@
     }
    ]
   }
+ },
+ "bird": {
+  "idle": {
+   "beats": 4,
+   "keys": [
+    {"ms": 1100, "root": [0, 0], "a": {"head_shape": -4, "arm_l": 4, "arm_r": -4, "tail": -6}},
+    {"ms": 1100, "root": [0, 2], "a": {"head_shape": 4, "arm_l": 10, "arm_r": -10, "tail": 6}},
+    {"ms": 220,  "root": [0, 1], "a": {"head_shape": 7, "arm_l": 28, "arm_r": -28, "tail": 12}},
+    {"ms": 200,  "root": [0, 0], "a": {"head_shape": 7, "arm_l": 8,  "arm_r": -8,  "tail": 2}},
+    {"ms": 220,  "root": [0, 1], "a": {"head_shape": 5, "arm_l": 30, "arm_r": -30, "tail": 14}},
+    {"ms": 600,  "root": [0, 0], "a": {"head_shape": 0, "arm_l": 4,  "arm_r": -4,  "tail": 0}}
+   ]
+  },
+  "play": {
+   "beats": 2,
+   "keys": [
+    {"ms": 260, "root": [-2, 3], "a": {"body": -4, "head_shape": 7,  "arm_l": 36, "arm_r": -12, "tail": 14}},
+    {"ms": 260, "root": [0, 0],  "a": {"body": 0,  "head_shape": -2, "arm_l": 16, "arm_r": -16, "tail": 0}},
+    {"ms": 260, "root": [2, 3],  "a": {"body": 4,  "head_shape": -7, "arm_l": 12, "arm_r": -36, "tail": -14}},
+    {"ms": 260, "root": [0, 0],  "a": {"body": 0,  "head_shape": 2,  "arm_l": 16, "arm_r": -16, "tail": 0}}
+   ]
+  },
+  "dance": {
+   "beats": 2,
+   "keys": [
+    {"ms": 200, "root": [-4, 4], "a": {"body": -6, "head_shape": 8,  "arm_l": 52, "arm_r": -30, "tail": 18, "foot_r": -12}, "feet": {"foot_r": [1, -3]}},
+    {"ms": 180, "root": [0, -7], "a": {"body": 0,  "head_shape": 0,  "arm_l": 44, "arm_r": -44, "tail": 0,  "foot_l": 10, "foot_r": -10}, "feet": {"foot_l": [-2, -6], "foot_r": [2, -6]}},
+    {"ms": 200, "root": [4, 4],  "a": {"body": 6,  "head_shape": -8, "arm_l": 30, "arm_r": -52, "tail": -18, "foot_l": 12}, "feet": {"foot_l": [-1, -3]}},
+    {"ms": 180, "root": [0, -7], "a": {"body": 0,  "head_shape": 0,  "arm_l": 44, "arm_r": -44, "tail": 0,  "foot_l": 10, "foot_r": -10}, "feet": {"foot_l": [-2, -6], "foot_r": [2, -6]}}
+   ]
+  }
+ },
+ "stork": {
+  "idle": {
+   "beats": 4,
+   "keys": [
+    {"ms": 1300, "root": [0, 0], "a": {"neck": -3, "head_shape": 4,  "arm_l": 2,  "arm_r": 0,   "tail": -4}},
+    {"ms": 1300, "root": [0, 0], "a": {"neck": 4,  "head_shape": -4, "arm_l": 6,  "arm_r": -6,  "tail": 4}},
+    {"ms": 420,  "root": [0, 0], "a": {"neck": 10, "head_shape": -6, "arm_l": 10, "arm_r": -14, "tail": 6}},
+    {"ms": 420,  "root": [0, 0], "a": {"neck": -5, "head_shape": 6,  "arm_l": 3,  "arm_r": -4,  "tail": -2}},
+    {"ms": 700,  "root": [0, 0], "a": {"neck": 0,  "head_shape": 0,  "arm_l": 2,  "arm_r": 0,   "tail": 0}}
+   ]
+  },
+  "play": {
+   "beats": 2,
+   "keys": [
+    {"ms": 280, "root": [-2, 1], "a": {"body": -3, "neck": -9, "head_shape": 11, "arm_l": 26, "arm_r": -48, "tail": 10}},
+    {"ms": 280, "root": [0, 0],  "a": {"body": 0,  "neck": 2,  "head_shape": -2, "arm_l": 12, "arm_r": -34, "tail": 0}},
+    {"ms": 280, "root": [2, 1],  "a": {"body": 3,  "neck": 9,  "head_shape": -9, "arm_l": 14, "arm_r": -64, "tail": -10}},
+    {"ms": 280, "root": [0, 0],  "a": {"body": 0,  "neck": -2, "head_shape": 2,  "arm_l": 22, "arm_r": -26, "tail": 0}}
+   ]
+  },
+  "dance": {
+   "beats": 2,
+   "keys": [
+    {"ms": 220, "root": [-3, 2], "a": {"body": -5, "neck": -12, "head_shape": 14, "arm_l": 46, "arm_r": -92,  "tail": 14, "foot_r": -10}, "feet": {"foot_r": [1, -4]}},
+    {"ms": 200, "root": [0, -3], "a": {"body": 0,  "neck": 4,   "head_shape": -4, "arm_l": 34, "arm_r": -74,  "tail": 0}, "feet": {"foot_l": [0, -2], "foot_r": [0, -2]}},
+    {"ms": 220, "root": [3, 2],  "a": {"body": 5,  "neck": 12,  "head_shape": -12,"arm_l": 38, "arm_r": -102, "tail": -14, "foot_l": 10}, "feet": {"foot_l": [-1, -4]}},
+    {"ms": 200, "root": [0, -3], "a": {"body": 0,  "neck": -4,  "head_shape": 4,  "arm_l": 34, "arm_r": -74,  "tail": 0}, "feet": {"foot_l": [0, -2], "foot_r": [0, -2]}}
+   ]
+  }
+ },
+ "frog": {
+  "idle": {
+   "beats": 4,
+   "keys": [
+    {"ms": 1100, "root": [0, 2],  "a": {"head_shape": -2, "upper_arm_l": 30, "forearm_l": -12, "upper_arm_r": -30, "forearm_r": 12}},
+    {"ms": 1100, "root": [0, 5],  "a": {"head_shape": 2,  "upper_arm_l": 38, "forearm_l": -16, "upper_arm_r": -38, "forearm_r": 16}},
+    {"ms": 180,  "root": [0, -8], "a": {"head_shape": 0,  "upper_arm_l": 56, "forearm_l": -14, "upper_arm_r": -56, "forearm_r": 14, "foot_l": 14, "foot_r": -14}, "feet": {"foot_l": [-2, -7], "foot_r": [2, -7]}},
+    {"ms": 240,  "root": [0, 6],  "a": {"head_shape": 0,  "upper_arm_l": 34, "forearm_l": -18, "upper_arm_r": -34, "forearm_r": 18}},
+    {"ms": 700,  "root": [0, 2],  "a": {"head_shape": -1, "upper_arm_l": 30, "forearm_l": -12, "upper_arm_r": -30, "forearm_r": 12}}
+   ]
+  },
+  "play": {
+   "beats": 2,
+   "keys": [
+    {"ms": 250, "root": [-2, 7], "a": {"body": -4, "head_shape": 6,  "upper_arm_l": 58, "forearm_l": -22, "hand_l": 10, "upper_arm_r": -30, "forearm_r": 14}},
+    {"ms": 250, "root": [0, 2],  "a": {"body": 0,  "head_shape": -2, "upper_arm_l": 40, "forearm_l": -16, "upper_arm_r": -40, "forearm_r": 16}},
+    {"ms": 250, "root": [2, 7],  "a": {"body": 4,  "head_shape": -6, "upper_arm_l": 30, "forearm_l": -14, "upper_arm_r": -58, "forearm_r": 22, "hand_r": -10}},
+    {"ms": 250, "root": [0, 2],  "a": {"body": 0,  "head_shape": 2,  "upper_arm_l": 40, "forearm_l": -16, "upper_arm_r": -40, "forearm_r": 16}}
+   ]
+  },
+  "dance": {
+   "beats": 2,
+   "keys": [
+    {"ms": 190, "root": [-4, 8],  "a": {"body": -6, "head_shape": 7,  "upper_arm_l": 72, "forearm_l": -22, "upper_arm_r": -36, "forearm_r": 18}},
+    {"ms": 180, "root": [0, -10], "a": {"body": 0,  "head_shape": 0,  "upper_arm_l": 84, "forearm_l": -16, "upper_arm_r": -84, "forearm_r": 16, "foot_l": 16, "foot_r": -16}, "feet": {"foot_l": [-2, -9], "foot_r": [2, -9]}},
+    {"ms": 190, "root": [4, 8],   "a": {"body": 6,  "head_shape": -7, "upper_arm_l": 36, "forearm_l": -18, "upper_arm_r": -72, "forearm_r": 22}},
+    {"ms": 180, "root": [0, -10], "a": {"body": 0,  "head_shape": 0,  "upper_arm_l": 84, "forearm_l": -16, "upper_arm_r": -84, "forearm_r": 16, "foot_l": 16, "foot_r": -16}, "feet": {"foot_l": [-2, -9], "foot_r": [2, -9]}}
+   ]
+  }
+ },
+ "owl": {
+  "idle": {
+   "beats": 4,
+   "keys": [
+    {"ms": 1300, "root": [0, 0], "a": {"head_shape": -6,  "arm_l": 3,  "arm_r": -3,  "ear_l": 4,  "ear_r": -4}},
+    {"ms": 1300, "root": [0, 2], "a": {"head_shape": 6,   "arm_l": 6,  "arm_r": -6,  "ear_l": -4, "ear_r": 4}},
+    {"ms": 380,  "root": [0, 1], "a": {"head_shape": -12, "arm_l": 10, "arm_r": -10, "ear_l": 8,  "ear_r": -8}},
+    {"ms": 480,  "root": [0, 1], "a": {"head_shape": 12,  "arm_l": 6,  "arm_r": -6,  "ear_l": -8, "ear_r": 8}},
+    {"ms": 700,  "root": [0, 0], "a": {"head_shape": 0,   "arm_l": 3,  "arm_r": -3,  "ear_l": 0,  "ear_r": 0}}
+   ]
+  },
+  "play": {
+   "beats": 2,
+   "keys": [
+    {"ms": 280, "root": [-2, 3], "a": {"body": -3, "head_shape": 10,  "arm_l": 30, "arm_r": -12, "ear_l": 10, "ear_r": -6}},
+    {"ms": 280, "root": [0, 0],  "a": {"body": 0,  "head_shape": -2,  "arm_l": 14, "arm_r": -14, "ear_l": 0,  "ear_r": 0}},
+    {"ms": 280, "root": [2, 3],  "a": {"body": 3,  "head_shape": -10, "arm_l": 12, "arm_r": -30, "ear_l": 6,  "ear_r": -10}},
+    {"ms": 280, "root": [0, 0],  "a": {"body": 0,  "head_shape": 2,   "arm_l": 14, "arm_r": -14, "ear_l": 0,  "ear_r": 0}}
+   ]
+  },
+  "dance": {
+   "beats": 2,
+   "keys": [
+    {"ms": 200, "root": [-3, 3], "a": {"body": -5, "head_shape": 12,  "arm_l": 50, "arm_r": -34, "ear_l": 12, "ear_r": -8}},
+    {"ms": 190, "root": [0, -6], "a": {"body": 0,  "head_shape": 0,   "arm_l": 42, "arm_r": -42, "ear_l": 10, "ear_r": -10, "foot_l": 10, "foot_r": -10}, "feet": {"foot_l": [-1, -5], "foot_r": [1, -5]}},
+    {"ms": 200, "root": [3, 3],  "a": {"body": 5,  "head_shape": -12, "arm_l": 34, "arm_r": -50, "ear_l": 8,  "ear_r": -12}},
+    {"ms": 190, "root": [0, -6], "a": {"body": 0,  "head_shape": 0,   "arm_l": 42, "arm_r": -42, "ear_l": 10, "ear_r": -10, "foot_l": 10, "foot_r": -10}, "feet": {"foot_l": [-1, -5], "foot_r": [1, -5]}}
+   ]
+  }
+ },
+ "turtle": {
+  "idle": {
+   "beats": 4,
+   "keys": [
+    {"ms": 1600, "root": [0, 0], "a": {"neck": -2, "head_shape": -3, "upper_arm_l": 36, "forearm_l": -14, "upper_arm_r": -36, "forearm_r": 14, "tail": -6}},
+    {"ms": 1600, "root": [0, 3], "a": {"neck": 2,  "head_shape": 4,  "upper_arm_l": 44, "forearm_l": -18, "upper_arm_r": -44, "forearm_r": 18, "tail": 6}},
+    {"ms": 700,  "root": [-1, 1],"a": {"neck": -4, "head_shape": -5, "upper_arm_l": 50, "forearm_l": -20, "upper_arm_r": -32, "forearm_r": 12, "tail": 10}},
+    {"ms": 700,  "root": [1, 1], "a": {"neck": 4,  "head_shape": 5,  "upper_arm_l": 32, "forearm_l": -12, "upper_arm_r": -50, "forearm_r": 20, "tail": -10}}
+   ]
+  },
+  "play": {
+   "beats": 2,
+   "keys": [
+    {"ms": 320, "root": [-2, 4], "a": {"body": -3, "neck": -4, "head_shape": 6,  "upper_arm_l": 58, "forearm_l": -20, "hand_l": 10, "upper_arm_r": -34, "forearm_r": 14, "tail": 10}},
+    {"ms": 320, "root": [0, 1],  "a": {"body": 0,  "neck": 0,  "head_shape": -2, "upper_arm_l": 44, "forearm_l": -16, "upper_arm_r": -44, "forearm_r": 16, "tail": 0}},
+    {"ms": 320, "root": [2, 4],  "a": {"body": 3,  "neck": 4,  "head_shape": -6, "upper_arm_l": 34, "forearm_l": -14, "upper_arm_r": -58, "forearm_r": 20, "hand_r": -10, "tail": -10}},
+    {"ms": 320, "root": [0, 1],  "a": {"body": 0,  "neck": 0,  "head_shape": 2,  "upper_arm_l": 44, "forearm_l": -16, "upper_arm_r": -44, "forearm_r": 16, "tail": 0}}
+   ]
+  },
+  "dance": {
+   "beats": 2,
+   "keys": [
+    {"ms": 230, "root": [-4, 5], "a": {"body": -5, "neck": -6, "head_shape": 8,  "upper_arm_l": 74, "forearm_l": -20, "upper_arm_r": -38, "forearm_r": 16, "tail": 14, "foot_r": -10}, "feet": {"foot_r": [1, -3]}},
+    {"ms": 210, "root": [0, -4], "a": {"body": 0,  "neck": 0,  "head_shape": 0,  "upper_arm_l": 64, "forearm_l": -16, "upper_arm_r": -64, "forearm_r": 16, "tail": 0}},
+    {"ms": 230, "root": [4, 5],  "a": {"body": 5,  "neck": 6,  "head_shape": -8, "upper_arm_l": 38, "forearm_l": -16, "upper_arm_r": -74, "forearm_r": 20, "tail": -14, "foot_l": 10}, "feet": {"foot_l": [-1, -3]}},
+    {"ms": 210, "root": [0, -4], "a": {"body": 0,  "neck": 0,  "head_shape": 0,  "upper_arm_l": 64, "forearm_l": -16, "upper_arm_r": -64, "forearm_r": 16, "tail": 0}}
+   ]
+  }
+ },
+ "planted": {
+  "bird":   [["upper_leg_l", "lower_leg_l", "foot_l"], ["upper_leg_r", "lower_leg_r", "foot_r"]],
+  "stork":  [["upper_leg_l", "lower_leg_l", "foot_l"], ["upper_leg_r", "lower_leg_r", "foot_r"]],
+  "frog":   [["upper_leg_l", "lower_leg_l", "foot_l"], ["upper_leg_r", "lower_leg_r", "foot_r"]],
+  "owl":    [["upper_leg_l", "lower_leg_l", "foot_l"], ["upper_leg_r", "lower_leg_r", "foot_r"]],
+  "turtle": [["upper_leg_l", "lower_leg_l", "foot_l"], ["upper_leg_r", "lower_leg_r", "foot_r"]]
+ },
+ "reactions": {
+  "bird": {
+   "note_l": {"a": {"arm_l": 30, "head_shape": 8,  "tail": 12}, "dip": 4, "fade": 240},
+   "note_r": {"a": {"arm_r": -30,"head_shape": -8, "tail": -12},"dip": 4, "fade": 240},
+   "snare":  {"a": {"arm_l": 38, "arm_r": -38, "head_shape": 4, "tail": 16}, "dip": 6, "fade": 260},
+   "bob": {
+    "idle":  {"on": false, "head": [8, 5],  "neck": [0, 0], "x": [0, 0], "y": [0, 0]},
+    "play":  {"on": true,  "head": [10, 6], "neck": [0, 0], "x": [0, 0], "y": [1, 0]},
+    "dance": {"on": true,  "head": [12, 8], "neck": [0, 0], "x": [0, 0], "y": [2, 0]}
+   }
+  },
+  "stork": {
+   "note_l": {"a": {"arm_l": 24, "neck": -8, "head_shape": 10, "tail": 8},  "dip": 3, "fade": 260},
+   "note_r": {"a": {"arm_r": -24,"neck": 8,  "head_shape": -10,"tail": -8}, "dip": 3, "fade": 260},
+   "snare":  {"a": {"arm_l": 32, "arm_r": -32, "neck": -6, "head_shape": 8}, "dip": 5, "fade": 280},
+   "bob": {
+    "idle":  {"on": false, "head": [8, 5],  "neck": [-5, -3], "x": [0, 0], "y": [0, 0]},
+    "play":  {"on": true,  "head": [10, 6], "neck": [-6, -4], "x": [0, 0], "y": [1, 0]},
+    "dance": {"on": true,  "head": [12, 8], "neck": [-8, -5], "x": [0, 0], "y": [2, 0]}
+   }
+  },
+  "frog": {
+   "note_l": {"a": {"upper_arm_l": 24, "forearm_l": -18, "hand_l": 16, "head_shape": 8},  "dip": 7, "fade": 240},
+   "note_r": {"a": {"upper_arm_r": -24,"forearm_r": 18,  "hand_r": -16,"head_shape": -8}, "dip": 7, "fade": 240},
+   "snare":  {"a": {"upper_arm_l": 30, "upper_arm_r": -30, "forearm_l": -16, "forearm_r": 16}, "dip": 10, "fade": 280},
+   "bob": {
+    "idle":  {"on": false, "head": [8, 5],  "neck": [0, 0], "x": [0, 0], "y": [0, 0]},
+    "play":  {"on": true,  "head": [10, 6], "neck": [0, 0], "x": [0, 0], "y": [2, 0]},
+    "dance": {"on": true,  "head": [12, 8], "neck": [0, 0], "x": [0, 0], "y": [2, 0]}
+   }
+  },
+  "owl": {
+   "note_l": {"a": {"arm_l": 24, "head_shape": 10,  "ear_l": 14, "ear_r": -8},  "dip": 4, "fade": 260},
+   "note_r": {"a": {"arm_r": -24,"head_shape": -10, "ear_l": 8,  "ear_r": -14}, "dip": 4, "fade": 260},
+   "snare":  {"a": {"arm_l": 32, "arm_r": -32, "ear_l": 18, "ear_r": -18},      "dip": 6, "fade": 280},
+   "bob": {
+    "idle":  {"on": false, "head": [10, 6], "neck": [0, 0], "x": [0, 0], "y": [0, 0]},
+    "play":  {"on": true,  "head": [12, 7], "neck": [0, 0], "x": [0, 0], "y": [1, 0]},
+    "dance": {"on": true,  "head": [14, 9], "neck": [0, 0], "x": [0, 0], "y": [1, 0]}
+   }
+  },
+  "turtle": {
+   "note_l": {"a": {"upper_arm_l": 22, "forearm_l": -16, "hand_l": 12, "neck": -4, "head_shape": 7},  "dip": 5, "fade": 280},
+   "note_r": {"a": {"upper_arm_r": -22,"forearm_r": 16,  "hand_r": -12,"neck": 4,  "head_shape": -7}, "dip": 5, "fade": 280},
+   "snare":  {"a": {"upper_arm_l": 26, "upper_arm_r": -26, "forearm_l": -14, "forearm_r": 14, "tail": 14}, "dip": 7, "fade": 300},
+   "bob": {
+    "idle":  {"on": false, "head": [7, 5],  "neck": [-4, -2], "x": [0, 0], "y": [0, 0]},
+    "play":  {"on": true,  "head": [9, 6],  "neck": [-5, -3], "x": [0, 0], "y": [1, 0]},
+    "dance": {"on": true,  "head": [11, 7], "neck": [-6, -4], "x": [0, 0], "y": [1, 0]}
+   }
+  }
  }
 }

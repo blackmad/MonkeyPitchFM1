@@ -36,6 +36,11 @@ void pm_set_scale(pm_t *pm, uint32_t scale)
     pm->scale = (uint8_t)(scale % PM_NSCALE);
 }
 
+void pm_set_chrom(pm_t *pm, int on)
+{
+    pm->chrom = (uint8_t)(on != 0);
+}
+
 int32_t pm_knob_def(uint32_t id, uint32_t pet)
 {
     return id == PM_K_SOUND ? (int32_t)pm_preset_home(pet) : id == PM_K_WORLD ? (int32_t)pm_world_home(pet) : id < PM_NKNOB ? PM_KNOB[id].def : 0;
@@ -137,10 +142,10 @@ const pm_tune_t *pm_tune(const pm_t *pm) { return &PM_TUNE[pm_tune_of(pm->pet, (
 /* the song: a chord a bar, four bars round, the pet's own: the chords' roots as semitones above C (I 0, IV 5, V 7,
  * vi 9: every note of C major pentatonic fits each of them), and the bass note under each (C2 .. A2) */
 static const uint8_t PM_PROG[PM_NPET][4] = {[PM_MONKEY] = {0, 5, 0, 7}, [PM_CAT] = {0, 9, 5, 7}, [PM_DOG] = {0, 7, 9, 5}, [PM_LLAMA] = {0, 5, 9, 5},
-    [PM_BIRD] = {0, 5, 0, 7},                   /* the bird shares the monkey's (one progression is enough) */
+    [PM_BIRD] = {0, 7, 5, 7},                   /* the bird hops an airy, uplifting I..V..IV..V */
     [PM_STORK] = {2, 2, 2, 2},                 /* the stork drones its tonic D: makam is a melody over a drone */
     [PM_FROG] = {0, 5, 9, 7},                  /* the frog bounces I..IV..vi..V */
-    [PM_OWL] = {0, 9, 5, 7},                   /* the owl hoots a minor-tinged progression */
+    [PM_OWL] = {9, 5, 0, 7},                   /* the owl opens on vi: a moody nocturnal progression */
     [PM_TURTLE] = {0, 0, 5, 5}};               /* the turtle plods I..I..IV..IV, slow and steady */
 uint32_t pm_chord_root(const pm_t *pm)
 {
@@ -159,12 +164,16 @@ uint32_t pm_white_key(uint32_t k)
         i = W[(k - 1u) % 12u];
     return (k / 12u) * 7u + (uint32_t)i;
 }
-/* SYNTH: the white keys climb the scale from its root (C3 pentatonic, D3 for the makams) */
+/* SYNTH: the white keys climb the scale from its root (C3 pentatonic, D3 for the makams), or
+ * 12-tone chromatic F3 (53) .. G5 (79) matching the printed keys when chrom is on */
 uint32_t pm_key_note(const pm_t *pm, uint32_t key)
 {
     const pm_scale_t *sc = &PM_SCALES[pm->scale % PM_NSCALE];
-    uint32_t d = pm_white_key(key % PM_NKEY);
-    (void)pm;
+    uint32_t d;
+    key %= PM_NKEY;
+    if (pm->chrom)
+        return 53u + key;
+    d = pm_white_key(key);
     return (uint32_t)(48 + sc->root) + 12u * (d / sc->n) + sc->deg[d % sc->n];
 }
 /* DRUMS: nine sounds, three times over; the tuned ones a little higher each time */
@@ -232,21 +241,21 @@ static const pm_row_t PM_PATTERN[PM_NPET][PM_ROWS] = {
         {PM_L_COWBELL,  50, "......6.......6.......6.......6."},
         {PM_L_TOMHI,    66, ".............7.7.............7.7"},
     },
-    [PM_BIRD] = {                           /* the cat's light groove for now (shared, like its progression) */
-        {PM_L_KICK,    100, "1.......1.4.....1.......1.4...6."},
-        {PM_L_SNARE,    90, "....1.......1.......1.......1..7"},
-        {PM_L_CHH,      62, "3.2.3.2.3.2.3.2.3.2.3.2.3.2.3.2."},
-        {PM_L_SHAKER,   44, ".5.5.5.5.5.5.5.5.5.5.5.5.5.5.5.5"},
-        {PM_L_CONGA,    72, "......6..6........6...6..6.6...."},
-        {PM_L_OHH,      58, "..............7...............7."},
+    [PM_BIRD] = {                           /* a bouncy toybox groove: skipping shaker, off-beat woodblock and bell */
+        {PM_L_KICK,     96, "1.....3.1.....3.1.....3.1...6.3."},
+        {PM_L_RIM,      78, "....1.......1.......1.......1..7"},
+        {PM_L_SHAKER,   54, "2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2."},
+        {PM_L_CLAVE,    72, "..4...4...4...4...4...4...4...4."},
+        {PM_L_TOMHI,    68, ".....5.....5.........5.....5.6.."},
+        {PM_L_COWBELL,  56, "7.......7.......7.......7...7..."},
     },
-    [PM_STORK] = {                          /* the llama's sparse groove (shared): room for the drone */
-        {PM_L_KICK,     92, "1.......1.......1.......1.....5."},
-        {PM_L_RIM,      70, "....1.......1.......1.......1..."},
-        {PM_L_RIDE,     58, "2...2..32...2..32...2..32...2..3"},
-        {PM_L_CHH,      52, "....4.......4.......4.......4..."},
-        {PM_L_COWBELL,  50, "......6.......6.......6.......6."},
-        {PM_L_TOMHI,    66, ".............7.7.............7.7"},
+    [PM_STORK] = {                          /* a Turkish-inspired darbuka groove: doum, crisp tek/ka, and shimmering zils */
+        {PM_L_KICK,     98, "1.......1.....4.1.......1...6.4."},
+        {PM_L_SNARE,    84, "....1.3.....1.......1.3.....1..7"},
+        {PM_L_CHH,      54, "2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2."},
+        {PM_L_RIM,      68, "..4...4...4...4...4...4...4...4."},
+        {PM_L_CONGA,    72, "...5.5....5..5.....5.5....5.6.5."},
+        {PM_L_RIDE,     52, "7.......7.......7.......7......."},
     },
     [PM_FROG] = {                           /* a bouncy swamp groove: the frog hops on the off-beats */
         {PM_L_KICK,    100, "1.......1..4....1.......1..4..6."},
@@ -256,13 +265,13 @@ static const pm_row_t PM_PATTERN[PM_NPET][PM_ROWS] = {
         {PM_L_SHAKER,   44, ".2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2"},
         {PM_L_COWBELL,  56, "7.......7.......7.......7...7..."},
     },
-    [PM_OWL] = {                            /* a soft night groove (the llama's sparse pattern): wise and quiet */
-        {PM_L_KICK,     92, "1.......1.......1.......1.....5."},
-        {PM_L_RIM,      70, "....1.......1.......1.......1..."},
-        {PM_L_RIDE,     58, "2...2..32...2..32...2..32...2..3"},
-        {PM_L_CHH,      52, "....4.......4.......4.......4..."},
-        {PM_L_COWBELL,  50, "......6.......6.......6.......6."},
-        {PM_L_TOMHI,    66, ".............7.7.............7.7"},
+    [PM_OWL] = {                            /* a soft nocturnal lullaby pulse: spacious heartbeat, gentle night ride */
+        {PM_L_KICK,     86, "1...............1.......1.....5."},
+        {PM_L_RIM,      64, "........1...............1......."},
+        {PM_L_SHAKER,   42, "1...2...2...2...2...2...2...2..."},
+        {PM_L_CHH,      48, "..3...3...3...3...3...3...3...3."},
+        {PM_L_RIDE,     50, "....4.......4.......4.......4..6"},
+        {PM_L_CONGA,    60, "......6.......7.......6......7.."},
     },
     [PM_TURTLE] = {                         /* a slow half-time plod: heavy and steady */
         {PM_L_KICK,    100, "1.......1.......1.......1.....5."},
@@ -380,6 +389,13 @@ static void pm_release_keys(pm_t *pm)                 /* every key's note off, e
     pm->multi_age = 0;
 }
 
+/* subtle deterministic velocity humanization (-8 .. +7): repeated presses feel played, not machine-gunned */
+static int32_t pm_vel_jitter(uint32_t seq, uint32_t key)
+{
+    uint32_t h = (seq * 2654435761u) ^ (key * 40503u);
+    return (int32_t)((h >> 28) & 15u) - 8;
+}
+
 /* SYNTH: sound a key's note — at most PM_MAX_HELD notes from the keys (the oldest sounding key lets go, it
  * stays held), each a little softer with more notes — and remember it for the repeat (after a pause the pet
  * sings the phrase back with its own timing) */
@@ -394,7 +410,7 @@ static void pm_voice_key(pm_t *pm, uint32_t key, uint32_t note)
             n--;
         }
     }
-    vel = 104u - 7u * n;                          /* more notes: each a little softer */
+    vel = (uint32_t)(104 - 7 * (int32_t)n + pm_vel_jitter(pm->n_note_on, key));   /* more notes: softer + organic feel */
     pm->voiced |= bit;
     pm->knote[key] = (uint8_t)note;
     pm_note_on(pm, pm->knote[key], vel);
@@ -453,7 +469,8 @@ void pm_key(pm_t *pm, uint32_t key, int down)
     if (pm->mode == PM_DRUMS) {
         int32_t semi;
         uint32_t lane = pm_key_lane(key, &semi);
-        pm_hit(pm, lane, semi, 112, PM_SRC_KEY);      /* now, not on the grid */
+        uint32_t vel = (uint32_t)(112 + pm_vel_jitter(pm->n_drum, key));
+        pm_hit(pm, lane, semi, vel, PM_SRC_KEY);      /* now, not on the grid */
         return;
     }
     if (pm->style == PM_ST_TALK) {                    /* a key says its letter; the 27th says yay */
@@ -587,7 +604,8 @@ static void pm_step(pm_t *pm)                         /* step pm->step begins */
         const pm_row_t *row = PM_PATTERN[pm->pet % PM_NPET];
         for (i = 0; i < PM_ROWS; i++) {
             char c = row[i].steps[s];
-            uint32_t vel = row[i].vel + (s % 4u == 0u ? 8u : 0u);
+            uint32_t vel = (uint32_t)((int32_t)row[i].vel + (s % 4u == 0u ? 8 : 0) +
+                                      (pm_vel_jitter(pm->n_step, row[i].lane) >> 1));
             if (c < '1' || c > '9' || (uint32_t)(c - '0') > pm->busy + 1u)
                 continue;
             if (((fired >> row[i].lane) & 1u) || nh >= PM_STEP_HITS)

@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# Build the PurpleMonkey FM-1 release package (BUILDING.md, "Releasing"). ChoralRoot's release.yml, with the host
-# tests run first.
-#   push of a tag vX.Y  -> build, create or update the GitHub release vX.Y with the assets, then run pages.yml
-#   workflow_dispatch   -> build only; the package is a workflow artifact (purplemonkey-X.Y)
-# On ubuntu (x86-64) tools/build.py runs the JieLi toolchain natively, no Docker.
+# Build, attest, and release PurpleMonkey FM-1 via the FM-1 Firmware Hub shared workflow
+# (zvenson/fm1-build@v2), then update the release notes and publish the GitHub Pages site.
+#   push of a tag vX.Y  -> build + test + attest + release via zvenson/fm1-build@v2, update notes, run pages.yml
+#   workflow_dispatch   -> build + test + attest artifact only (no GitHub Release)
 name: release
 
 on:
@@ -12,200 +11,97 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to build, e.g. 0.1 (X.Y, X.Y.Z or X.Y-suffix). Builds an artifact; no release."
+        description: "Version to build, e.g. 0.13 (X.Y, X.Y.Z or X.Y-suffix). Builds an artifact; no release."
         required: true
         type: string
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
-defaults:
-  run:
-    shell: bash
-
-env:
-  # the three SDK files the package uses (tools/fm1pkg_make.py); their SHA-256 are tools/build.py SDK_SHA256
-  AC79_SDK_TAG: AC79NN_SDK_V1.2.1_2023-12-13
-  # the versions the reference packages were built with (Python 3.11: tools/gen_samples.py's sums differ by version)
-  PYTHON_VERSION: "3.11"
-  PILLOW_VERSION: "11.1.0"
-  FONTTOOLS_VERSION: "4.66.1"
-
 jobs:
   build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    outputs:
-      version: ${{ steps.version.outputs.version }}
-    steps:
-      - name: Version
-        id: version
-        env:
-          INPUT_VERSION: ${{ inputs.version }}
-        run: |
-          set -euo pipefail
-          if [ "$GITHUB_EVENT_NAME" = push ]; then v="${GITHUB_REF_NAME#v}"; else v="$INPUT_VERSION"; fi
-          if [[ ! "$v" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?(-[A-Za-z0-9.]+)?$ ]]; then
-            echo "::error::version '$v' is not X.Y, X.Y.Z or X.Y-suffix; tags are vX.Y"
-            exit 1
-          fi
-          echo "version=$v" >> "$GITHUB_OUTPUT"
-          {
-            echo "VERSION=$v"
-            echo "JIELI_TOOLCHAIN=$HOME/.jieli/toolchain"
-            echo "AC79_SDK=$GITHUB_WORKSPACE/tools/sdk"
-          } >> "$GITHUB_ENV"
+    uses: zvenson/fm1-build/.github/workflows/build.yml@v2
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    with:
+      sdk: false
+      build: |
+        set -euo pipefail
+        v="${{ github.event_name == 'push' && '' || inputs.version }}"
+        [ -n "$v" ] || v="${GITHUB_REF_NAME#v}"
+        if [[ ! "$v" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?(-[A-Za-z0-9.]+)?$ ]]; then
+          echo "::error::version '$v' is not X.Y, X.Y.Z or X.Y-suffix; tags are vX.Y"
+          exit 1
+        fi
+        sudo apt-get update -q
+        sudo apt-get install -y -q --no-install-recommends libfribidi0 libraqm0 zip
+        python3 -m pip install --disable-pip-version-check -q fonttools
+        python3 -c 'from PIL import features; import sys; ok = features.check("raqm"); print("raqm", features.version("raqm"), "fribidi", features.version("fribidi")); sys.exit(0 if ok else "Pillow has no Raqm layout")'
+        ulimit -n 8192 || true
+        ./build.sh --release "$v"
+        (cd "build/release-$v" && sha256sum -c SHA256SUMS && zip -q -r LICENSES.zip LICENSES)
+      test: CC=clang sh tests/run_pm_tests.sh
+      packages: >-
+        build/release-*/purplemonkey-*.fwsc
+        build/release-*/purplemonkey-*-app.bin
+        build/release-*/LICENSE
+        build/release-*/LICENSING.md
+        build/release-*/LICENSES.zip
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-
-      - name: Python packages (Pillow with Raqm, fontTools)
-        run: |
-          set -euo pipefail
-          # Pillow's wheels carry Raqm and load FriBiDi at run time; without it the UI font loses its kerning
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends libfribidi0 libraqm0 zip
-          python3 -m pip install --disable-pip-version-check "Pillow==$PILLOW_VERSION" "fonttools==$FONTTOOLS_VERSION"
-          python3 -c 'from PIL import features; import sys; ok = features.check("raqm"); print("raqm", features.version("raqm"), "fribidi", features.version("fribidi")); sys.exit(0 if ok else "Pillow has no Raqm layout (libfribidi missing?)")'
-
-      - name: Host tests (the engine, the voice, the installers' classifier)
-        run: |
-          set -euo pipefail
-          # (no SDL2 here: the emulator's acceptance scripts are skipped; they run on a Mac, tests/run_pm_tests.sh)
-          python3 -c 'import sys; sys.path.insert(0, "tools"); import build; build.generate()'
-          CC=clang sh tests/run_pm_tests.sh
-
-      - name: Cache the JieLi toolchain
-        id: toolchain-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.jieli
-          key: jieli-toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/get_toolchain.sh') }}
-
-      - name: Fetch the JieLi toolchain (pkgman.jieliapp.com)
-        if: steps.toolchain-cache.outputs.cache-hit != 'true'
-        run: sh tools/get_toolchain.sh "$HOME/.jieli"
-
-      - name: Check the toolchain and the SDK files
-        run: |
-          set -euo pipefail
-          "$JIELI_TOOLCHAIN/pi32v2/bin/clang" --version | head -1
-          python3 - <<'PY'
-          import ast, hashlib, os, sys
-          from pathlib import Path
-          tree = ast.parse(Path("tools/build.py").read_text(encoding="utf-8"))
-          want = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign)
-                      and any(getattr(t, "id", "") == "SDK_SHA256" for t in n.targets))
-          root = Path(os.environ["AC79_SDK"]) / "cpu" / "wl82" / "tools"
-          bad = [rel for rel, sha in want.items()
-                 if not (root / rel).is_file() or hashlib.sha256((root / rel).read_bytes()).hexdigest() != sha]
-          for rel in want:
-              print("sdk", rel, "BAD" if rel in bad else "ok")
-          sys.exit(f"AC79 SDK files missing or different from {os.environ['AC79_SDK_TAG']}: {bad}" if bad else 0)
-          PY
-
-      - name: Build (./build.sh --release)
-        run: |
-          set -euo pipefail
-          ulimit -n 8192 || true          # the JieLi linker opens many files (the toolchain's README)
-          ./build.sh --release "$VERSION"
-          rel="build/release-$VERSION"
-          if [ ! -d "$rel" ]; then
-            echo "::error::the build did not make $rel/"
-            exit 1
-          fi
-          for f in "purplemonkey-$VERSION.fwsc" "purplemonkey-$VERSION-app.bin" SHA256SUMS LICENSE LICENSING.md; do
-            if [ ! -s "$rel/$f" ]; then
-              echo "::error::$rel/$f is missing"
-              exit 1
-            fi
-          done
-          (cd "$rel" && sha256sum -c SHA256SUMS && zip -q -r LICENSES.zip LICENSES)
-          ls -l "$rel"
-
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: purplemonkey-${{ env.VERSION }}
-          path: build/release-${{ env.VERSION }}/
-          if-no-files-found: error
-
-  release:
+  publish:
     needs: build
     if: github.event_name == 'push' && github.ref_type == 'tag'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
-      contents: write                 # create the release and upload its assets
-      actions: write                  # start pages.yml (a release made with GITHUB_TOKEN starts no workflow itself)
-    env:
-      VERSION: ${{ needs.build.outputs.version }}
+      contents: write
+      actions: write
     steps:
-      # first: a checkout empties the workspace, so anything put there before it is gone (the first tagged run
-      # lost its assets that way)
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: docs/releases
           sparse-checkout-cone-mode: false
 
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          name: purplemonkey-${{ needs.build.outputs.version }}
-          path: release
-
-      - name: Collect the release assets
-        run: |
-          set -euo pipefail
-          mkdir dist                      # (not assets/: that is a folder of the repository)
-          for f in "purplemonkey-$VERSION.fwsc" "purplemonkey-$VERSION-app.bin" SHA256SUMS LICENSE LICENSING.md LICENSES.zip; do
-            cp "release/$f" dist/
-          done
-          if [ -f release/ATTRIBUTION.txt ]; then cp release/ATTRIBUTION.txt dist/; fi
-          ls -l dist
-
-      - name: Release notes (docs/releases/<version>.md, then the install text)
-        env:
-          VERSION: ${{ needs.build.outputs.version }}
-        run: |
-          set -euo pipefail
-          {
-            if [ -f "docs/releases/$VERSION.md" ]; then cat "docs/releases/$VERSION.md"; echo; echo "---"; echo; fi
-            sed "s/@VERSION@/$VERSION/g" <<'EOT'
-          PurpleMonkey @VERSION@ for the M-VAVE FM-1 (identity FM-1_927): a first instrument for a small child.
-
-          Try it in the browser, no FM-1 needed: https://quixotic7.github.io/PurpleMonkeyFM1/emu/
-
-          Install from the browser at https://quixotic7.github.io/PurpleMonkeyFM1/ (Chrome or Edge, the FM-1 connected by USB), or with the command-line installer: `python3 tools/fm1_install.py purplemonkey-@VERSION@.fwsc`.
-
-          `SHA256SUMS` lists the package and the app. The package holds three JieLi AC79 SDK files (Apache-2.0); `LICENSE`, `LICENSING.md` and `LICENSES.zip` carry every licence. Installing firmware is at your own risk.
-          EOT
-          } > release-body.md
-
-      - name: Create or update the release
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
-        with:
-          tag_name: ${{ github.ref_name }}
-          name: PurpleMonkey ${{ needs.build.outputs.version }}
-          prerelease: ${{ startsWith(needs.build.outputs.version, '0.') || contains(needs.build.outputs.version, '-') }}
-          generate_release_notes: true
-          fail_on_unmatched_files: true
-          files: dist/*
-          body_path: release-body.md
-
-      - name: Publish the site (pages.yml)
-        if: ${{ !contains(env.VERSION, '-') }}
+      - name: Update release notes
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          v="${TAG#v}"
+          owner_lc=$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')
+          {
+            if [ -f "docs/releases/$v.md" ]; then cat "docs/releases/$v.md"; echo; echo "---"; echo; fi
+            sed -e "s/@VERSION@/$v/g" -e "s/@OWNER@/$owner_lc/g" <<'EOT'
+          PurpleMonkey @VERSION@ for the M-VAVE FM-1 (identity `FM-1_938`): an expanded fork of [Quixotic7/PurpleMonkeyFM1](https://github.com/Quixotic7/PurpleMonkeyFM1).
+
+          Try it in the browser, no FM-1 needed: https://@OWNER@.github.io/PurpleMonkeyFM1/emu/
+
+          Install from the browser at https://@OWNER@.github.io/PurpleMonkeyFM1/ (Chrome or Edge, the FM-1 connected by USB), or with the command-line installer: `python3 tools/fm1_install.py purplemonkey-@VERSION@.fwsc`.
+
+          Built and signed with [zvenson/fm1-build](https://github.com/zvenson/fm1-build) for [The Firmware Hub](https://thefirmwarehub.com). `SHA256SUMS` lists the attested release files. The package holds three unmodified JieLi AC79 SDK files (Apache-2.0); `LICENSE`, `LICENSING.md` and `LICENSES.zip` carry every licence. Installing firmware is at your own risk.
+          EOT
+          } > release-body.md
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "PurpleMonkey $v" --notes-file release-body.md
+
+      - name: Publish the site (pages.yml)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
-          # run from the default branch (the github-pages environment allows it), the site built from the tag
+          v="${TAG#v}"
+          if [[ "$v" == *-* ]]; then
+            echo "::notice::pre-release $v: skipping pages.yml (run pages.yml manually to publish)"
+            exit 0
+          fi
           gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH" \
-              -f version="$VERSION" -f ref="$GITHUB_REF_NAME"
-          echo "::notice::pages.yml started for $VERSION (Actions tab); the site follows in a minute or two"
+              -f version="$v" -f ref="$TAG"
+          echo "::notice::pages.yml started for $v"

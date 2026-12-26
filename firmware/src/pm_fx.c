@@ -87,9 +87,9 @@ static const pm_fx_cfg_t PM_FX_CFG[PM_NWORLD] = {
     {0, 0, 0, 0, {PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF},
      0, PMFX_LP, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
     /* SEA: underwater. A resonant low-pass ~500 Hz whose cutoff wobbles +-12 steps at 0.3 Hz (the burble),
-     * fully wet; a huge reverb (size 127, send +40); the delay send killed even with SPACE turned up. */
+     * moderate resonance (68) so notes near C5 stay even; a huge reverb (size 127, send +40); delay off. */
     {40, -50, 0, 0, {PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, 127, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF},
-     PMFX_SVF, PMFX_LP, 57, 100, 12, 34, 0, 0, 0, 0, 0, 0, 0, 127},
+     PMFX_SVF, PMFX_LP, 57, 68, 12, 34, 0, 0, 0, 0, 0, 0, 0, 127},
     /* BALLOONS: floating. A gentle 300 Hz high-pass (thin, light), fully wet; a slow deep chorus (rate 30
      * ~ 0.24 Hz, depth 90, send +50); a short sixteenth delay (time 2, feedback 40) and a little reverb. */
     {10, 20, 50, 0, {2, 40, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, 30, 90},
@@ -102,10 +102,10 @@ static const pm_fx_cfg_t PM_FX_CFG[PM_NWORLD] = {
      * (time 3, feedback 30, colour 100, send +10); less reverb than the pet's own (-20); a little chorus. */
     {-20, 10, 15, 0, {3, 30, 100, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF},
      PMFX_SVF, PMFX_HP, 32, 20, 0, 40, 0, 0, 0, 0, 0, 0, 0, 127},
-    /* SNOW: cold, digital. The crusher (10 bits taken = 6 left, each sample held 4) into a 3 kHz low-pass,
-     * fully wet; a big reverb (size 100, send +35); the delay send pulled back. */
+    /* SNOW: cold, crystalline digital shimmer. Gentle 8-bit / 2x sample-hold crusher into a 3.5 kHz low-pass,
+     * 75% wet (leaves quiet reverb tails clean instead of gritty); big reverb (size 100, send +35). */
     {35, -20, 0, 0, {PMFX_GDEF, PMFX_GDEF, PMFX_GDEF, 100, PMFX_GDEF, PMFX_GDEF, PMFX_GDEF},
-     PMFX_Crush | PMFX_SVF, PMFX_LP, 93, 40, 0, 40, 0, 0, 10, 4, 60, 0, 0, 127},
+     PMFX_Crush | PMFX_SVF, PMFX_LP, 96, 32, 0, 40, 0, 0, 8, 2, 78, 0, 0, 96},
     /* CANYON: big and dry. A gentle 150 Hz high-pass (thin desert air), fully wet; a long dark quarter-note
      * slap-back (time 0, feedback 65, colour 20 = dark tail, send +55 — echoes that walk back to you);
      * little reverb (-10). */
@@ -317,11 +317,12 @@ static int32_t pmfx_tape(int32_t mono)
 
 /* the glue compressor (PMFX_Pump), after X0X's master.c compressor (charlesvestal/fm1-x0x, GPL-3.0-only),
  * fixed-point: a feed-forward peak follower on the stereo mix, gain reduction above the threshold, fast
- * attack (~5 ms) and a slower release (~120 ms). Called once per block with the block's peak (Q15); the
- * per-sample gain glide happens in the insert loop. Fixed: threshold -12 dBFS, ratio ~4:1. */
+ * attack (~5 ms) and a slower release (~120 ms). Called once per CTL-sample block (0.725 ms at 44.1 kHz)
+ * with the block's peak (Q15); the per-sample gain glide happens in the insert loop. Threshold -12 dBFS,
+ * ratio ~4:1. */
 #define PMFX_PUMP_THRESH 8192                            /* -12 dBFS Q15 */
-#define PMFX_PUMP_ATK 147                                 /* attack: ~5 ms (Q15 coefficient) */
-#define PMFX_PUMP_REL 6                                   /* release: ~120 ms (Q15 coefficient) */
+#define PMFX_PUMP_ATK 4424                               /* attack: ~5 ms at block rate (1 - exp(-0.725/5), Q15) */
+#define PMFX_PUMP_REL 197                                /* release: ~120 ms at block rate (1 - exp(-0.725/120), Q15) */
 static void pmfx_pump(int32_t peak)
 {
     int32_t target = 32767;
@@ -480,11 +481,11 @@ static int32_t pmfx_critter(void)
         pmfx.cr_phase += (uint32_t)inc;
         v = mulq15(osc_sine(pmfx.cr_phase), mulq15(env, pmfx.cr_amp));
         break;
-    case 3: {                                               /* the insect: a pentatonic sine, tremolo'd */
+    case 3: {                                               /* the insect: a pentatonic sine, smooth sine tremolo */
         int32_t gate;
         pmfx.cr_phase += pmfx.cr_f0;
         pmfx.cr_lp += pmfx.cr_a;                            /* the tremolo's phase */
-        gate = (pmfx.cr_lp & 0x80000000u) ? 32768 : 20000;  /* a gentle gate, not a hard chop */
+        gate = 26000 + (osc_sine(pmfx.cr_lp) >> 2);         /* smooth ~17800 .. 34200 swell (no square-wave clicks) */
         env = pos < pmfx.cr_len / 2u ? (int32_t)(pos * pmfx.cr_inv)
                                      : (int32_t)((pmfx.cr_len - pos) * pmfx.cr_inv);
         v = mulq15(mulq15(osc_sine(pmfx.cr_phase), gate), mulq15(env, pmfx.cr_amp));
@@ -619,6 +620,9 @@ static void pm_fx_process(uint32_t n)
             pmfx.bed_idle += n;
         if (pmfx_at_rest(pk))
             return;                              /* silent and settled: the mix passes through untouched */
+        /* the compressor's block-level envelope (reuses pk from the scan above) */
+        if (c->insert & PMFX_Pump)
+            pmfx_pump(pk >> 3);                  /* the mix (Q18) -> Q15 */
     }
     /* the critters: an event every few seconds, but only while the toy is being played */
     if ((c->insert & PMFX_Noise) && (pmfx.noise_mode & (PMFX_NZ_CRITTER | PMFX_NZ_THUNDER)) && !pmfx.cr_type) {
@@ -628,17 +632,6 @@ static void pm_fx_process(uint32_t n)
             pmfx_critter_start();
         else
             pmfx.cr_wait = PMFX_CR_RETRY;
-    }
-    /* the compressor's block-level envelope (once per block, before the per-sample loop) */
-    if (c->insert & PMFX_Pump) {
-        int32_t pk = 0, a;
-        for (i = 0; i < n; i++) {
-            a = mix_l[i] < 0 ? -mix_l[i] : mix_l[i];
-            if (a > pk) pk = a;
-            a = mix_r[i] < 0 ? -mix_r[i] : mix_r[i];
-            if (a > pk) pk = a;
-        }
-        pmfx_pump(pk >> 3);                           /* the mix (Q18) -> Q15 */
     }
     for (i = 0; i < n; i++) {
         int32_t bt, cm = 0, cl = 0, cr = 0, tape_echo = 0;

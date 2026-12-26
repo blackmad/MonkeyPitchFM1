@@ -108,6 +108,15 @@ static void test_synth_keys(void)
     CHECK(sounding[pm_key_note(&pm, 0)], "the note ended with one of its two keys still down");
     pm_key(&pm, 1, 0);
     CHECK(nsounding() == 0, "the note is on with both keys up");
+    /* 12-tone chromatic toggle: F3 (53) .. G5 (79), black keys distinct, safe toggle while held */
+    pm_set_chrom(&pm, 1);
+    for (k = 0; k < PM_NKEY; k++)
+        CHECK(pm_key_note(&pm, k) == 53u + k, "chrom key %u: got %u, want %u", k, pm_key_note(&pm, k), 53u + k);
+    pm_key(&pm, 1, 1);                           /* F#3 = 54 held across toggle back to pentatonic */
+    CHECK(sounding[54], "chrom F#3 did not sound");
+    pm_set_chrom(&pm, 0);
+    pm_key(&pm, 1, 0);
+    CHECK(nsounding() == 0 && pm_notes_on(&pm) == 0, "chrom note stuck after toggle back");
 }
 
 static void test_synth_bounds(void)

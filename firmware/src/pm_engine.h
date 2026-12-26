@@ -98,7 +98,7 @@ typedef struct {
     const pm_out_t *out;
     void *ud;
     /* what the player set */
-    uint8_t mode, pet, beat, style, scale;
+    uint8_t mode, pet, beat, style, scale, chrom;
     int8_t knob[PM_NKNOB];
     /* the keys */
     uint32_t held;               /* bit k: key k is down and plays in this mode (pressed since the mode began) */
@@ -147,6 +147,7 @@ void pm_set_beat(pm_t *pm, int on);                   /* on: the pattern from it
 void pm_set_pet(pm_t *pm, uint32_t pet);              /* (the sounds are the caller's; mode, beat, clock and WORLD stay; SOUND
                                                        * goes to the pet's own) */
 void pm_set_scale(pm_t *pm, uint32_t scale);          /* PM_SC_*: the white keys' scale (the caller follows the preset) */
+void pm_set_chrom(pm_t *pm, int on);                  /* 1: 12-tone chromatic (F3 = 53 .. G5 = 79), 0: the pet's scale */
 void pm_set_style(pm_t *pm, uint32_t style);          /* PM_ST_*: what the keys do in SYNTH (held keys let go); TUNE
                                                        * while in TUNE: the next of the pet's tunes here */
 void pm_set_knob(pm_t *pm, uint32_t id, int32_t v);   /* clamped to its range */

@@ -31,10 +31,13 @@ python3 - <<'PY'
 import sys
 sys.path.insert(0, "tools")
 from fm1_install import classify_firmware as c
-want = [(("FM-1_927", "PurpleMonkey 0.1-dev"), "allow"), (("FM-1_927", "PurpleMonkey 1.0"), "allow"),
-        (("FM-1_927", ""), "refuse"), (("FM-1_927", None), "refuse"), (("FM-1_920", "ChoralRoot 0.14"), "allow"),
+want = [(("FM-1_938", "PurpleMonkey 0.1-dev"), "allow"), (("FM-1_938", "PurpleMonkey 0.13"), "allow"),
+        (("FM-1_938", ""), "refuse"), (("FM-1_938", None), "refuse"),
+        (("FM-1_927", "PurpleMonkey 0.12"), "allow"), (("FM-1_927", ""), "refuse"),
+        (("FM-1_920", "ChoralRoot 0.14"), "allow"),
         (("FM-1_015", ""), "allow"), (("FM-1_000", ""), "refuse"), (("FM-1_906", "SLOOP 2.4"), "refuse"),
-        (("FM-1_909", "FELUCCA 0.9-BETA"), "refuse"), (("ota-FM-1_927", ""), "loader")]
+        (("FM-1_909", "FELUCCA 0.9-BETA"), "refuse"), (("ota-FM-1_938", ""), "loader"),
+        (("ota-FM-1_927", ""), "loader")]
 bad = [(a, w, c(*a)[0]) for a, w in want if c(*a)[0] != w]
 print("FAIL" if bad else "PASS", "the installer's classifier:", bad or f"{len(want)} firmwares as expected")
 sys.exit(bool(bad))

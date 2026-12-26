@@ -1,69 +1,56 @@
-# PurpleMonkey FM-1
+# MonkeyPitch FM-1
 
-A firmware for the **M-VAVE FM-1** for a small child: press any key and something nice happens. Six-operator FM
-notes on a pentatonic scale, synthesised drums, a backing beat, four animal friends (Monkey, Cat, Dog, Llama) on a
-screen that moves with the music. No menus, nothing to save, nothing to break.
+An expanded fork of [PurpleMonkey FM-1](https://github.com/Quixotic7/PurpleMonkeyFM1) by Quixotic7 for the **M-VAVE FM-1** (package identity `FM-1_938`): press any key and something nice happens — or tap **SEQ** to unlock a full 12-tone chromatic keyboard.
 
-> **Status: a first public beta.** It has been installed and runs on the owner's FM-1 (2026-10-09); most of what is
-> checked was checked on the emulator. Before installing, read
+Nine animal friends (**Monkey**, **Cat**, **Dog**, **Llama**, **Bird**, **Stork**, **Frog**, **Owl**, **Turtle**), 36 presets across 9 real synth engines, 7 synthesised drum kits, 13 illustrated worlds with live audio FX, STRUM chord harp, microtonal Turkish makams on Stork, LPC talking alphabet, and a 12-tone chromatic toggle. No menus, nothing to save, nothing to break.
+
+> **Status: community beta.** Tested on real M-VAVE FM-1 hardware and full host/emulator suites. Before installing, read
 > [docs/PURPLEMONKEY.md, "Install, rollback"](docs/PURPLEMONKEY.md#install-rollback).
-> Installing firmware is at your own risk. Update mode is OCT- + OCT+ + HOME held 5 s.
+> Installing firmware is at your own risk. Update mode is **OCT− + OCT+ + HOME** held 5 s.
 
-![screens](docs/img/pm_screens.png)
+## Try it in the browser & install
 
-## Try it in the browser
+**<https://blackmad.github.io/MonkeyPitchFM1/>** — full feature guide, side-by-side comparison with stock PurpleMonkey 0.12, the live WebAssembly emulator (*Play it right now*), and the Chrome/Edge Web MIDI installer.
 
-<https://quixotic7.github.io/PurpleMonkeyFM1/> (the site, once a release is published): the same firmware compiled
-to WebAssembly under "Try it first", the browser installer, the manual. Releases, and how one is made:
-[BUILDING.md, "Releasing"](BUILDING.md#releasing); the notes are in [docs/releases/](docs/releases/).
+## Try it locally (Mac, no FM-1 needed)
 
-## Try it (Mac, no FM-1 needed)
-
-```
+```sh
 pip3 install Pillow fonttools
 brew install libraqm sdl2
 sh tools/emu/build_pm.sh
 build/host/pm_emu --front
 ```
 
-| Computer key | FM-1 | PurpleMonkey |
+| Computer key | FM-1 | MonkeyPitch |
 | --- | --- | --- |
-| `A S D F G H J K L ; ' ]` and `W E T Y U O P`, `2 3 4 5`, `F1`..`F4`, Tab | the note keys | play |
-| `F5` | FX | DRUMS |
-| `F6` | SEL | SYNTH |
+| `A S D F G H J K L ; ' ]` and `W E T Y U O P`, `2 3 4 5`, `F1`..`F4`, Tab | note keys | play |
+| `F5` / `F6` | FX / SEL | DRUMS / SYNTH |
+| `F7` / `F8` / `F9` / `F10` | ENV / LFO / EDIT / GLO | KEYS / TUNE / TALK / STRUM |
+| `0` | SEQ | 12-TONE chromatic toggle |
 | `-` | PLAY | BEAT on / off |
 | `7` | HOME | knobs back to normal |
-| Page Up / Page Down, then Up / Down | select a knob of SELECT, KNOB 1..4; turn it | PET, SPEED, BUSY, BOUNCE, SQUISH |
+| Page Up / Page Down, then Up / Down | SELECT, KNOB 1..4 | PET, TONE/SPEED, WOBBLE/BUSY, SPACE/BOUNCE, LENGTH/SQUISH |
 | mouse wheel over a knob | any knob, PRESETS and ALGORITHM too | SOUND, WORLD |
-
-Every key and button can also be clicked. `build/host/pm_emu --help` has the full map and options
-(`tools/emu/README.md` describes the emulator; it is ChoralRoot's, with PurpleMonkey's firmware in it).
-
-## What is here
-
-| Path | What |
-| --- | --- |
-| [`docs/PURPLEMONKEY.md`](docs/PURPLEMONKEY.md) | what it does, how it is built, where it differs from the brief, what was verified, budgets, open questions |
-| [`docs/UPSTREAM.md`](docs/UPSTREAM.md) | the exact upstream revisions and every change made to imported files |
-| [`CLAUDE_HANDOFF.md`](CLAUDE_HANDOFF.md) | the brief |
-| `firmware/src/pm_*.c`, `purplemonkey.c` | PurpleMonkey's code; the rest of `firmware/` is ChoralRoot's (Felucca's platform) |
-| `tools/gen_pm_*.py`, `tools/emu/pm_*`, `tests/pm_*`, `tests/run_pm_tests.sh` | its generators, emulator side and tests |
-| `assets/purplemonkey/` | the approved concept art the sprites are cut from |
-| `docs/` (other files), `docs/upstream/`, `web/`, `firmware/src/cr_*.c` | ChoralRoot's, kept as reference and as the baseline build |
 
 ## Build and test
 
 See [BUILDING.md](BUILDING.md).
 
-```
-sh tests/run_pm_tests.sh     # the engine's unit tests, then the emulator's acceptance scripts
-./build.sh                   # the device image and package (needs Docker and the JieLi toolchain); installs nothing
+```sh
+sh tests/run_pm_tests.sh     # host engine, ladder, speech, flash, classifier & emulator tests
+./build.sh                   # builds build/monkeypitch.fwsc (needs Docker + JieLi toolchain)
 ```
 
-## Licence
+## Licence & attribution
 
-GPL-3.0-only ([LICENSE](LICENSE)), as its sources: built on [ChoralRoot FM-1](https://github.com/Quixotic7/ChoralRootFM1),
-which is built on [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita (Hügelton Instruments) with the FM6
-engine of [Melodee](https://github.com/keremimo/melodee) by Kerem Kilic; the drum synthesis is from
-[SLOOP](https://github.com/isod89/sloop-fm1). [LICENSING.md](LICENSING.md) has the whole list. Independent of and
-unaffiliated with M-VAVE; M-VAVE and FM-1 are trademarks of their owners. Installing firmware is at your own risk.
+GPL-3.0-only ([LICENSE](LICENSE)), as its upstream sources. Forked from
+[PurpleMonkey FM-1](https://github.com/Quixotic7/PurpleMonkeyFM1) and
+[ChoralRoot FM-1](https://github.com/Quixotic7/ChoralRootFM1) by Quixotic7, built on
+[Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita (Hügelton Instruments), with synth engines and DSP
+from [Melodee](https://github.com/keremimo/melodee), [SLOOP](https://github.com/isod89/sloop-fm1),
+[FMini-1](https://github.com/ruppert/fmini-1), [FoMni](https://github.com/charlesvestal/fm1-fomni),
+[X0X](https://github.com/charlesvestal/fm1-x0x), [Clavioline](https://github.com/MammothCheese/clavioline),
+[GR!MM](https://github.com/GRiMMBIENT/grimm), DaisySP, Rings, and [felucca-bsp](https://github.com/hugelton/felucca-bsp).
+See [LICENSING.md](LICENSING.md) for the complete list and licence texts.
+
+Independent of and unaffiliated with M-VAVE; M-VAVE and FM-1 are trademarks of their owners. Installing firmware is at your own risk.

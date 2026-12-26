@@ -195,6 +195,8 @@ def classify_firmware(identity, info):
         return "allow", "choralroot", v
     if re.match(r"purplemonkey\b", v, re.I):       # PurpleMonkey FM-1 (firmware/src/pm_info.c): ChoralRoot's platform
         return "allow", "purplemonkey", v
+    if re.match(r"monkeypitch\b", v, re.I):        # MonkeyPitch FM-1 (expanded fork of PurpleMonkey FM-1)
+        return "allow", "monkeypitch", v
     if re.match(r"melodee\b", v, re.I):
         return "allow", "melodee", f"Melodee ({v[8:]})"
     if re.search(r"sloop", v, re.I):

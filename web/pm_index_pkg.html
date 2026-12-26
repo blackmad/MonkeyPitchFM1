@@ -10,7 +10,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>PurpleMonkey FM-1 · installer</title>
+<title>MonkeyPitch FM-1 · installer</title>
 <style>
   @font-face { font-family: "Inter Tight"; src: url(../../InterTight.woff2) format("woff2");
                font-weight: 100 900; font-display: swap; }
@@ -75,8 +75,8 @@
 </head>
 <body>
 <main>
-  <a class="home" href="../../">← PurpleMonkey FM-1</a>
-  <h1>PurpleMonkey <span class="nw">FM-1</span></h1>
+  <a class="home" href="../../">← MonkeyPitch FM-1</a>
+  <h1>MonkeyPitch <span class="nw">FM-1</span></h1>
   <p class="sub">Web installer · identity FM-1_938</p>
   <div class="stripes" aria-hidden="true"><i></i><i></i><i></i></div>
   <p class="lead" data-t="intro"></p>
@@ -132,14 +132,14 @@
     <p><button id="stock-go" disabled data-t="stockGo"></button></p>
   </details>
   <footer>
-    <p><span data-t="license"></span> <a href="https://github.com/blackmad/PurpleMonkeyFM1" target="_blank" rel="noopener">github.com/blackmad/PurpleMonkeyFM1</a></p>
+    <p><span data-t="license"></span> <a href="https://github.com/blackmad/MonkeyPitchFM1" target="_blank" rel="noopener">github.com/blackmad/MonkeyPitchFM1</a></p>
     <p>Fork of <a href="https://github.com/Quixotic7/PurpleMonkeyFM1" target="_blank" rel="noopener">PurpleMonkey FM-1</a> and ChoralRoot FM-1 (Quixotic7), built on Felucca by Leo Kuroshita (@kurogedelic), <a href="https://hugelton.com" target="_blank" rel="noopener">Hügelton Instruments</a>:
       <a href="https://github.com/hugelton/Felucca" target="_blank" rel="noopener">github.com/hugelton/Felucca</a>.</p>
     <p>Also incorporates GPL-3.0 / MIT / MPL-2.0 components from SLOOP (isod89), Melodee (Kerem Kilic), FMini-1 (Guilherme Ruppert), FoMni &amp; X0X (Charles Vestal), Clavioline, GR!MM, DaisySP (Electrosmith, Émilie Gillet), Rings (Émilie Gillet), felucca-bsp (Julius Vitkauskas), msfa/Dexed (Google, Pascal Gauthier), and Inter Tight (SIL OFL 1.1).
       The package also holds three unmodified JieLi AC79 SDK files, uboot.boot, cfg_tool.bin and eq_cfg_hw.bin (JieLi Technology, Apache-2.0).</p>
     <p><a href="../../firmware/LICENSING.md">Licences</a>: <a href="../../firmware/LICENSE">GPL-3.0</a>,
       <a href="../../firmware/LICENSES/Apache-2.0.txt">Apache-2.0</a>, <a href="../../firmware/LICENSES/">all</a>.</p>
-    <p>M-VAVE and FM-1 are trademarks of their respective owners. PurpleMonkey is not affiliated with M-VAVE or Cuvave.</p>
+    <p>M-VAVE and FM-1 are trademarks of their respective owners. MonkeyPitch is not affiliated with M-VAVE or Cuvave.</p>
   </footer>
 </main>
 <script type="module">
@@ -152,16 +152,16 @@ const TEXT = {
     warn: "Do not unplug the USB cable while writing.",
     install: "Install",
     direct: "Connect the USB cable directly to the computer. No probe or Transporter is needed.",
-    over: "Installing over the stock firmware, Felucca 1.0 or later, Melodee, ChoralRoot or PurpleMonkey replaces it; the FM-1 reports FM-1_938 afterwards. Over Sloop, the Felucca 0.x betas and other firmwares the installer stops: return to the official V15 first. An interrupted install is resumed by pressing Install again.",
-    backupFirst: "Install first saves a backup of what is stored on the FM-1 (user sounds, loops, settings, FM6 patches) to a file on this computer. Felucca and ChoralRoot can be backed up; the stock firmware and PurpleMonkey cannot. PurpleMonkey stores nothing and cannot take the backup: keep the file, and restore it after you go back to Felucca or ChoralRoot.",
-    skipBackup: "Skip the backup (I already saved one, or the FM-1 runs the stock firmware or PurpleMonkey)",
+    over: "Installing over the stock firmware, Felucca 1.0 or later, Melodee, ChoralRoot, PurpleMonkey or MonkeyPitch replaces it; the FM-1 reports FM-1_938 afterwards. Over Sloop, the Felucca 0.x betas and other firmwares the installer stops: return to the official V15 first. An interrupted install is resumed by pressing Install again.",
+    backupFirst: "Install first saves a backup of what is stored on the FM-1 (user sounds, loops, settings, FM6 patches) to a file on this computer. Felucca and ChoralRoot can be backed up; the stock firmware, PurpleMonkey and MonkeyPitch cannot. MonkeyPitch stores nothing and cannot take the backup: keep the file, and restore it after you go back to Felucca or ChoralRoot.",
+    skipBackup: "Skip the backup (I already saved one, or the FM-1 runs the stock firmware, PurpleMonkey or MonkeyPitch)",
     bkTitle: "Back up and restore",
     bkText: "A backup is one .json file holding everything stored on the FM-1: the settings, the 32 user sounds with their VA, FM6 and CZ-1 patches, the 10 loops, the FM6 patch bank and the CZ-1 banks. Restore writes it back; each part is checked before anything is written, and the FM-1 restarts at the end. Stop any loop first. Each flash write holds the sound for about 45 ms.",
-    bkAcross: "Back up works while the FM-1 still runs Felucca or ChoralRoot, before PurpleMonkey is installed. Restore works once it runs one of them again: PurpleMonkey itself keeps nothing and takes no restore.",
+    bkAcross: "Back up works while the FM-1 still runs Felucca or ChoralRoot, before MonkeyPitch is installed. Restore works once it runs one of them again: MonkeyPitch itself keeps nothing and takes no restore.",
     backupGo: "Back up", restoreFile: "Backup file (.json)", restoreGo: "Restore",
     backup: "Saving a backup ", backupSaved: "Backup saved: ",
-    noBackup: "The FM-1 cannot be backed up from this page (the stock firmware, PurpleMonkey, or an older Felucca).",
-    noBackupConfirm: "The FM-1 could not be backed up (the stock firmware and PurpleMonkey have nothing this page can save). Install anyway, without a backup? If it runs Felucca or ChoralRoot, its user sounds, loops and settings will be lost.",
+    noBackup: "The FM-1 cannot be backed up from this page (the stock firmware, PurpleMonkey, MonkeyPitch, or an older Felucca).",
+    noBackupConfirm: "The FM-1 could not be backed up (the stock firmware, PurpleMonkey and MonkeyPitch have nothing this page can save). Install anyway, without a backup? If it runs Felucca or ChoralRoot, its user sounds, loops and settings will be lost.",
     restoreOffer: "ChoralRoot is installed. Restore the backup just saved onto it now (settings, user sounds, FM6 patches)?",
     restoreConfirm: "Restore this backup onto the FM-1? What it holds replaces what is stored on the FM-1, and the FM-1 restarts afterwards.",
     restoring: "Restoring ", restoreBusy: "Stop the loop on the FM-1 to continue the restore",
@@ -169,15 +169,15 @@ const TEXT = {
     cancelled: "Cancelled. Nothing was written.",
     brick: "If an install fails and the FM-1 no longer starts, see \"Device not found?\" below.",
     forceRisk: "I understand the risk: install over this firmware anyway",
-    forceConfirm: "Install PurpleMonkey over {name} anyway? This is not supported, and an install like it has left an FM-1 that no longer starts (recovery: github.com/Quixotic7/MvaveFM1Unbricker). Continue only if you can recover the FM-1 yourself.",
+    forceConfirm: "Install MonkeyPitch over {name} anyway? This is not supported, and an install like it has left an FM-1 that no longer starts (recovery: github.com/Quixotic7/MvaveFM1Unbricker). Continue only if you can recover the FM-1 yourself.",
     darkTitle: "Device not found?",
     darkCable: "Check the USB cable (a data cable, directly on the computer, not through a hub), close other apps that use MIDI, switch the FM-1 on and press Install again.",
     darkText: "If the FM-1's screen stays black and the computer shows a USB disk named \"WL82 UBOOT1.00\" (USB ID 4C4A:8057) instead of the FM-1, the FM-1 is in the chip's ROM boot mode: the firmware on it does not start, and this page cannot reach it. Do not format that disk. Recovery tools and a guide that put the official V15 back over the same USB cable:",
     darkTransporter: "If it does not show up as WL82 UBOOT1.00 either, the hardware route is the FM-1 Transporter (an RP2040 board on the USB lines):",
-    beta: "PurpleMonkey {version} is a first public beta that has had little time on real hardware; please report problems on GitHub. Installing firmware is at your own risk: the authors accept no responsibility if your FM-1 is damaged or misbehaves.",
+    beta: "MonkeyPitch {version} is community beta firmware; please report problems on GitHub. Installing firmware is at your own risk: the authors accept no responsibility if your FM-1 is damaged or misbehaves.",
     back: "Get the official FM-1 V15 firmware from M-VAVE and select the unmodified FM-1.fwsc. The browser checks the file locally; it is not sent to a server.",
     stockTitle: "Return to official V15", stockFile: "Official FM-1.fwsc", stockGo: "Back up and return to official V15",
-    stockWarn: "PurpleMonkey stores nothing, so nothing is lost by returning to the stock firmware. (If the FM-1 runs Felucca or ChoralRoot, what it stores is saved to a backup file first.)",
+    stockWarn: "MonkeyPitch stores nothing, so nothing is lost by returning to the stock firmware. (If the FM-1 runs Felucca or ChoralRoot, what it stores is saved to a backup file first.)",
     stockRecovery: "Resume an interrupted update: I already saved a backup to this computer",
     stockNeedBackup: "An FM-1 in update mode cannot be backed up. Tick the resume box only if you already saved a backup.",
     stockValid: "Official V15 verified",
@@ -197,7 +197,7 @@ const TEXT = {
     badreq: "The FM-1 asked for data outside the package. Replug the USB cable and press Install again.",
     badpkg: "The file to install is damaged. Reload the page.",
     leave: "Writing. Do not close the page.",
-    license: "PurpleMonkey FM-1: GPL-3.0, no warranty. Source:",
+    license: "MonkeyPitch FM-1: GPL-3.0, no warranty. Source:",
     sndTitle: "Sounds",
     sndText: "Each of the 32 user sounds (U01 to U32) can be saved as its own small .json file: the sound and, for a VA, FM6 or CZ-1 sound, its patch. Import puts a sound file into any slot (edit the name in the file to rename the sound), Rename and Delete change one slot. Only the parts that change are written; the FM-1 keeps playing. Needs ChoralRoot.",
     sndAll: "Back up (above) saves everything at once: all the sounds, the loops and the settings. The Sounds are for single sounds, to keep, share or move between slots.",
@@ -419,7 +419,7 @@ $("snd-file").addEventListener("change", async () => {
     const pkg = new Uint8Array(await r.arrayBuffer());
     if (productOf(pkg) !== meta.product) { sayK("badpkg"); return; }
     image = logicalImage(pkg);
-    say(`PurpleMonkey ${meta.version} · ${meta.product}`);
+    say(`MonkeyPitch ${meta.version} · ${meta.product}`);
     $("go").disabled = false;
   } catch (e) { sayK("loadfail", e.message); }
 })();
@@ -452,7 +452,7 @@ $("go").addEventListener("click", async () => {
         log(`running: ${fw.identity}${fw.version ? " " + fw.version : ""} -> ${fw.verdict} (${fw.kind})`);
         if (fw.verdict === "refuse") {
           if (!$("force-risk").checked) {         // the override shows only after a refusal
-            $("force-box").hidden = false; say(refusalText(fw.name, "PurpleMonkey")); lockInstaller(false); return;
+            $("force-box").hidden = false; say(refusalText(fw.name, "MonkeyPitch")); lockInstaller(false); return;
           }
           if (!confirm(t("forceConfirm").replace("{name}", fw.name))) { sayK("cancelled"); lockInstaller(false); return; }
           log(`override: installing over ${fw.name} (not supported)`);

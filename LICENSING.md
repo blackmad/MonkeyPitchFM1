@@ -1,7 +1,7 @@
-# PurpleMonkey FM-1 licensing
+# MonkeyPitch FM-1 (fork of PurpleMonkey FM-1) licensing
 
-PurpleMonkey FM-1 is free software under the GNU General Public License, version 3 only (`GPL-3.0-only`, full text
-in `LICENSE`). This repository (`blackmad/PurpleMonkeyFM1`) is a fork of **PurpleMonkey FM-1** by **Quixotic7**
+MonkeyPitch FM-1 is free software under the GNU General Public License, version 3 only (`GPL-3.0-only`, full text
+in `LICENSE`). This repository (`blackmad/MonkeyPitchFM1`) is a fork of **PurpleMonkey FM-1** by **Quixotic7**
 (<https://github.com/Quixotic7/PurpleMonkeyFM1>, GPL-3.0-only), itself a derived work of ChoralRoot FM-1 (a fork of
 Felucca). Everything in "Felucca licensing" below applies unchanged: that section is ChoralRoot's `LICENSING.md` as
 imported, and lists every bundled or ported part and its licence.

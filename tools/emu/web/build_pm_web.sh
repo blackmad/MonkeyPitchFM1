@@ -19,8 +19,8 @@ command -v emcc >/dev/null 2>&1 || { echo "emcc not found: install the Emscripte
 sh tools/gen.sh
 if [ -n "${PM_VERSION:-}" ]; then
     case "$PM_VERSION" in
-        PurpleMonkey*) VER=$PM_VERSION ;;
-        *) VER="PurpleMonkey $(printf %s "$PM_VERSION" | tr A-Z a-z)" ;;
+        MonkeyPitch*|PurpleMonkey*) VER=$PM_VERSION ;;
+        *) VER="MonkeyPitch $(printf %s "$PM_VERSION" | tr A-Z a-z)" ;;
     esac
 else
     VER=$(sed -n 's/^#define FELUCCA_VERSION "\(.*\)"/\1/p' firmware/src/purplemonkey.c | head -1)
@@ -31,10 +31,10 @@ mkdir -p "$OUT"
 # the firmware unit as build_pm.sh builds it (warnings off: the firmware's own code), single-threaded, no JS runtime
 emcc -O2 -w -std=gnu11 -I$W/compat -Ibuild/gen -Ifirmware/src -Itools/emu -DEMU_WEB -DEMU_PM "-DFELUCCA_VERSION=\"$VER\"" \
     --no-entry -sSTANDALONE_WASM -sFILESYSTEM=0 -sSTACK_SIZE=1048576 -sINITIAL_MEMORY=33554432 \
-    -o "$OUT/purplemonkey.wasm" $W/emu_web.c
+    -o "$OUT/monkeypitch.wasm" $W/emu_web.c
 cp $W/pm_index.html "$OUT/index.html"
 cp $W/emu.js $W/keymap.js $W/pm_keymap.js $W/worklet.js "$OUT/"
 echo "emu-web-pm: $OUT ($VER)"
-for f in purplemonkey.wasm index.html emu.js keymap.js pm_keymap.js worklet.js; do
+for f in monkeypitch.wasm index.html emu.js keymap.js pm_keymap.js worklet.js; do
     printf '  %-18s %8d B\n' "$f" "$(wc -c < "$OUT/$f")"
 done

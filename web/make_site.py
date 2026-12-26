@@ -37,7 +37,8 @@ HERE = Path(__file__).resolve().parent
 SITE = HERE / "site"
 # per firmware: the landing page's folder, the installer's template, the emulator's build, the display name
 UNITS = {"choralroot": ("site", "index_pkg.html", "emu-web", "ChoralRoot"),
-         "purplemonkey": ("pm_site", "pm_index_pkg.html", "emu-web-pm", "PurpleMonkey")}
+         "monkeypitch": ("pm_site", "pm_index_pkg.html", "emu-web-pm", "MonkeyPitch"),
+         "purplemonkey": ("pm_site", "pm_index_pkg.html", "emu-web-pm", "MonkeyPitch")}
 BLOCKS, BLK, KEEP = 20, 0x30, 0x2F
 
 
@@ -81,7 +82,7 @@ def landing(out, index):
 def main(pkg, version, out, emu=None):
     global SITE
     pkg, out = Path(pkg), Path(out)
-    unit = "purplemonkey" if pkg.name.startswith("purplemonkey") else "choralroot"
+    unit = "monkeypitch" if pkg.name.startswith(("monkeypitch", "purplemonkey")) else "choralroot"
     site_dir, installer, emu_dir, title = UNITS[unit]
     SITE = HERE / site_dir
     emu = Path(emu or os.environ.get("EMU_DIR") or HERE.parent / "build" / emu_dir)
@@ -107,7 +108,7 @@ def main(pkg, version, out, emu=None):
     inst, fw = out / "webapp" / "installer", out / "firmware"
     for d in (inst, fw):
         d.mkdir(parents=True, exist_ok=True)
-    for old in [*fw.glob("choralroot-*.fwsc"), *fw.glob("purplemonkey-*.fwsc"), *fw.glob("felucca-*.fwsc")]:   # one package: the current one
+    for old in [*fw.glob("choralroot-*.fwsc"), *fw.glob("monkeypitch-*.fwsc"), *fw.glob("purplemonkey-*.fwsc"), *fw.glob("felucca-*.fwsc")]:   # one package: the current one
         old.unlink()
     (inst / "index.html").write_text(html, encoding="utf-8")
     shutil.copy(pkg, fw / name)

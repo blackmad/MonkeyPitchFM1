@@ -31,7 +31,7 @@ python3 - <<'PY'
 import sys
 sys.path.insert(0, "tools")
 from fm1_install import classify_firmware as c
-want = [(("FM-1_938", "PurpleMonkey 0.1-dev"), "allow"), (("FM-1_938", "PurpleMonkey 0.13"), "allow"),
+want = [(("FM-1_938", "MonkeyPitch 0.1-dev"), "allow"), (("FM-1_938", "MonkeyPitch 0.13"), "allow"),
         (("FM-1_938", ""), "refuse"), (("FM-1_938", None), "refuse"),
         (("FM-1_927", "PurpleMonkey 0.12"), "allow"), (("FM-1_927", ""), "refuse"),
         (("FM-1_920", "ChoralRoot 0.14"), "allow"),

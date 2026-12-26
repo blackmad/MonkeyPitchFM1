@@ -7,7 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 #define FELUCCA_OTA 0
-#define FELUCCA_VERSION "PurpleMonkey 0.1-dev"
+#define FELUCCA_VERSION "MonkeyPitch 0.1-dev"
 #include "../firmware/src/pm_info.c"
 
 int main(void)

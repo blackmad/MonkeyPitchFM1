@@ -4,8 +4,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PurpleMonkey FM-1 Emulator</title>
-<meta name="description" content="The PurpleMonkey FM-1 firmware running in your browser: a child's instrument with four pets, played with the mouse, a touch screen, the computer keyboard or MIDI.">
+<title>MonkeyPitch FM-1 Emulator</title>
+<meta name="description" content="The MonkeyPitch FM-1 firmware (fork of PurpleMonkey FM-1) running in your browser: nine animal friends, 36 synth sounds, 7 drum kits, 13 FX worlds, and a 12-tone toggle.">
 <style>
 @font-face { font-family: "Inter Tight"; src: url("../InterTight.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 :root {
@@ -64,8 +64,8 @@ footer { margin-top: 24px; font-size: 13px; color: var(--grey); text-align: cent
 <body>
 <div class="wrap">
   <header>
-    <h1>PurpleMonkey <span>FM-1</span> &middot; try it</h1>
-    <a href="../">&larr; back to PurpleMonkey</a>
+    <h1>MonkeyPitch <span>FM-1</span> &middot; try it</h1>
+    <a href="../">&larr; back to MonkeyPitch</a>
   </header>
   <div class="stripe"><i style="background:#7B4BD6"></i><i style="background:#B48CFF"></i><i style="background:#F6B600"></i><i style="background:#29B27B"></i><i style="background:#F67918"></i></div>
   <main class="stage">
@@ -90,11 +90,11 @@ footer { margin-top: 24px; font-size: 13px; color: var(--grey); text-align: cent
     </div>
     <section class="legend" aria-label="Computer keyboard">
       <div style="background:#B48CFF"><h3>Keys</h3><p><kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> &hellip; <kbd>'</kbd> <kbd>]</kbd> and <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> <kbd>O</kbd> <kbd>P</kbd> the upper keys &middot; <kbd>F1</kbd>&ndash;<kbd>F4</kbd> <kbd>2</kbd>&ndash;<kbd>5</kbd> <kbd>Tab</kbd> the lowest nine. Every key is a note, a drum or a letter.</p></div>
-      <div style="background:#F6B600"><h3>Modes</h3><p><kbd>F6</kbd> SYNTH &middot; <kbd>F5</kbd> DRUMS &middot; <kbd>-</kbd> BEAT on and off &middot; <kbd>7</kbd> HOME</p></div>
-      <div style="background:#F67918"><h3>What the keys do</h3><p><kbd>F7</kbd> KEYS (notes) &middot; <kbd>F8</kbd> TUNE (a nursery tune, a note a press) &middot; <kbd>F9</kbd> TALK (each key says its letter)</p></div>
+      <div style="background:#F6B600"><h3>Modes</h3><p><kbd>F6</kbd> SYNTH &middot; <kbd>F5</kbd> DRUMS &middot; <kbd>-</kbd> BEAT on and off &middot; <kbd>0</kbd> 12-TONE toggle &middot; <kbd>7</kbd> HOME</p></div>
+      <div style="background:#F67918"><h3>What the keys do</h3><p><kbd>F7</kbd> KEYS (notes) &middot; <kbd>F8</kbd> TUNE (nursery tune) &middot; <kbd>F9</kbd> TALK (alphabet) &middot; <kbd>F10</kbd> STRUM (chord harp)</p></div>
       <div style="background:#29B27B"><h3>Knobs</h3><p><kbd>PgDn</kbd> <kbd>PgUp</kbd> pick PET / KNOB 1&ndash;4, <kbd>&uarr;</kbd> <kbd>&darr;</kbd> turn it; or wheel / drag any knob: PET, SOUND, WORLD and four more &middot; <kbd>End</kbd> panic &middot; right-click latches a key</p></div>
     </section>
-    <footer>GPL-3.0 &middot; the FM-1 firmware and its emulator, compiled to WebAssembly. PurpleMonkey stores nothing: every visit starts fresh.</footer>
+    <footer>GPL-3.0 &middot; MonkeyPitch FM-1 (fork of PurpleMonkey FM-1) compiled to WebAssembly. MonkeyPitch stores nothing: every visit starts fresh.</footer>
   </main>
 </div>
 <script src="keymap.js"></script>

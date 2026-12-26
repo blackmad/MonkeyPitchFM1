@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to publish, e.g. 0.1 (the release v0.1 must carry purplemonkey-0.1.fwsc)"
+        description: "Version to publish, e.g. 0.13 (the release v0.13 must carry monkeypitch-0.13.fwsc)"
         required: true
         type: string
       ref:
@@ -92,7 +92,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          pkg="purplemonkey-$VERSION.fwsc"
+          pkg="monkeypitch-$VERSION.fwsc"
           mkdir -p build
           if ! gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "$pkg" --dir build --clobber; then
             echo "::error title=No package for v$VERSION::The release v$VERSION does not exist or has no asset $pkg. Push the tag v$VERSION so release.yml builds and attaches it, or build locally (./build.sh --release $VERSION), upload build/release-$VERSION/* to the release v$VERSION by hand, then run pages.yml again with version $VERSION."
@@ -141,10 +141,10 @@ jobs:
         run: |
           set -euo pipefail
           # make_site.py refuses a package without the identity FM-1_9xx or without Felucca's loader; for a
-          # purplemonkey-*.fwsc it takes web/pm_site, web/pm_index_pkg.html and copies build/emu-web-pm/ to emu/
-          python3 web/make_site.py "build/purplemonkey-$VERSION.fwsc" "$VERSION" build/site
-          for f in index.html webapp/installer/index.html "firmware/purplemonkey-$VERSION.fwsc" firmware/LICENSE \
-                   emu/index.html emu/purplemonkey.wasm; do
+          # monkeypitch-*.fwsc it takes web/pm_site, web/pm_index_pkg.html and copies build/emu-web-pm/ to emu/
+          python3 web/make_site.py "build/monkeypitch-$VERSION.fwsc" "$VERSION" build/site
+          for f in index.html webapp/installer/index.html "firmware/monkeypitch-$VERSION.fwsc" firmware/LICENSE \
+                   emu/index.html emu/monkeypitch.wasm; do
             if [ ! -s "build/site/$f" ]; then
               echo "::error::build/site/$f is missing"
               exit 1

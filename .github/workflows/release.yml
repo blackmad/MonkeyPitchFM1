@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# Build, attest, and release PurpleMonkey FM-1 via the FM-1 Firmware Hub shared workflow
+# Build, attest, and release MonkeyPitch FM-1 via the FM-1 Firmware Hub shared workflow
 # (zvenson/fm1-build@v2), then update the release notes and publish the GitHub Pages site.
 #   push of a tag vX.Y  -> build + test + attest + release via zvenson/fm1-build@v2, update notes, run pages.yml
 #   workflow_dispatch   -> build + test + attest artifact only (no GitHub Release)
@@ -47,8 +47,8 @@ jobs:
         (cd "build/release-$v" && sha256sum -c SHA256SUMS && zip -q -r LICENSES.zip LICENSES)
       test: CC=clang sh tests/run_pm_tests.sh
       packages: >-
-        build/release-*/purplemonkey-*.fwsc
-        build/release-*/purplemonkey-*-app.bin
+        build/release-*/monkeypitch-*.fwsc
+        build/release-*/monkeypitch-*-app.bin
         build/release-*/LICENSE
         build/release-*/LICENSING.md
         build/release-*/LICENSES.zip
@@ -72,23 +72,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
           OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
         run: |
           set -euo pipefail
           v="${TAG#v}"
           owner_lc=$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')
           {
             if [ -f "docs/releases/$v.md" ]; then cat "docs/releases/$v.md"; echo; echo "---"; echo; fi
-            sed -e "s/@VERSION@/$v/g" -e "s/@OWNER@/$owner_lc/g" <<'EOT'
-          PurpleMonkey @VERSION@ for the M-VAVE FM-1 (identity `FM-1_938`): an expanded fork of [Quixotic7/PurpleMonkeyFM1](https://github.com/Quixotic7/PurpleMonkeyFM1).
+            sed -e "s/@VERSION@/$v/g" -e "s/@OWNER@/$owner_lc/g" -e "s/@REPO@/$REPO_NAME/g" <<'EOT'
+          MonkeyPitch @VERSION@ for the M-VAVE FM-1 (identity `FM-1_938`): an expanded fork of [Quixotic7/PurpleMonkeyFM1](https://github.com/Quixotic7/PurpleMonkeyFM1).
 
-          Try it in the browser, no FM-1 needed: https://@OWNER@.github.io/PurpleMonkeyFM1/emu/
+          Try it in the browser, no FM-1 needed: https://@OWNER@.github.io/@REPO@/emu/
 
-          Install from the browser at https://@OWNER@.github.io/PurpleMonkeyFM1/ (Chrome or Edge, the FM-1 connected by USB), or with the command-line installer: `python3 tools/fm1_install.py purplemonkey-@VERSION@.fwsc`.
+          Install from the browser at https://@OWNER@.github.io/@REPO@/ (Chrome or Edge, the FM-1 connected by USB), or with the command-line installer: `python3 tools/fm1_install.py monkeypitch-@VERSION@.fwsc`.
 
           Built and signed with [zvenson/fm1-build](https://github.com/zvenson/fm1-build) for [The Firmware Hub](https://thefirmwarehub.com). `SHA256SUMS` lists the attested release files. The package holds three unmodified JieLi AC79 SDK files (Apache-2.0); `LICENSE`, `LICENSING.md` and `LICENSES.zip` carry every licence. Installing firmware is at your own risk.
           EOT
           } > release-body.md
-          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "PurpleMonkey $v" --notes-file release-body.md
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "MonkeyPitch $v" --notes-file release-body.md
 
       - name: Publish the site (pages.yml)
         env:

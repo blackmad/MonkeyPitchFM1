@@ -57,7 +57,7 @@ ex.web_master(1023);
 ex.web_boot();
 const vb = new Uint8Array(mem.buffer, ex.web_version(), 64);
 const version = String.fromCharCode(...vb.subarray(0, vb.indexOf(0)));
-ok(/^PurpleMonkey /.test(version), `it reports "${version}"`);
+ok(/^MonkeyPitch /.test(version), `it reports "${version}"`);
 const t0 = performance.now();
 const boot = run(3000);                               // power-on: the pet says its name
 const speed = 3000 / (performance.now() - t0);
@@ -101,7 +101,7 @@ ok(led(27 + BTN.indexOf("FX")) === 2 && hit > 0.01, `DRUMS: a key is a hit (peak
 for (const f of ["index.html", "emu.js", "keymap.js", "pm_keymap.js", "worklet.js", APP.wasm])
   ok(fs.existsSync(path.join(OUT, f)), `build/emu-web-pm/${f}`);
 const page = fs.readFileSync(path.join(OUT, "index.html"), "utf8");
-ok(/PurpleMonkey/.test(page) && !/ChoralRoot/.test(page), "the page is PurpleMonkey's");
+ok(/MonkeyPitch/.test(page) && !/ChoralRoot/.test(page), "the page is MonkeyPitch's");
 
-console.log(fails ? `FAIL: ${fails}` : "PASS: PurpleMonkey's browser emulator");
+console.log(fails ? `FAIL: ${fails}` : "PASS: MonkeyPitch's browser emulator");
 process.exit(fails ? 1 : 0);

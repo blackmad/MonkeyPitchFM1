@@ -59,7 +59,7 @@
 #define FELUCCA_ID "FM-1_938"    /* package identity (build.py: the .fwsc marker string) */
 #endif
 #ifndef FELUCCA_VERSION
-#define FELUCCA_VERSION "PurpleMonkey 0.1-dev"
+#define FELUCCA_VERSION "MonkeyPitch 0.1-dev"
 #endif
 #if FELUCCA_OTA && !FELUCCA_FLASH
 #error "FELUCCA_OTA needs FELUCCA_FLASH"

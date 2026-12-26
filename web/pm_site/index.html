@@ -1,14 +1,14 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
-<!-- The landing page and manual of PurpleMonkey FM-1 (blackmad's expanded fork of Quixotic7/PurpleMonkeyFM1).
+<!-- The landing page and manual of MonkeyPitch FM-1 (blackmad's expanded fork of Quixotic7/PurpleMonkeyFM1).
      web/make_site.py copies it to the site's root and fills {{VERSION}} {{PKG}} {{PKG_URL}} {{PRODUCT}};
      no other templating. A picture book on top, the grown-up's manual and fork comparison below. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PurpleMonkey FM-1 · Expanded Edition</title>
-<meta name="description" content="PurpleMonkey FM-1 (expanded fork of Quixotic7/PurpleMonkeyFM1): nine animal friends, 36 sounds across 9 synth engines, 7 synthesised drum kits, 13 worlds with live audio FX, STRUM chord harp, and a 12-tone chromatic toggle for the M-VAVE FM-1. Version {{VERSION}}, GPL-3.0.">
+<title>MonkeyPitch FM-1 · Toy Synth Firmware</title>
+<meta name="description" content="MonkeyPitch FM-1 (expanded fork of Quixotic7/PurpleMonkeyFM1): nine animal friends, 36 sounds across 9 synth engines, 7 synthesised drum kits, 13 worlds with live audio FX, STRUM chord harp, and a 12-tone chromatic toggle for the M-VAVE FM-1. Version {{VERSION}}, GPL-3.0.">
 <meta name="theme-color" content="#8A4FFF">
 <link rel="preload" href="InterTight.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
@@ -17,7 +17,7 @@
 
 <header class="cover">
   <div class="wrap">
-    <h1 aria-label="Purple Monkey"><span class="word" aria-hidden="true"><i>P</i><i>u</i><i>r</i><i>p</i><i>l</i><i>e</i></span><span class="word" aria-hidden="true"><i>M</i><i>o</i><i>n</i><i>k</i><i>e</i><i>y</i></span></h1>
+    <h1 aria-label="Monkey Pitch"><span class="word" aria-hidden="true"><i>M</i><i>o</i><i>n</i><i>k</i><i>e</i><i>y</i></span><span class="word" aria-hidden="true"><i>P</i><i>i</i><i>t</i><i>c</i><i>h</i></span></h1>
     <p class="rhyme">Press a key. Any key!<br>A plink, a <em>boom</em>, a one-two-three!</p>
     <p class="say">Nine animal friends, 36 synth sounds, 7 drum kits, and 13 worlds on the M-VAVE FM-1.<br>An expanded fork of <a href="https://github.com/Quixotic7/PurpleMonkeyFM1">Quixotic7's PurpleMonkey FM-1</a>.</p>
     <p class="ver">Version {{VERSION}} · free, GPL-3.0</p>
@@ -119,17 +119,17 @@
         <p class="note">For the command-line installer:<br><code class="cmd">python3 tools/fm1_install.py <span class="nw">{{PKG}}</span></code></p>
       </div>
       <div class="cell">
-        <a class="btn b-src" href="https://github.com/blackmad/PurpleMonkeyFM1">Source</a>
+        <a class="btn b-src" href="https://github.com/blackmad/MonkeyPitchFM1">Source</a>
         <p class="note">On GitHub, GPL-3.0. Fork of <a href="https://github.com/Quixotic7/PurpleMonkeyFM1">Quixotic7/PurpleMonkeyFM1</a>, built on ChoralRoot FM-1 and Felucca by Hügelton Instruments.</p>
       </div>
       <div class="cell">
-        <a class="btn b-read" href="#diff">What's new vs. stock</a>
-        <p class="note">How this fork expands on stock PurpleMonkey.</p>
+        <a class="btn b-read" href="#diff">What's new vs. PurpleMonkey</a>
+        <p class="note">How MonkeyPitch expands on stock PurpleMonkey.</p>
       </div>
     </div>
     <p class="warn">Community fork built on stock PurpleMonkey 0.12. It replaces the firmware on your FM-1: read <a href="#recovery">How to get back</a> before you install, and install at your own risk.</p>
-    <p>The installer talks to the FM-1 over Web MIDI. The firmware it runs now (stock, Felucca, ChoralRoot or PurpleMonkey) stages the update loader, the loader writes the whole image, then the FM-1 restarts and reports {{PRODUCT}}. Do not unplug it while it writes. An interrupted install resumes when you press Install again: the FM-1 stays in update mode.</p>
-    <p>If the FM-1 runs Felucca or ChoralRoot, the installer first saves what is stored on it to a file. PurpleMonkey stores nothing and cannot take that backup: keep the file for when you go back.</p>
+    <p>The installer talks to the FM-1 over Web MIDI. The firmware it runs now (stock, Felucca, ChoralRoot, PurpleMonkey or MonkeyPitch) stages the update loader, the loader writes the whole image, then the FM-1 restarts and reports {{PRODUCT}}. Do not unplug it while it writes. An interrupted install resumes when you press Install again: the FM-1 stays in update mode.</p>
+    <p>If the FM-1 runs Felucca or ChoralRoot, the installer first saves what is stored on it to a file. MonkeyPitch stores nothing and cannot take that backup: keep the file for when you go back.</p>
     <p>On the command line, from the source: <code class="cmd">pip3 install mido python-rtmidi</code>, then <code class="cmd">python3 tools/fm1_install.py <span class="nw">{{PKG}}</span></code>. <code>--info</code> prints the connected FM-1's identity.</p>
     <nav class="toc" aria-label="Sections">
       <a href="#diff">Vs. stock PurpleMonkey</a>
@@ -144,10 +144,10 @@
 
 <section class="grown" aria-labelledby="diff">
   <div class="wrap">
-    <h2 id="diff">How it differs from stock PurpleMonkey <small>Everything in <a href="https://github.com/Quixotic7/PurpleMonkeyFM1">Quixotic7's PurpleMonkey 0.12</a>, expanded into a full 9-animal, 9-engine, 13-world toy synth.</small></h2>
+    <h2 id="diff">How MonkeyPitch differs from stock PurpleMonkey <small>Everything in <a href="https://github.com/Quixotic7/PurpleMonkeyFM1">Quixotic7's PurpleMonkey 0.12</a>, expanded into a full 9-animal, 9-engine, 13-world toy synth.</small></h2>
     <div class="card">
     <table class="grid">
-      <thead><tr><th>Area</th><th>Stock PurpleMonkey (0.12)</th><th>This Fork</th></tr></thead>
+      <thead><tr><th>Area</th><th>Stock PurpleMonkey (0.12)</th><th>MonkeyPitch</th></tr></thead>
       <tbody>
         <tr><td data-l="Area">Animal friends</td><td data-l="Stock">4 pets (Monkey, Cat, Dog, Llama); always boots as Cat</td><td data-l="This Fork"><b>9 pets</b> — adds <b>Bird</b>, <b>Stork</b>, <b>Frog</b>, <b>Owl</b>, and <b>Turtle</b> with custom storybook rigs matching Cat &amp; Dog's style, modular faces, planted IK legs, and spoken names; boots on a <b>random pet</b> each power-on</td></tr>
         <tr><td data-l="Area">Synth engines &amp; sounds</td><td data-l="Stock">16 FM6 presets (4 per pet), SOUND steps across all 16</td><td data-l="This Fork"><b>36 presets across 9 synth engines</b> (FM6, ANALOG, TRIO, PHYS, VA, MOOG Ladder, WHEEL tonewheel organ, LOFI 8-bit chord arp, PHASE Casio CZ chime). SOUND wraps cleanly within the current pet's 4 voices</td></tr>
@@ -170,17 +170,17 @@
     <p class="rule">A lit button is on. A button that does nothing stays dark.</p>
     <div class="card">
     <table class="grid">
-      <thead><tr><th>Printed</th><th>PurpleMonkey</th><th>Does</th><th>More</th></tr></thead>
+      <thead><tr><th>Printed</th><th>MonkeyPitch</th><th>Does</th><th>More</th></tr></thead>
       <tbody>
-        <tr><td data-l="Printed">SEL</td><td data-l="PurpleMonkey"><span class="k-teal">SYNTH</span></td><td data-l="Does">the keys play notes</td><td data-l="More">the white keys climb the pet's scale over three octaves; a black key plays the white key to its left (or all 12 semitones when SEQ is lit)</td></tr>
-        <tr><td data-l="Printed">FX</td><td data-l="PurpleMonkey"><span class="k-pink">DRUMS</span></td><td data-l="Does">the keys play drums</td><td data-l="More">nine sounds, three times over, with subtle stereo pan and human velocity. A held key repeats in its sound's own rhythm</td></tr>
-        <tr><td data-l="Printed">PLAY</td><td data-l="PurpleMonkey"><span class="k-green">BEAT</span></td><td data-l="Does">the backing beat on and off</td><td data-l="More">a two-bar pattern, the pet's own; in SYNTH a bass and a four-bar chord progression join it</td></tr>
-        <tr><td data-l="Printed">ENV</td><td data-l="PurpleMonkey">KEYS</td><td data-l="Does">in SYNTH: scale keyboard</td><td data-l="More">two or more held keys bloom a gentle octave bass underneath; after a 2-second pause the pet softly sings your phrase back once</td></tr>
-        <tr><td data-l="Printed">LFO</td><td data-l="PurpleMonkey">TUNE</td><td data-l="Does">in SYNTH: nursery tune</td><td data-l="More">any key plays the tune's next note, so mashing one key plays the whole melody; holding a key plays on at SPEED. Press again for the next tune</td></tr>
-        <tr><td data-l="Printed">EDIT</td><td data-l="PurpleMonkey"><span class="k-yellow">TALK</span></td><td data-l="Does">in SYNTH: the alphabet</td><td data-l="More">the keys say A to Z from the lowest up and show the letter big; the 27th key says "yay"</td></tr>
-        <tr><td data-l="Printed">GLO</td><td data-l="PurpleMonkey"><span class="k-pink">STRUM</span></td><td data-l="Does">in SYNTH: chord harp</td><td data-l="More">each white key plucks the nearest tone of the pet's consonant chord — swipe across to strum; bloom and phrase repeat work here too</td></tr>
-        <tr><td data-l="Printed">SEQ</td><td data-l="PurpleMonkey"><span class="k-teal">12-TONE</span></td><td data-l="Does">scale / chromatic toggle</td><td data-l="More">dim = pet's scale (pentatonic or Turkish makam); lit = full 12-tone chromatic F3–G5 matching the printed keys in equal temperament</td></tr>
-        <tr><td data-l="Printed">HOME</td><td data-l="PurpleMonkey">HOME</td><td data-l="Does">the knobs back to normal</td><td data-l="More">after a small hand has turned everything: the pet, mode, style, beat, world, and 12-tone toggle stay</td></tr>
+        <tr><td data-l="Printed">SEL</td><td data-l="MonkeyPitch"><span class="k-teal">SYNTH</span></td><td data-l="Does">the keys play notes</td><td data-l="More">the white keys climb the pet's scale over three octaves; a black key plays the white key to its left (or all 12 semitones when SEQ is lit)</td></tr>
+        <tr><td data-l="Printed">FX</td><td data-l="MonkeyPitch"><span class="k-pink">DRUMS</span></td><td data-l="Does">the keys play drums</td><td data-l="More">nine sounds, three times over, with subtle stereo pan and human velocity. A held key repeats in its sound's own rhythm</td></tr>
+        <tr><td data-l="Printed">PLAY</td><td data-l="MonkeyPitch"><span class="k-green">BEAT</span></td><td data-l="Does">the backing beat on and off</td><td data-l="More">a two-bar pattern, the pet's own; in SYNTH a bass and a four-bar chord progression join it</td></tr>
+        <tr><td data-l="Printed">ENV</td><td data-l="MonkeyPitch">KEYS</td><td data-l="Does">in SYNTH: scale keyboard</td><td data-l="More">two or more held keys bloom a gentle octave bass underneath; after a 2-second pause the pet softly sings your phrase back once</td></tr>
+        <tr><td data-l="Printed">LFO</td><td data-l="MonkeyPitch">TUNE</td><td data-l="Does">in SYNTH: nursery tune</td><td data-l="More">any key plays the tune's next note, so mashing one key plays the whole melody; holding a key plays on at SPEED. Press again for the next tune</td></tr>
+        <tr><td data-l="Printed">EDIT</td><td data-l="MonkeyPitch"><span class="k-yellow">TALK</span></td><td data-l="Does">in SYNTH: the alphabet</td><td data-l="More">the keys say A to Z from the lowest up and show the letter big; the 27th key says "yay"</td></tr>
+        <tr><td data-l="Printed">GLO</td><td data-l="MonkeyPitch"><span class="k-pink">STRUM</span></td><td data-l="Does">in SYNTH: chord harp</td><td data-l="More">each white key plucks the nearest tone of the pet's consonant chord — swipe across to strum; bloom and phrase repeat work here too</td></tr>
+        <tr><td data-l="Printed">SEQ</td><td data-l="MonkeyPitch"><span class="k-teal">12-TONE</span></td><td data-l="Does">scale / chromatic toggle</td><td data-l="More">dim = pet's scale (pentatonic or Turkish makam); lit = full 12-tone chromatic F3–G5 matching the printed keys in equal temperament</td></tr>
+        <tr><td data-l="Printed">HOME</td><td data-l="MonkeyPitch">HOME</td><td data-l="Does">the knobs back to normal</td><td data-l="More">after a small hand has turned everything: the pet, mode, style, beat, world, and 12-tone toggle stay</td></tr>
       </tbody>
     </table>
     </div>
@@ -189,16 +189,16 @@
     <h3>Knobs</h3>
     <div class="card">
     <table class="grid">
-      <thead><tr><th>Printed</th><th>PurpleMonkey</th><th>In SYNTH</th><th>In DRUMS</th></tr></thead>
+      <thead><tr><th>Printed</th><th>MonkeyPitch</th><th>In SYNTH</th><th>In DRUMS</th></tr></thead>
       <tbody>
-        <tr><td data-l="Printed">SELECT</td><td data-l="PurpleMonkey"><span class="k-purple">PET</span></td><td data-l="In SYNTH">cycles all 9 animal friends</td><td data-l="In DRUMS">the same; each pet says its name</td></tr>
-        <tr><td data-l="Printed">PRESETS</td><td data-l="PurpleMonkey">SOUND</td><td data-l="In SYNTH">4 voices for the current pet (switches engine automatically)</td><td data-l="In DRUMS">the same</td></tr>
-        <tr><td data-l="Printed">ALGORITHM</td><td data-l="PurpleMonkey">WORLD</td><td data-l="In SYNTH">13 illustrated worlds, each with its own live FX chain</td><td data-l="In DRUMS">the same</td></tr>
-        <tr><td data-l="Printed">KNOB 1</td><td data-l="PurpleMonkey">TONE · SPEED</td><td data-l="In SYNTH">per-preset timbre macro (TUNE: playback speed)</td><td data-l="In DRUMS">72 to 136 beats a minute</td></tr>
-        <tr><td data-l="Printed">KNOB 2</td><td data-l="PurpleMonkey">WOBBLE · BUSY</td><td data-l="In SYNTH">vibrato depth and rate</td><td data-l="In DRUMS">how dense the beat plays (7 levels)</td></tr>
-        <tr><td data-l="Printed">KNOB 3</td><td data-l="PurpleMonkey">SPACE · BOUNCE</td><td data-l="In SYNTH">reverb and echo amount</td><td data-l="In DRUMS">straight to 2:1 swing shuffle</td></tr>
-        <tr><td data-l="Printed">KNOB 4</td><td data-l="PurpleMonkey">LENGTH · SQUISH</td><td data-l="In SYNTH">short plucks to long tails</td><td data-l="In DRUMS">tight and woody to round and rubbery</td></tr>
-        <tr><td data-l="Printed">MASTER</td><td data-l="PurpleMonkey">VOLUME</td><td data-l="In SYNTH">master volume</td><td data-l="In DRUMS">master volume</td></tr>
+        <tr><td data-l="Printed">SELECT</td><td data-l="MonkeyPitch"><span class="k-purple">PET</span></td><td data-l="In SYNTH">cycles all 9 animal friends</td><td data-l="In DRUMS">the same; each pet says its name</td></tr>
+        <tr><td data-l="Printed">PRESETS</td><td data-l="MonkeyPitch">SOUND</td><td data-l="In SYNTH">4 voices for the current pet (switches engine automatically)</td><td data-l="In DRUMS">the same</td></tr>
+        <tr><td data-l="Printed">ALGORITHM</td><td data-l="MonkeyPitch">WORLD</td><td data-l="In SYNTH">13 illustrated worlds, each with its own live FX chain</td><td data-l="In DRUMS">the same</td></tr>
+        <tr><td data-l="Printed">KNOB 1</td><td data-l="MonkeyPitch">TONE · SPEED</td><td data-l="In SYNTH">per-preset timbre macro (TUNE: playback speed)</td><td data-l="In DRUMS">72 to 136 beats a minute</td></tr>
+        <tr><td data-l="Printed">KNOB 2</td><td data-l="MonkeyPitch">WOBBLE · BUSY</td><td data-l="In SYNTH">vibrato depth and rate</td><td data-l="In DRUMS">how dense the beat plays (7 levels)</td></tr>
+        <tr><td data-l="Printed">KNOB 3</td><td data-l="MonkeyPitch">SPACE · BOUNCE</td><td data-l="In SYNTH">reverb and echo amount</td><td data-l="In DRUMS">straight to 2:1 swing shuffle</td></tr>
+        <tr><td data-l="Printed">KNOB 4</td><td data-l="MonkeyPitch">LENGTH · SQUISH</td><td data-l="In SYNTH">short plucks to long tails</td><td data-l="In DRUMS">tight and woody to round and rubbery</td></tr>
+        <tr><td data-l="Printed">MASTER</td><td data-l="MonkeyPitch">VOLUME</td><td data-l="In SYNTH">master volume</td><td data-l="In DRUMS">master volume</td></tr>
       </tbody>
     </table>
     </div>
@@ -249,7 +249,7 @@
     <h2 id="recovery">How to get back</h2>
     <p class="say">To go back to the stock firmware, or on to another one, the FM-1 has to be in update mode.</p>
     <p class="rule">OCT− + OCT+ + HOME held for 5 seconds.</p>
-    <p>Three buttons, so that a small hand does not find it. A countdown shows after two seconds; letting go cancels. The <a href="webapp/installer/">installer</a> also starts update mode automatically while PurpleMonkey runs.</p>
+    <p>Three buttons, so that a small hand does not find it. A countdown shows after two seconds; letting go cancels. The <a href="webapp/installer/">installer</a> also starts update mode automatically while MonkeyPitch runs.</p>
     <p>For the stock firmware, download the official FM-1 V15 (<code>FM-1.fwsc</code>) yourself from <a href="https://www.m-vave.com/download">M-VAVE's downloads page</a> and select it under "Return to official V15" in the installer. The browser verifies the file locally; it is never uploaded or redistributed.</p>
     <p class="warn">If an install fails and the FM-1 no longer starts, recovery needs the <a href="https://github.com/Quixotic7/MvaveFM1Unbricker">unbricker</a> or an <a href="https://github.com/kurogedelic/FM-1-transporter">FM-1-transporter</a>.</p>
   </div>
@@ -258,7 +258,7 @@
 <section class="grown" aria-labelledby="credits">
   <div class="wrap">
     <h2 id="credits">Credits and licence</h2>
-    <p class="say">This repository is a fork of <b>PurpleMonkey FM-1</b> by <b>Quixotic7</b>, licensed as a whole under the <b>GNU General Public License, version 3 only (GPL-3.0-only)</b>. Complete corresponding source code is published on <a href="https://github.com/blackmad/PurpleMonkeyFM1">GitHub</a>.</p>
+    <p class="say"><b>MonkeyPitch FM-1</b> is a fork of <b>PurpleMonkey FM-1</b> by <b>Quixotic7</b>, licensed as a whole under the <b>GNU General Public License, version 3 only (GPL-3.0-only)</b>. Complete corresponding source code is published on <a href="https://github.com/blackmad/MonkeyPitchFM1">GitHub</a>.</p>
     <ul class="credit-list">
       <li><b>PurpleMonkey FM-1 (upstream)</b> by Quixotic7 (<a href="https://github.com/Quixotic7/PurpleMonkeyFM1">github.com/Quixotic7/PurpleMonkeyFM1</a>, GPL-3.0-only): the original child-friendly FM-1 instrument, musical engine, LPC talking-toy voice, web page design, and the Monkey, Cat, Dog and Llama rigs.</li>
       <li><b>ChoralRoot FM-1</b> by Quixotic7 (<a href="https://github.com/Quixotic7/ChoralRootFM1">github.com/Quixotic7/ChoralRootFM1</a>, GPL-3.0-only): the base firmware, VA engine (inspired by Baud Girl's FM-1+VA, no code taken), host/web emulators, and installer.</li>
@@ -285,7 +285,7 @@
 <footer class="foot">
   <div class="candy" aria-hidden="true"></div>
   <div class="wrap">
-    <p>PurpleMonkey FM-1 is independent open-source firmware and is not affiliated with, endorsed by, or supported by M-VAVE or Cuvave. "M-VAVE" and "FM-1" are trademarks of their respective owners. "Felucca" and "Hügelton Instruments" are names of Hügelton Instruments.</p>
+    <p>MonkeyPitch FM-1 is independent open-source firmware and is not affiliated with, endorsed by, or supported by M-VAVE or Cuvave. "M-VAVE" and "FM-1" are trademarks of their respective owners. "Felucca" and "Hügelton Instruments" are names of Hügelton Instruments.</p>
     <p><b>This firmware is distributed WITHOUT ANY WARRANTY under GPL-3.0. Installing custom firmware is entirely at your own risk; neither the upstream authors nor fork maintainers are responsible for any damage to your M-VAVE FM-1.</b></p>
   </div>
 </footer>

@@ -256,9 +256,13 @@ static void pm_rig_dirty(void)                    /* each part's own reach (not 
         pm_rig_dirty1(i);
 }
 /* the animation asked for (a change starts it from its first key) and each layer's picture, now; the rest as
- * pm_rig_solve. Repaints the parts that moved, turned or changed picture, where they were and where they are */
+ * pm_rig_solve. Repaints the parts that moved, turned or changed picture, where they were and where they are.
+ * oct_s (optional, 4 strike strengths 0..255 for [arm_l, arm_r, hi_arm_l, hi_arm_r]): snaps each Octopus drumming
+ * arm cleanly down from its raised angle to exact 0-deg drumhead contact (never piercing through the drums) and
+ * gives the matching cymbal/drum prop a subtle impact recoil. */
 static void pm_rig_tick(const pm_rig_t *R, uint32_t anim, const uint8_t *var, uint32_t now, int32_t phase, int32_t xc,
-                        int32_t ground, int32_t floor_y, const int8_t *add, const int8_t *addx, const int8_t *addy)
+                        int32_t ground, int32_t floor_y, const int8_t *add, const int8_t *addx, const int8_t *addy,
+                        const uint8_t *oct_s)
 {
     pm_rpose_t P;
     uint32_t i, l, was = rg.valid && rg.R == R;
@@ -268,6 +272,25 @@ static void pm_rig_tick(const pm_rig_t *R, uint32_t anim, const uint8_t *var, ui
         rg.t0 = now;
     }
     pm_rig_solve(R, anim, now - rg.t0, phase, xc, ground, floor_y, add, addx, addy, &P);
+    if (oct_s && R->npart >= 14u) {
+        /* Octopus part indices (make_rig_octopus.py): 7=hi_arm_l, 8=hi_arm_r, 9=arm_l, 10=arm_r, 11=cym_l, 12=cym_r, 13=drums */
+        static const uint8_t OP[4] = {9u, 10u, 7u, 8u};
+        static const int8_t OS[4]  = {1, -1, 1, -1};      /* +1 left (raised > 0), -1 right (raised < 0), 0 = exact drum contact */
+        for (i = 0; i < 4u; i++) {
+            uint32_t p = OP[i];
+            int32_t a = (int8_t)P.a[p], s = oct_s[i];
+            if (OS[i] > 0 && a < 0) a = 0;                /* hard floor at drumhead surface: never pierce through */
+            if (OS[i] < 0 && a > 0) a = 0;
+            a = (a * (255 - s)) / 255;                    /* s=255 -> exact 0 deg kiss on drum/cymbal top */
+            P.a[p] = (uint8_t)a;
+        }
+        if (oct_s[2] > 60u)                               /* left cymbal subtle tilt recoil on crash/hat hit */
+            P.a[11] = (uint8_t)(-((int32_t)oct_s[2] * 3 / 255));
+        if (oct_s[3] > 60u)                               /* right cymbal subtle tilt recoil on ride/hat hit */
+            P.a[12] = (uint8_t)((int32_t)oct_s[3] * 3 / 255);
+        if (oct_s[0] > 160u || oct_s[1] > 160u)           /* front drums tiny crisp 1px thump on snare/tom hit */
+            P.y[13] = (int16_t)(P.y[13] + 1);
+    }
     for (l = 0; l < PM_RIG_NLAYER; l++)
         P.var[l] = (uint8_t)(R->layer[l] >= 0 && R->tex[l][var[l] % PM_RIG_NVAR] ? var[l] % PM_RIG_NVAR : 0u);
     if (!was) {                                   /* another pet's pose (or none): everything */

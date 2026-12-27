@@ -11,7 +11,7 @@
 
 ## Repository & Build Facts
 - **Repo**: `blackmad/MonkeyPitchFM1` (expanded fork of `Quixotic7/PurpleMonkeyFM1`, GPL-3.0-only)
-- **Package identity**: `FM-1_938` (`monkeypitch-<ver>.fwsc`, version `"MonkeyPitch <ver>"`)
+- **Package identity**: `FM-1_92742` (`monkeypitch-<ver>.fwsc`, version `"MonkeyPitch <ver>"`)
 - **CI / Firmware Hub**: `.github/workflows/release.yml` calls `zvenson/fm1-build/.github/workflows/build.yml@v2` (signed SLSA provenance attestations for `thefirmwarehub.com`) and dispatches `.github/workflows/pages.yml` on `v*` tags.
 - **Local Python**: use `PYTHON=/usr/local/bin/python3` (has Pillow + numpy + fonttools).
 - **Art style**: match Cat (`rig-64-cat-v4`) and Dog (`rig-64-modular`) — flat muted storybook gouache colors, tufted/organic silhouettes, close-set small eyes, dainty mouths, no bright pink blush circles or plastic gradients (`tools/rig_art_lib.py`).

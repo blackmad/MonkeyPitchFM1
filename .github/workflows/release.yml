@@ -80,7 +80,7 @@ jobs:
           {
             if [ -f "docs/releases/$v.md" ]; then cat "docs/releases/$v.md"; echo; echo "---"; echo; fi
             sed -e "s/@VERSION@/$v/g" -e "s/@OWNER@/$owner_lc/g" -e "s/@REPO@/$REPO_NAME/g" <<'EOT'
-          MonkeyPitch @VERSION@ for the M-VAVE FM-1 (identity `FM-1_938`): an expanded fork of [Quixotic7/PurpleMonkeyFM1](https://github.com/Quixotic7/PurpleMonkeyFM1).
+          MonkeyPitch @VERSION@ for the M-VAVE FM-1 (identity `FM-1_92742`): an expanded fork of [Quixotic7/PurpleMonkeyFM1](https://github.com/Quixotic7/PurpleMonkeyFM1).
 
           Try it in the browser, no FM-1 needed: https://@OWNER@.github.io/@REPO@/emu/
 

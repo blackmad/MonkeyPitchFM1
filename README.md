@@ -1,6 +1,6 @@
 # MonkeyPitch FM-1
 
-An expanded fork of [PurpleMonkey FM-1](https://github.com/Quixotic7/PurpleMonkeyFM1) by Quixotic7 for the **M-VAVE FM-1** (package identity `FM-1_938`): press any key and something musical happens — turn **PET** to **Octopus** for drums, or tap **SEQ** for a full 12-tone chromatic keyboard.
+An expanded fork of [PurpleMonkey FM-1](https://github.com/Quixotic7/PurpleMonkeyFM1) by Quixotic7 for the **M-VAVE FM-1** (package identity `FM-1_92742`): press any key and something musical happens — turn **PET** to **Octopus** for drums, or tap **SEQ** for a full 12-tone chromatic keyboard.
 
 Ten animal friends (**Monkey**, **Cat**, **Dog**, **Llama**, **Bird**, **Stork**, **Frog**, **Owl**, **Turtle**, and **Octopus** on drums), 36 presets across 9 real synth engines, 7 selectable synthesised drum kits, 13 illustrated worlds with live audio FX, STRUM chord harp, microtonal Turkish makams on Stork, female LPC talking alphabet, and a 12-tone chromatic toggle. No menus, nothing to save, nothing to break.
 

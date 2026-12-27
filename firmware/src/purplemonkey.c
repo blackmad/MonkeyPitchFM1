@@ -56,7 +56,7 @@
 #define FELUCCA_KEYCAPS 0
 #define PM_UBOOT_HOME 1          /* main.c: update mode is OCT- + OCT+ + HOME held 5 s (not the two OCT buttons alone) */
 #ifndef FELUCCA_ID
-#define FELUCCA_ID "FM-1_938"    /* package identity (build.py: the .fwsc marker string) */
+#define FELUCCA_ID "FM-1_92742"  /* package identity (build.py: the .fwsc marker string) */
 #endif
 #ifndef FELUCCA_VERSION
 #define FELUCCA_VERSION "MonkeyPitch 0.1-dev"

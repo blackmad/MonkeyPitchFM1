@@ -17,7 +17,7 @@ Read first, in order: `ChoralRootFM1/PLAN.md` (§3 controls, §4 grammar, §5 sc
 
 ## Working rules (the user's)
 
-- **MonkeyPitch FM-1 GitHub Pages rule**: Going forward, whenever making user-facing firmware, pet, sound, or control changes, ALWAYS update the GitHub Pages site (`web/pm_site/index.html`, `web/pm_site/site.css`, `web/pm_site/img/`, and `docs/releases/<ver>.md`) so `https://blackmad.github.io/MonkeyPitchFM1/` stays accurate, concise, and attribution-compliant. Package identity is `FM-1_938` (`build/monkeypitch.fwsc`, repo `blackmad/MonkeyPitchFM1`).
+- **MonkeyPitch FM-1 GitHub Pages rule**: Going forward, whenever making user-facing firmware, pet, sound, or control changes, ALWAYS update the GitHub Pages site (`web/pm_site/index.html`, `web/pm_site/site.css`, `web/pm_site/img/`, and `docs/releases/<ver>.md`) so `https://blackmad.github.io/MonkeyPitchFM1/` stays accurate, concise, and attribution-compliant. Package identity is `FM-1_92742` (`build/monkeypitch.fwsc`, repo `blackmad/MonkeyPitchFM1`).
 - You are the designer/orchestrator; all coding is done by Opus subagents (Agent tool, model "opus", run_in_background), with self-contained briefs, disjoint file ownership, and you verify every report yourself by running the suites.
 - NEVER launch the emulator, a browser window, or any GUI in the foreground; headless only (`build/host/emu --headless --script …`). The designer renders through its dev server in the app's own browser pane (preview tool, launch.json entry `fm1-designer` in the parent folder).
 - Never let two agents run `tools/emu/test_cr.sh` at once (it wipes `build/emu/test`).

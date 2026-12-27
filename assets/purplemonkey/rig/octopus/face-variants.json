@@ -2,23 +2,23 @@
  "head_shape": {
   "file": "body.png",
   "canvas": [
-   76,
-   62
+   82,
+   74
   ],
   "pivot": [
-   38,
-   42
+   41,
+   50
   ]
  },
  "layers": {
   "eyes": {
    "canvas": [
-    76,
-    62
+    82,
+    74
    ],
    "pivot": [
-    38,
-    42
+    41,
+    50
    ],
    "default": "open",
    "frames": {
@@ -30,12 +30,12 @@
   },
   "mouth": {
    "canvas": [
-    76,
-    62
+    82,
+    74
    ],
    "pivot": [
-    38,
-    42
+    41,
+    50
    ],
    "default": "smile",
    "frames": {

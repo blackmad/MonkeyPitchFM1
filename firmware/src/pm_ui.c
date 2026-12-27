@@ -76,6 +76,8 @@ static struct {
     uint32_t a_accent_t;
     uint8_t face, hello_done;                     /* the rigged pet's face (pm_face) */
     uint32_t rx_t[3];                             /* when each reaction was set off (0: it is over) */
+    uint32_t oct_hit[4];                          /* Octopus per-arm strike timestamps: 0=snare(L), 1=tom(R), 2=cym(L), 3=cym(R) */
+    uint8_t oct_cym_side;                         /* alternates left/right cymbal arm on closed hats & shakers */
     uint8_t strike[3], strike_i;                  /* the rig's reactions (PM_RR_*: a note by the left hand, by the right,
                                                    * a snare): how strong each is now, 0 .. 255; whose turn a drum hit is */
     int8_t aim[2];                                /* where along its instrument each arm last played */
@@ -720,7 +722,29 @@ static void pm_pet_move(uint32_t now)
         }
         if (hop > 0)
             pu.s_hop = (int8_t)(hop > 2 ? hop - 2 : 0);
-        pm_rig_tick(R, anim, var, now, ph, 120, PM_GROUND + dip / 255, PM_GROUND, add, addx, addy);
+        {
+            uint8_t oct_s[4] = {0, 0, 0, 0};
+            const uint8_t *oct_p = 0;
+            if (pm_is_drum_pet(pu.s_pet)) {
+                /* Per-arm crisp drumstick strike envelope: 20 ms fast down-snap -> 45 ms kiss -> 155 ms bouncy rebound */
+                for (k = 0; k < 4u; k++) {
+                    if (!pu.oct_hit[k])
+                        continue;
+                    uint32_t dt = now - pu.oct_hit[k];
+                    if (dt < 20u)
+                        oct_s[k] = (uint8_t)(255u * dt / 20u);
+                    else if (dt < 65u)
+                        oct_s[k] = 255u;
+                    else if (dt < 220u) {
+                        uint32_t u = 255u - 255u * (dt - 65u) / 155u;
+                        oct_s[k] = (uint8_t)((u * u) / 255u);
+                    } else
+                        pu.oct_hit[k] = 0;
+                }
+                oct_p = oct_s;
+            }
+            pm_rig_tick(R, anim, var, now, ph, 120, PM_GROUND + dip / 255, PM_GROUND, add, addx, addy, oct_p);
+        }
         return;
     }
     if (party) {
@@ -1548,6 +1572,8 @@ static void pm_ui_frame(void)
         } else if (i == PM_L_SNARE || i == PM_L_SNARE2 || i == PM_L_CLAP) {
             hop = 8;                              /* a snare: the big hop, and the world's own burst */
             pu.rx_t[2] = now | 1u;
+            if (pm_is_drum_pet(pu.s_pet))
+                pu.oct_hit[0] = now | 1u;         /* left snare arm strikes crimson snare */
             switch (pu.world->note) {
             case PMP_STAR: pm_spawn(PMP_FIREWORK, 60 + (pu.side ? 120 : 0), 70 + (int32_t)(pu.a_accent % 3u) * 14, 26, PM_C_NOTE[pu.a_accent % 5u], now); break;   /* space: fireworks */
             case PMP_BALLOON: pm_spawn(PMP_FIREWORK, 120, 90, 30, PM_C_DOT[pu.a_accent % 4u], now); break;                  /* balloons: confetti */
@@ -1557,18 +1583,33 @@ static void pm_ui_frame(void)
             default: break;
             }
             pu.side ^= 1u;
-        } else if (i == PM_L_CHH || i == PM_L_OHH || i == PM_L_SHAKER || i == PM_L_RIDE) {
-            if (pu.star_t0)                       /* a hat: one star twinkles */
+        } else if (i == PM_L_CHH || i == PM_L_OHH || i == PM_L_SHAKER || i == PM_L_RIDE || i == PM_L_CRASH) {
+            if (pu.star_t0)                       /* a hat / cymbal: one star twinkles */
                 pm_dirty(PM_STAR[pu.star_i][0] - 4, PM_STAR[pu.star_i][1] - 4, 9, 9);
             pu.star_i = (uint8_t)((pu.star_i + 5u) % 12u);
             pu.star_t0 = now | 1u;
             pm_dirty(PM_STAR[pu.star_i][0] - 4, PM_STAR[pu.star_i][1] - 4, 9, 9);
-            if (pm_is_drum_pet(pu.s_pet))
+            if (pm_is_drum_pet(pu.s_pet)) {
                 hop = hop > 3 ? hop : 3;
-        } else {                                  /* toms, conga, bell, wood: a pop at one side */
+                if (i == PM_L_CRASH)
+                    pu.oct_hit[2] = now | 1u;     /* left crash cymbal arm */
+                else if (i == PM_L_RIDE || i == PM_L_OHH)
+                    pu.oct_hit[3] = now | 1u;     /* right ride cymbal arm */
+                else {
+                    pu.oct_cym_side ^= 1u;        /* closed hat / shaker alternates both cymbal arms */
+                    pu.oct_hit[2u + pu.oct_cym_side] = now | 1u;
+                }
+            }
+        } else {                                  /* toms, conga, bell, wood, rim: a pop at one side */
             pm_spawn(PMP_POP, pu.side ? 204 : 36, 150 - (int32_t)(i * 5u), 9, PM_C_DOT[i % 4u], now);
             pu.side ^= 1u;
             hop = hop > 3 ? hop : 3;
+            if (pm_is_drum_pet(pu.s_pet)) {
+                if (i == PM_L_TOMLO || i == PM_L_RIM)
+                    pu.oct_hit[0] = now | 1u;     /* left snare / low tom arm */
+                else
+                    pu.oct_hit[1] = now | 1u;     /* right floor tom / conga / bell / clave arm */
+            }
         }
     }
     if (pm_snap.n_step != pu.n_step) {

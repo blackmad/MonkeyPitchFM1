@@ -53,11 +53,11 @@ SDK_SHA256 = {
     "cfg/eq_cfg_hw.bin": "41167491bffed4651750719c973d2758adeb9021a5670d02d6a53c85ed80ea7d",
 }
 
-# MonkeyPitch FM-1 (fork of PurpleMonkey FM-1): the unit is firmware/src/purplemonkey.c, identity FM-1_938.
+# MonkeyPitch FM-1 (fork of PurpleMonkey FM-1): the unit is firmware/src/purplemonkey.c, identity FM-1_92742.
 # FM1_UNIT=choralroot builds the ChoralRoot unit this tree was forked from (identity FM-1_920), unchanged.
 UNIT = os.environ.get("FM1_UNIT", "purplemonkey")   # firmware/src/UNIT.c; outputs build/UNIT.{bin,elf,dis}
 PKG_NAME = {"purplemonkey": "monkeypitch", "choralroot": "choralroot"}[UNIT]
-PRODUCT = {"purplemonkey": "FM-1_938", "choralroot": "FM-1_920"}[UNIT]   # package identity (constant, releases too)
+PRODUCT = {"purplemonkey": "FM-1_92742", "choralroot": "FM-1_920"}[UNIT]   # package identity (constant, releases too)
 VERSION_NAME = {"purplemonkey": "MonkeyPitch", "choralroot": "ChoralRoot"}[UNIT]
 VERSION = None                      # FELUCCA_VERSION for release builds (default: the unit's own)
 XIP_LEN, RAM_LEN, POOL_LEN, NOINIT_LEN = 0x8DFBC, 96 * 1024, 0x54000, 0x3D50   # firmware/app.ld
@@ -361,7 +361,7 @@ def main():
     ap.add_argument("--sdk", type=Path, help="JieLi AC79 SDK checkout (default: $AC79_SDK)")
     a = ap.parse_args()
     name = f"{PKG_NAME}.fwsc"
-    if a.release:                   # the identity stays FM-1_938: only the version string and the names change
+    if a.release:                   # the identity stays FM-1_92742: only the version string and the names change
         m = re.fullmatch(r"\d+\.\d+(?:\.\d+)?(?:-[A-Za-z0-9.]+)?", a.release)   # the identity never encodes it
         if not m:
             raise SystemExit(f"--release {a.release}: use X.Y, X.Y.Z or X.Y-suffix")

@@ -1,0 +1,11 @@
+{
+  "displayname": "MonkeyPitch",
+  "what": "Playful open-source toy synth for the FM-1, expanding PurpleMonkey to 10 animated animals (including Octopus on drums), 36 presets across 9 synth engines, 7 synthesised drum kits, 13 FX worlds, STRUM chord harp, a 12-tone chromatic toggle, and female LPC speech.",
+  "author": "David Blackman",
+  "kinds": ["synth"],
+  "play": "https://blackmad.github.io/MonkeyPitchFM1/emu/",
+  "cheat": "https://blackmad.github.io/MonkeyPitchFM1/",
+  "image": "web/pm_site/img/screen-octopus.png",
+  "color": "#8A4FFF",
+  "sounds": "none – all synthesised"
+}

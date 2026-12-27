@@ -113,13 +113,15 @@ def generate():
             [tools / "gen_ui_palettes.py", GEN / "ui_palettes.h"],
             [tools / "gen_tables.py", GEN / "felucca_tables.h"],
             [tools / "gen_fm6_patches.py", GEN / "felucca_fm6.h"],
-            [tools / "gen_cz1_factory.py", GEN / "melodee_cz1.h"],   # CZ-1: Casio's 64 tones (Melodee's)
-            [tools / "gen_samples.py", GEN / "felucca_samples.h"],
             # PurpleMonkey's: SLOOP's synthesised kits (a curated few), the bank of FM6 voices, the pets' sprites
             [tools / "gen_drumkits.py", GEN / "pm_drumkits.h", "--kits", "VINTAGE,LATIN,808,JAZZ,JUNGLE,DARBUKA,TOYBOX"],
             [tools / "gen_pm_patches.py", GEN / "pm_fm6.h"],
             [tools / "gen_pm_sprites.py", GEN / "pm_sprites.h", "--names-only"],
             [tools / "gen_pm_rig.py", GEN / "pm_rig.h"]]       # the rigs of assets/purplemonkey/rig/
+    if (SRC / "assets" / "cz1-factory" / "cz1-factory.syx").is_file():
+        cmds.append([tools / "gen_cz1_factory.py", GEN / "melodee_cz1.h"])
+    if UNIT != "purplemonkey":
+        cmds.append([tools / "gen_samples.py", GEN / "felucca_samples.h"])
     procs = [subprocess.Popen([sys.executable, *map(str, c)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               text=True) for c in cmds]
     failed = []

@@ -58,6 +58,9 @@ if grep -n '== *0x856014' firmware/src/*.c firmware/src/*.h firmware/loader/*.c 
     echo "FAIL the flash check: a JEDEC id compared outside fm1_flash_ok.h (above)"; exit 1
 fi
 echo "PASS the flash check: fl_jedec_ok (fm1_flash_ok.h) at every boot"
+if command -v node >/dev/null 2>&1; then
+    node web/test_pm_installer.mjs
+fi
 if [ -x /opt/homebrew/bin/sdl2-config ] || command -v sdl2-config >/dev/null 2>&1; then
     sh tools/emu/test_pm.sh
 else

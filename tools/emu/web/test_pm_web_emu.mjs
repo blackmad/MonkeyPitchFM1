@@ -65,7 +65,8 @@ ok(ex.web_lcd_writes() > 0 && fbSum() !== 0, `the screen is drawn (${ex.web_lcd_
 ok(boot > 0.01, `power-on is heard: the pet's name (peak ${boot.toFixed(3)})`);
 ok(speed > 2, `3 s of the device in ${(3000 / speed).toFixed(0)} ms (${speed.toFixed(0)} x real time)`);
 run(2000);
-ok(led(27 + BTN.indexOf("SEL")) === 2, "SYNTH's LED (SEL) is lit");
+ok(led(27 + BTN.indexOf("ENV")) === 2 && led(27 + BTN.indexOf("SEL")) === 0 && led(27 + BTN.indexOf("FX")) === 0,
+   "KEYS LED (ENV) is lit; retired SEL and FX LEDs are off");
 
 ex.web_keys(1 << 7);                                  // C4
 const note = run(200);
@@ -92,11 +93,26 @@ const name = run(1500);
 ok(fbSum() !== before, "PET turned: the screen changed");
 ok(name > 0.05, `the new pet says its name (peak ${name.toFixed(3)})`);
 
-tapBtn("FX");
+tapBtn("SEQ");
+ok(led(27 + BTN.indexOf("SEQ")) === 2, "12-TONE's LED (SEQ) toggles on");
+tapBtn("SEQ");
+ok(led(27 + BTN.indexOf("SEQ")) === 1, "12-TONE's LED (SEQ) toggles back to dim");
+
+tapBtn("GLO");
+ok(led(27 + BTN.indexOf("GLO")) === 2, "STRUM's LED (GLO) is lit");
+ex.web_keys(1 << 7);
+const strum = run(150);
+ex.web_keys(0);
+ok(strum > 0.01, `STRUM: a key plucks a chord tone (peak ${strum.toFixed(3)})`);
+run(2500);
+
+// Turn PET from Dog (2) -> Cat (1) -> Monkey (0) -> Octopus (9): Drums!
+ex.web_enc(ENC.indexOf("SELECT"), -3);
+run(100);
 ex.web_keys(1 << 12);
 const hit = run(150);
 ex.web_keys(0);
-ok(led(27 + BTN.indexOf("FX")) === 2 && hit > 0.01, `DRUMS: a key is a hit (peak ${hit.toFixed(3)})`);
+ok(led(27 + BTN.indexOf("ENV")) === 0 && hit > 0.01, `OCTOPUS (DRUMS): style LEDs off, a key is a drum hit (peak ${hit.toFixed(3)})`);
 
 for (const f of ["index.html", "emu.js", "keymap.js", "pm_keymap.js", "worklet.js", APP.wasm])
   ok(fs.existsSync(path.join(OUT, f)), `build/emu-web-pm/${f}`);

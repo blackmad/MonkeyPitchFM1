@@ -18,7 +18,7 @@ static uint32_t pm_step_len(const pm_t *pm, uint32_t step);
 const pm_knob_t PM_KNOB[PM_NKNOB] = {{-8, 8, 0, 0}, {0, 6, 2, 0}, {0, 8, 0, 0}, {-8, 8, 0, 0}, {0, PM_NPRESET - 1, 4, 1},
                                      {-8, 8, 0, 0}, {0, 8, 0, 0}, {-8, 8, 0, 0}, {-8, 8, 0, 0}, {0, PM_NWORLD - 1, 0, 1}};
 const uint8_t PM_WORLD_HOME[PM_NPET] = {[PM_MONKEY] = 4, [PM_CAT] = 0, [PM_DOG] = 2, [PM_LLAMA] = 3, [PM_BIRD] = 4,
-    [PM_STORK] = 4, [PM_FROG] = 8, [PM_OWL] = 3, [PM_TURTLE] = 4};   /* owl in SPACE, turtle in MEADOW */
+    [PM_STORK] = 4, [PM_FROG] = 8, [PM_OWL] = 3, [PM_TURTLE] = 4, [PM_OCTOPUS] = 1};   /* octopus in SEA */
 uint8_t pm_startup_pet = PM_CAT;       /* the power-on pet; pm_ui_init picks it from ADC noise before pm_out_init */
 
 /* the scales: the white keys climb them from the root (pm_key_note). The makams sit on D so one tonic drone
@@ -146,7 +146,8 @@ static const uint8_t PM_PROG[PM_NPET][4] = {[PM_MONKEY] = {0, 5, 0, 7}, [PM_CAT]
     [PM_STORK] = {2, 2, 2, 2},                 /* the stork drones its tonic D: makam is a melody over a drone */
     [PM_FROG] = {0, 5, 9, 7},                  /* the frog bounces I..IV..vi..V */
     [PM_OWL] = {9, 5, 0, 7},                   /* the owl opens on vi: a moody nocturnal progression */
-    [PM_TURTLE] = {0, 0, 5, 5}};               /* the turtle plods I..I..IV..IV, slow and steady */
+    [PM_TURTLE] = {0, 0, 5, 5},                /* the turtle plods I..I..IV..IV, slow and steady */
+    [PM_OCTOPUS] = {0, 5, 7, 0}};              /* (octopus plays drums; unused in DRUMS mode) */
 uint32_t pm_chord_root(const pm_t *pm)
 {
     if (pm->style == PM_ST_TUNE)
@@ -280,6 +281,14 @@ static const pm_row_t PM_PATTERN[PM_NPET][PM_ROWS] = {
         {PM_L_TOMLO,    72, "..............5.......7.......5."},
         {PM_L_SHAKER,   38, ".2...3...2...3...2...3...2...3.."},
         {PM_L_COWBELL,  48, "........6...............6......."},
+    },
+    [PM_OCTOPUS] = {                        /* the drummer's showcase pocket: punchy breakbeat with fills */
+        {PM_L_KICK,    100, "1.....3.1..4....1.....3.1..4..6."},
+        {PM_L_SNARE,    92, "....1.......1..5....1.......1.67"},
+        {PM_L_CHH,      62, "2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2."},
+        {PM_L_OHH,      56, "..............4...............4."},
+        {PM_L_TOMLO,    74, "............5.............6.5..."},
+        {PM_L_CLAP,     78, "....7.......7.......7.......7..."},
     },
 };
 
@@ -504,10 +513,14 @@ void pm_set_mode(pm_t *pm, uint32_t mode)
 }
 void pm_set_pet(pm_t *pm, uint32_t pet)
 {
-    pm->pet = (uint8_t)(pet % PM_NPET);
+    uint32_t next = pet % PM_NPET;
+    uint32_t want_mode = pm_is_drum_pet(next) ? PM_DRUMS : PM_SYNTH;
+    pm->pet = (uint8_t)next;
     pm->knob[PM_K_SOUND] = (int8_t)pm_preset_home(pm->pet);   /* (the world stays: the pet and the world are independent) */
     pm->tune_i = 0;
     pm->tune_pos = 0;
+    if (want_mode != pm->mode)
+        pm_set_mode(pm, want_mode);
 }
 void pm_set_style(pm_t *pm, uint32_t style)
 {
@@ -530,9 +543,13 @@ void pm_set_knob(pm_t *pm, uint32_t id, int32_t v)
     if (id >= PM_NKNOB)
         return;
     k = &PM_KNOB[id];
-    if (id == PM_K_SOUND) {                        /* each pet plays only its own group of four */
-        int32_t home = (int32_t)pm_preset_home(pm->pet);
-        v = ((v - home) % 4 + 4) % 4 + home;
+    if (id == PM_K_SOUND) {                        /* drum pet cycles all 7 kits; synth pets cycle their own 4 presets */
+        if (pm_is_drum_pet(pm->pet)) {
+            v = (v % (int32_t)PM_NKIT + (int32_t)PM_NKIT) % (int32_t)PM_NKIT;
+        } else {
+            int32_t home = (int32_t)pm_preset_home(pm->pet);
+            v = ((v - home) % 4 + 4) % 4 + home;
+        }
     } else if (k->wrap) {                             /* round and round */
         int32_t n = k->max - k->min + 1;
         v = ((v - k->min) % n + n) % n + k->min;
@@ -741,8 +758,8 @@ void pm_init(pm_t *pm, const pm_out_t *out, void *ud)
         p[i] = 0;
     pm->out = out;
     pm->ud = ud;
-    pm->mode = PM_SYNTH;
-    pm->pet = pm_startup_pet;
+    pm->pet = pm_startup_pet % PM_NPET;
+    pm->mode = pm_is_drum_pet(pm->pet) ? PM_DRUMS : PM_SYNTH;
     pm->style = PM_ST_KEYS;
     pm_home(pm);
     pm->t_samples = 1;

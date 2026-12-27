@@ -92,9 +92,9 @@ for r in 0 1 2 3 4 5; do want="$want$r:4:0 $r:N:0 $r:3:1 $r:2:2 $r:N:1 $r:5:0 ";
 # Hicaz's map; stepping SOUND within a pet stays on its engine, and crossing back to the cat is ANALOG again
 "$EMU" --headless --script tools/emu/scripts/pm_engines.txt >"$OUT/engines.log" 2>&1
 got=$(grep '  pm: mode' "$OUT/engines.log" | sed 's/.*pet \([a-z]*\) eng \([0-9]*\) scale \([0-9]*\).*sound \([0-9]*\).*/\1:\2:\3:\4/' | tr '\n' ' ')
-want="cat:0:0:4 dog:6:0:8 llama:9:0:12 bird:12:0:16 stork:0:1:20 stork:0:2:21 stork:0:3:22 stork:9:1:23 frog:14:0:24 owl:13:0:28 turtle:0:0:32 monkey:12:0:0 cat:0:0:4 dog:6:0:8 "
+want="cat:0:0:4 dog:6:0:8 llama:9:0:12 bird:12:0:16 stork:0:1:20 stork:0:2:21 stork:0:3:22 stork:9:1:23 frog:14:0:24 owl:13:0:28 turtle:0:0:32 octopus:0:0:0 octopus:0:0:1 monkey:12:0:0 cat:0:0:4 dog:6:0:8 "
 [ "$got" = "$want" ] \
-    && ok "the engine and scale follow the preset: all nine pets cycle (cat ANALOG, dog TRIO, llama PHYS, bird/monkey FM6, stork makam+PHYS, frog ladder 14, owl VA 13, turtle drones)" \
+    && ok "the engine and scale follow the preset: all ten pets cycle (including Octopus drums + kit stepping)" \
     || bad "engines: got $got"
 quiet slice
 cpu slice 70 tools/emu/scripts/pm_slice.txt

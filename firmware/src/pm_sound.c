@@ -92,13 +92,25 @@ static void pm_sound_apply(uint32_t pet, int32_t preset, int32_t tone, int32_t w
                            int32_t world)
 {
     static const uint8_t REV[PM_NPET] = {[PM_MONKEY] = 26, [PM_CAT] = 30, [PM_DOG] = 44, [PM_LLAMA] = 56, [PM_BIRD] = 34,
-        [PM_STORK] = 40, [PM_FROG] = 38, [PM_OWL] = 50, [PM_TURTLE] = 60};
+        [PM_STORK] = 40, [PM_FROG] = 38, [PM_OWL] = 50, [PM_TURTLE] = 60, [PM_OCTOPUS] = 36};
     track_t *t = &trk[PM_PART];
     const int8_t *w;
     int32_t len, morph = tone, rev_off, dly_off, chor_off, dist_off;
     uint32_t eng;
     world %= PM_NWORLD;
     pm_fx_sends((uint32_t)world, &rev_off, &dly_off, &chor_off, &dist_off);
+    if (pm_is_drum_pet(pet) && pms.valid) {       /* on the drum pet, SOUND picks a drum kit (0..6), not a synth preset */
+        if (pms.pet != pet || pms.space != space || pms.world != world) {
+            t->p[P_REV] = (int16_t)clamp(REV[pet % PM_NPET] + space * 7 + rev_off, 0, 127);
+            t->p[P_DLY] = (int16_t)clamp((space > 0 ? space * 12 : 0) + dly_off, 0, 127);
+            t->p[P_CHOR] = (int16_t)clamp(chor_off, 0, 127);
+            t->p[P_DIST] = (int16_t)clamp(dist_off, 0, 127);
+            pms.pet = (uint8_t)pet;
+            pms.space = (int8_t)space;
+            pms.world = (uint8_t)world;
+        }
+        return;
+    }
     preset = clamp(preset, 0, (int32_t)PM_NPRESET - 1);
     eng = PM_PRESET_ENG[preset];                  /* the engine follows the preset, not the pet */
     w = PM_MORPH[preset];

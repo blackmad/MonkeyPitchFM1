@@ -40,7 +40,7 @@ static uint32_t kb_out_tick;                     /* (audio.c: seq.c's key latenc
 #endif
 /* a pet's kit (tools/build.py: pm_drumkits.h = VINTAGE, LATIN, 808, JAZZ, JUNGLE, DARBUKA, TOYBOX) */
 static const uint8_t PM_PET_KIT[PM_NPET] = {[PM_MONKEY] = 1, [PM_CAT] = 0, [PM_DOG] = 2, [PM_LLAMA] = 3, [PM_BIRD] = 6,
-    [PM_STORK] = 5, [PM_FROG] = 4, [PM_OWL] = 0, [PM_TURTLE] = 3};   /* bird: TOYBOX, stork: DARBUKA, owl: VINTAGE, turtle: JAZZ */
+    [PM_STORK] = 5, [PM_FROG] = 4, [PM_OWL] = 0, [PM_TURTLE] = 3, [PM_OCTOPUS] = 0};   /* octopus picks any kit via SOUND */
 static struct {
     dsv_t ds[PM_NDRUM];
     uint8_t on[PM_NDRUM], lane[PM_NDRUM];
@@ -158,11 +158,15 @@ static void pm_cb_note_off(void *ud, uint8_t note)
     if (!pm_midi_on[note & 127u])                /* (a MIDI key still holds it) */
         trk_note_off(&trk[PM_PART], note);
 }
+static uint32_t pm_active_kit(void)
+{
+    return pm_is_drum_pet(pm.pet) ? (uint32_t)pm.knob[PM_K_SOUND] % PM_NKIT : PM_PET_KIT[pm.pet % PM_NPET];
+}
 static void pm_cb_drum(void *ud, uint8_t lane, int8_t semi, uint8_t vel, uint8_t src)
 {
     (void)ud;
     (void)src;
-    pmd_hit(PM_PET_KIT[pm.pet % PM_NPET], lane, semi, vel, pm.knob[PM_K_SQUISH]);
+    pmd_hit(pm_active_kit(), lane, semi, vel, pm.knob[PM_K_SQUISH]);
 }
 static void pm_cb_say(void *ud, uint8_t word)
 {
@@ -209,7 +213,7 @@ static void pm_midi_in(void)
                 uint32_t lane = ds_lane(d1, &semi);
                 pm.n_drum++;
                 pm.lane_hits[lane % PM_NLANE]++;
-                pmd_hit(PM_PET_KIT[pm.pet % PM_NPET], lane, semi, d2, pm.knob[PM_K_SQUISH]);
+                pmd_hit(pm_active_kit(), lane, semi, d2, pm.knob[PM_K_SQUISH]);
             } else {
                 pm_midi_on[d1] = 1;
                 pm.n_note_on++;
@@ -328,7 +332,7 @@ static void pm_audio_block(uint32_t n)
         pm_apply(&pm_evq[pm_evq_r % PM_EVQ]);
         pm_evq_r++;
     }
-    if (pm.knob[PM_K_SOUND] != pm_sound_seen || (int8_t)pm.chrom != pm_chrom_seen) {
+    if (!pm_is_drum_pet(pm.pet) && (pm.knob[PM_K_SOUND] != pm_sound_seen || (int8_t)pm.chrom != pm_chrom_seen)) {
         /* the preset or 12-tone toggle changed: apply scale and tuning map (equal temperament in 12-tone) */
         uint32_t s = (uint32_t)pm.knob[PM_K_SOUND] % PM_NPRESET;
         pm_sound_seen = pm.knob[PM_K_SOUND];

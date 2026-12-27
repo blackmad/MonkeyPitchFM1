@@ -1,9 +1,10 @@
-# PurpleMonkey: the first slice end to end (tools/emu/test_pm.sh)
+# MonkeyPitch: the first slice end to end (tools/emu/test_pm.sh)
 wait 300
 shot build/emu/pm/boot.ppm            # Cat, SYNTH, its name up
 expect silence
-expect led SEL on
-expect led FX dim
+expect led SEL off
+expect led FX off
+expect led ENV on
 expect led PLAY dim
 expect led C4 dim
 wait 1500
@@ -40,11 +41,12 @@ expect led PLAY on
 expect sound
 wait 1200
 shot build/emu/pm/beat.ppm
-# DRUMS over the beat
-btn FX
+# DRUMS over the beat: turn PET to Octopus (-2 from Cat: Cat -> Monkey -> Octopus)
+knob SELECT -2
 wait 60
-expect led FX on
-expect led SEL dim
+expect led FX off
+expect led SEL off
+expect led ENV off
 btn F3 down
 wait 30
 shot build/emu/pm/drums.ppm
@@ -54,19 +56,19 @@ knob KNOB2 +3
 wait 100
 shot build/emu/pm/busy.ppm
 wait 1500
-# pets
-knob SELECT +1
+# pets: Octopus -> Monkey -> Cat -> Dog -> Llama -> Monkey
+knob SELECT +3
 wait 200
 shot build/emu/pm/dog.ppm
 knob SELECT +1
 wait 200
 shot build/emu/pm/llama.ppm
-knob SELECT +1
+knob SELECT -3
 wait 1500
 shot build/emu/pm/monkey.ppm
 dump
 btn PLAY
 wait 60
 expect led PLAY dim
-wait 5000                             # the beat stopped: nothing left sounding (test_pm.sh: the dump's voices, the WAV's end)
+wait 7000                             # the beat stopped: nothing left sounding (test_pm.sh: the dump's voices, the WAV's end)
 dump

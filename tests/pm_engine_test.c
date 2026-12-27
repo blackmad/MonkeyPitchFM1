@@ -234,10 +234,14 @@ static void test_song(void)
         pm_set_pet(&pm, i);
         CHECK(pm.knob[PM_K_SOUND] == (int8_t)pm_preset_home(i), "pet %u: SOUND %d, not its own %u", i, pm.knob[PM_K_SOUND], pm_preset_home(i));
         CHECK(pm.knob[PM_K_WORLD] == w0, "pet %u changed the world to %d", i, pm.knob[PM_K_WORLD]);
-        pm_set_knob(&pm, PM_K_SOUND, PM_NPRESET);          /* wraps within the pet's own four */
-        CHECK(pm.knob[PM_K_SOUND] == (int8_t)pm_preset_home(i), "SOUND past the bank: %d, not round to own %u", pm.knob[PM_K_SOUND], pm_preset_home(i));
-        pm_set_knob(&pm, PM_K_SOUND, -1);
-        CHECK(pm.knob[PM_K_SOUND] == (int8_t)(pm_preset_home(i) + 3u), "SOUND before the bank: %d, not round to own last %u", pm.knob[PM_K_SOUND], pm_preset_home(i) + 3u);
+        {
+            int32_t span = pm_is_drum_pet(i) ? (int32_t)PM_NKIT : 4;
+            int32_t home = (int32_t)pm_preset_home(i);
+            pm_set_knob(&pm, PM_K_SOUND, home + span);     /* wraps within the pet's own group (4 presets or 7 drum kits) */
+            CHECK(pm.knob[PM_K_SOUND] == (int8_t)home, "SOUND past the group: %d, not round to own %d", pm.knob[PM_K_SOUND], home);
+            pm_set_knob(&pm, PM_K_SOUND, home - 1);
+            CHECK(pm.knob[PM_K_SOUND] == (int8_t)(home + span - 1), "SOUND before the group: %d, not round to own last %d", pm.knob[PM_K_SOUND], home + span - 1);
+        }
         pm_set_knob(&pm, PM_K_WORLD, PM_NWORLD + 1);
         CHECK(pm.knob[PM_K_WORLD] == 1, "WORLD past the last: %d", pm.knob[PM_K_WORLD]);
         pm_set_knob(&pm, PM_K_WORLD, 3);
@@ -550,12 +554,21 @@ static void test_transitions(void)
     run_ms(2000);
     CHECK(n_hit == a, "a drum repeat went on in SYNTH");
     pm_key(&pm, 4, 0);
-    /* a pet change touches neither the mode nor the beat nor the clock */
+    /* a synth-to-synth pet change touches neither the mode nor the beat nor the clock */
     pm_set_beat(&pm, 1);
     run_ms(500);
     step = pm.n_step;
     pm_set_pet(&pm, PM_LLAMA);
     CHECK(pm.mode == PM_SYNTH && pm.beat == 1 && pm.n_step == step, "a pet change moved the mode, the beat or the clock");
+    /* turning PET to Octopus enters DRUMS and cycles all 7 drum kits on SOUND; leaving returns to SYNTH */
+    pm_set_pet(&pm, PM_OCTOPUS);
+    CHECK(pm.mode == PM_DRUMS && pm.knob[PM_K_SOUND] == 0, "Octopus did not enter DRUMS at kit 0");
+    pm_set_knob(&pm, PM_K_SOUND, 6);
+    CHECK(pm.knob[PM_K_SOUND] == 6, "Octopus kit 6 clamped wrongly: %d", pm.knob[PM_K_SOUND]);
+    pm_set_knob(&pm, PM_K_SOUND, 7);
+    CHECK(pm.knob[PM_K_SOUND] == 0, "Octopus kit did not wrap from 7 to 0: %d", pm.knob[PM_K_SOUND]);
+    pm_set_pet(&pm, PM_CAT);
+    CHECK(pm.mode == PM_SYNTH && pm.knob[PM_K_SOUND] == 4, "leaving Octopus did not return to SYNTH");
     /* the scales: the pentatonic unchanged, the makams on D with their degrees (key 0 = white 0, key 2 =
      * white 1, key 4 = white 2, key 12 = white 7) */
     pm_set_beat(&pm, 0);

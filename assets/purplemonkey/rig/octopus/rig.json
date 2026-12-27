@@ -1,0 +1,341 @@
+{
+ "note": "Storybook drumming octopus rig with planted IK standing tentacles, upward-curling side tentacles, drumstick arms, ground snare drum prop, and modular facial layers.",
+ "feet": 54,
+ "parts": [
+  {
+   "name": "body",
+   "file": "body.png",
+   "pivot": [
+    28,
+    30
+   ],
+   "parent": null,
+   "at": null
+  },
+  {
+   "name": "upper_leg_l",
+   "file": "upper_leg_l.png",
+   "pivot": [
+    12,
+    6
+   ],
+   "parent": "body",
+   "at": [
+    17,
+    37
+   ]
+  },
+  {
+   "name": "lower_leg_l",
+   "file": "lower_leg_l.png",
+   "pivot": [
+    9,
+    5
+   ],
+   "parent": "upper_leg_l",
+   "at": [
+    10,
+    24
+   ]
+  },
+  {
+   "name": "foot_l",
+   "file": "foot_l.png",
+   "pivot": [
+    23,
+    5
+   ],
+   "parent": "lower_leg_l",
+   "at": [
+    9,
+    23
+   ]
+  },
+  {
+   "name": "upper_leg_r",
+   "file": "upper_leg_r.png",
+   "pivot": [
+    9,
+    6
+   ],
+   "parent": "body",
+   "at": [
+    39,
+    37
+   ]
+  },
+  {
+   "name": "lower_leg_r",
+   "file": "lower_leg_r.png",
+   "pivot": [
+    8,
+    5
+   ],
+   "parent": "upper_leg_r",
+   "at": [
+    11,
+    24
+   ]
+  },
+  {
+   "name": "foot_r",
+   "file": "foot_r.png",
+   "pivot": [
+    8,
+    5
+   ],
+   "parent": "lower_leg_r",
+   "at": [
+    8,
+    23
+   ]
+  },
+  {
+   "name": "tent_l",
+   "file": "tent_l.png",
+   "pivot": [
+    36,
+    22
+   ],
+   "parent": "body",
+   "at": [
+    12,
+    31
+   ]
+  },
+  {
+   "name": "tent_r",
+   "file": "tent_r.png",
+   "pivot": [
+    5,
+    22
+   ],
+   "parent": "body",
+   "at": [
+    44,
+    31
+   ]
+  },
+  {
+   "name": "head_shape",
+   "file": "head_shape.png",
+   "pivot": [
+    31,
+    49
+   ],
+   "parent": "body",
+   "at": [
+    28,
+    11
+   ]
+  },
+  {
+   "name": "eyes",
+   "file": "eyes_open.png",
+   "pivot": [
+    31,
+    49
+   ],
+   "parent": "head_shape",
+   "at": [
+    31,
+    49
+   ]
+  },
+  {
+   "name": "mouth",
+   "file": "mouth_smile.png",
+   "pivot": [
+    31,
+    49
+   ],
+   "parent": "head_shape",
+   "at": [
+    31,
+    49
+   ]
+  },
+  {
+   "name": "drum",
+   "file": "drum.png",
+   "pivot": [
+    24,
+    20
+   ],
+   "parent": "body",
+   "at": [
+    28,
+    66
+   ]
+  },
+  {
+   "name": "arm_l",
+   "file": "arm_l.png",
+   "pivot": [
+    31,
+    7
+   ],
+   "parent": "body",
+   "at": [
+    11,
+    16
+   ]
+  },
+  {
+   "name": "arm_r",
+   "file": "arm_r.png",
+   "pivot": [
+    8,
+    7
+   ],
+   "parent": "body",
+   "at": [
+    45,
+    16
+   ]
+  }
+ ],
+ "order": [
+  "tent_l",
+  "tent_r",
+  "upper_leg_l",
+  "lower_leg_l",
+  "foot_l",
+  "upper_leg_r",
+  "lower_leg_r",
+  "foot_r",
+  "body",
+  "head_shape",
+  "eyes",
+  "mouth",
+  "drum",
+  "arm_l",
+  "arm_r"
+ ],
+ "anims": {
+  "idle": [
+   {
+    "ms": 1100,
+    "root": [
+     0,
+     0
+    ],
+    "a": {
+     "head_shape": -2,
+     "arm_l": -6,
+     "arm_r": 6,
+     "tent_l": 6,
+     "tent_r": -6
+    }
+   },
+   {
+    "ms": 1100,
+    "root": [
+     0,
+     3
+    ],
+    "a": {
+     "head_shape": 2,
+     "arm_l": 4,
+     "arm_r": -4,
+     "tent_l": -8,
+     "tent_r": 8
+    }
+   }
+  ],
+  "play": [
+   {
+    "ms": 220,
+    "root": [
+     -2,
+     4
+    ],
+    "a": {
+     "body": -3,
+     "head_shape": 5,
+     "arm_l": -22,
+     "arm_r": 12,
+     "tent_l": 16,
+     "tent_r": -10
+    }
+   },
+   {
+    "ms": 220,
+    "root": [
+     2,
+     4
+    ],
+    "a": {
+     "body": 3,
+     "head_shape": -5,
+     "arm_l": -12,
+     "arm_r": 22,
+     "tent_l": -10,
+     "tent_r": 16
+    }
+   }
+  ],
+  "dance": [
+   {
+    "ms": 180,
+    "root": [
+     -3,
+     6
+    ],
+    "a": {
+     "body": -5,
+     "head_shape": 7,
+     "arm_l": -32,
+     "arm_r": 10,
+     "tent_l": 24,
+     "tent_r": -16
+    }
+   },
+   {
+    "ms": 180,
+    "root": [
+     0,
+     -5
+    ],
+    "a": {
+     "body": 0,
+     "head_shape": 0,
+     "arm_l": -18,
+     "arm_r": 18,
+     "tent_l": -18,
+     "tent_r": 18
+    }
+   },
+   {
+    "ms": 180,
+    "root": [
+     3,
+     6
+    ],
+    "a": {
+     "body": 5,
+     "head_shape": -7,
+     "arm_l": -10,
+     "arm_r": 32,
+     "tent_l": -16,
+     "tent_r": 24
+    }
+   },
+   {
+    "ms": 180,
+    "root": [
+     0,
+     -5
+    ],
+    "a": {
+     "body": 0,
+     "head_shape": 0,
+     "arm_l": -18,
+     "arm_r": 18,
+     "tent_l": -18,
+     "tent_r": 18
+    }
+   }
+  ]
+ }
+}

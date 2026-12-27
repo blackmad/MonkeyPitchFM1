@@ -49,7 +49,9 @@
 #define PM_REP_VOICES 8u         /* the repeat's notes sounding at once (the oldest lets go for a newer) */
 
 enum { PM_SYNTH, PM_DRUMS };
-enum { PM_MONKEY, PM_CAT, PM_DOG, PM_LLAMA, PM_BIRD, PM_STORK, PM_FROG, PM_OWL, PM_TURTLE, PM_NPET };   /* append only: saved settings keep the old values */
+enum { PM_MONKEY, PM_CAT, PM_DOG, PM_LLAMA, PM_BIRD, PM_STORK, PM_FROG, PM_OWL, PM_TURTLE, PM_OCTOPUS, PM_NPET };   /* append only */
+#define PM_NKIT 7u                           /* synthesised drum kits (VINTAGE, LATIN, 808, JAZZ, JUNGLE, DARBUKA, TOYBOX) */
+#define pm_is_drum_pet(pet) (((pet) % PM_NPET) == PM_OCTOPUS)
 extern uint8_t pm_startup_pet;               /* the power-on pet (pm_ui.c picks it from ADC noise; pm_init reads it) */
 enum { PM_SRC_KEY, PM_SRC_REPEAT, PM_SRC_BEAT };      /* who asked for a drum hit */
 /* the kit's sounds (pm_drum_synth.c's lanes, tools/gen_drumkits.py LANES) */
@@ -63,7 +65,7 @@ enum { PM_K_SPEED, PM_K_BUSY, PM_K_BOUNCE, PM_K_SQUISH, PM_K_SOUND, PM_K_TONE, P
        PM_K_WORLD, PM_NKNOB };
 typedef struct { int8_t min, max, def, wrap; } pm_knob_t;
 extern const pm_knob_t PM_KNOB[PM_NKNOB];
-#define pm_preset_home(pet) ((uint32_t)((pet) % PM_NPET) * 4u)
+#define pm_preset_home(pet) (pm_is_drum_pet(pet) ? 0u : ((uint32_t)((pet) % PM_NPET) * 4u))
 extern const uint8_t PM_WORLD_HOME[PM_NPET];   /* pm_engine.c: Monkey MEADOW, Cat NIGHT, Dog BALLOONS, Llama SPACE,
                                                  * Bird, Stork and Frog MEADOW (shared) */
 #define pm_world_home(pet) (PM_WORLD_HOME[(pet) % PM_NPET])

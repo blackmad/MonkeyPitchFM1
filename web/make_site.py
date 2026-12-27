@@ -135,7 +135,7 @@ def main(pkg, version, out, emu=None):
         emu_note = "no emu/"
         print(f"warning: {emu}/index.html missing: the site is made without the browser emulator (emu/), so the "
               "landing page's 'Try it in the browser' link has no target; build it with sh tools/emu/web/"
-              + ("build_pm_web.sh" if unit == "purplemonkey" else "build_web.sh"),
+              + ("build_pm_web.sh" if unit in ("monkeypitch", "purplemonkey") else "build_web.sh"),
               file=sys.stderr)
     print(f"site: {out}: {', '.join(site)}; webapp/installer/index.html ({len(html)} B); "
           f"firmware/{name} ({len(raw)} B, {product}), firmware/LICENSE, firmware/LICENSING.md, "

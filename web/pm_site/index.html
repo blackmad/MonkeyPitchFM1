@@ -1,14 +1,13 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
-<!-- The landing page and manual of MonkeyPitch FM-1 (blackmad's expanded fork of Quixotic7/PurpleMonkeyFM1).
-     web/make_site.py copies it to the site's root and fills {{VERSION}} {{PKG}} {{PKG_URL}} {{PRODUCT}};
-     no other templating. A picture book on top, the grown-up's manual and fork comparison below. -->
+<!-- MonkeyPitch FM-1 landing page and quick reference (expanded fork of Quixotic7/PurpleMonkeyFM1).
+     web/make_site.py fills {{VERSION}} {{PKG}} {{PKG_URL}} {{PRODUCT}}. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MonkeyPitch FM-1 · Toy Synth Firmware</title>
-<meta name="description" content="MonkeyPitch FM-1 (expanded fork of Quixotic7/PurpleMonkeyFM1): nine animal friends, 36 sounds across 9 synth engines, 7 synthesised drum kits, 13 worlds with live audio FX, STRUM chord harp, and a 12-tone chromatic toggle for the M-VAVE FM-1. Version {{VERSION}}, GPL-3.0.">
+<meta name="description" content="MonkeyPitch FM-1 (expanded fork of Quixotic7/PurpleMonkeyFM1): 10 animals including Octopus on drums, 36 presets across 9 synth engines, 7 drum kits, 13 FX worlds, STRUM chord harp, and a 12-tone chromatic toggle for the M-VAVE FM-1. Version {{VERSION}}, GPL-3.0.">
 <meta name="theme-color" content="#8A4FFF">
 <link rel="preload" href="InterTight.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
@@ -18,265 +17,190 @@
 <header class="cover">
   <div class="wrap">
     <h1 aria-label="Monkey Pitch"><span class="word" aria-hidden="true"><i>M</i><i>o</i><i>n</i><i>k</i><i>e</i><i>y</i></span><span class="word" aria-hidden="true"><i>P</i><i>i</i><i>t</i><i>c</i><i>h</i></span></h1>
-    <p class="rhyme">Press a key. Any key!<br>A plink, a <em>boom</em>, a one-two-three!</p>
-    <p class="say">Nine animal friends, 36 synth sounds, 7 drum kits, and 13 worlds on the M-VAVE FM-1.<br>An expanded fork of <a href="https://github.com/Quixotic7/PurpleMonkeyFM1">Quixotic7's PurpleMonkey FM-1</a>.</p>
-    <p class="ver">Version {{VERSION}} · free, GPL-3.0</p>
+    <p class="lead">Open-source toy synth firmware for the <b>M-VAVE FM-1</b> — 10 animals (including Octopus on drums), 9 synth engines, 7 drum kits, 13 FX worlds, and a 12-tone toggle.<br>Expanded fork of <a href="https://github.com/Quixotic7/PurpleMonkeyFM1">Quixotic7's PurpleMonkey FM-1</a>.</p>
+    <p class="ver">v{{VERSION}} · {{PRODUCT}} · GPL-3.0</p>
+    <div class="actions">
+      <a class="cta b-try" href="emu/">Play in browser</a>
+      <a class="cta b-install" href="webapp/installer/">Install via USB</a>
+      <a class="cta b-get" href="{{PKG_URL}}" download>Download {{PKG}}</a>
+      <a class="cta b-src" href="https://github.com/blackmad/MonkeyPitchFM1">GitHub</a>
+    </div>
+    <p class="subnote">Browser emulator works in Chrome, Edge &amp; Firefox. Web USB installer works in Chrome or Edge — or CLI: <code>python3 tools/fm1_install.py {{PKG}}</code>. <a href="#recovery">Recovery info</a> · <a href="#diff">Vs. PurpleMonkey</a> · <a href="#controls">Controls</a> · <a href="#credits">Licence</a></p>
   </div>
   <div class="band">
     <div class="pets">
-      <img src="img/pet-monkey.png" width="81" height="126" style="--h:126" alt="the Monkey laughing, playing its drum">
-      <img src="img/pet-cat.png" width="78" height="122" style="--h:122" alt="the Cat laughing, playing its xylophone">
-      <img src="img/pet-dog.png" width="97" height="144" style="--h:144" alt="the Dog laughing, shaking its maracas">
-      <img src="img/pet-llama.png" width="79" height="164" style="--h:164" alt="the Llama laughing, its bells swinging">
-      <img src="img/pet-bird.png" width="81" height="108" style="--h:112" alt="the golden Bird flapping happily">
-      <img src="img/pet-stork.png" width="72" height="132" style="--h:142" alt="the white Stork chirping happily">
-      <img src="img/pet-frog.png" width="69" height="108" style="--h:114" alt="the green Frog smiling wide">
-      <img src="img/pet-owl.png" width="83" height="110" style="--h:118" alt="the brown Owl flapping its wings">
-      <img src="img/pet-turtle.png" width="75" height="110" style="--h:116" alt="the friendly Turtle smiling">
+      <img src="img/pet-monkey.png" width="81" height="126" style="--h:126" alt="Monkey">
+      <img src="img/pet-cat.png" width="78" height="122" style="--h:122" alt="Cat">
+      <img src="img/pet-dog.png" width="97" height="144" style="--h:144" alt="Dog">
+      <img src="img/pet-llama.png" width="79" height="164" style="--h:164" alt="Llama">
+      <img src="img/pet-bird.png" width="81" height="108" style="--h:112" alt="Bird">
+      <img src="img/pet-stork.png" width="72" height="132" style="--h:140" alt="Stork">
+      <img src="img/pet-frog.png" width="69" height="108" style="--h:114" alt="Frog">
+      <img src="img/pet-owl.png" width="83" height="110" style="--h:118" alt="Owl">
+      <img src="img/pet-turtle.png" width="75" height="110" style="--h:116" alt="Turtle">
+      <img src="img/pet-octopus.png" width="89" height="116" style="--h:116" alt="Octopus">
     </div>
-    <svg viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M0 150 V86 C90 30 190 26 300 70 S500 128 640 62 S900 14 1030 64 S1160 96 1200 60 V150 Z" fill="#8A4FFF"/>
-      <path d="M0 86 C90 30 190 26 300 70 S500 128 640 62 S900 14 1030 64 S1160 96 1200 60" fill="none" stroke="#2A1650" stroke-width="7" stroke-linecap="round"/>
+    <svg viewBox="0 0 1200 130" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 130 V72 C100 22 200 20 320 60 S520 112 660 52 S920 10 1050 56 S1160 84 1200 50 V130 Z" fill="#8A4FFF"/>
+      <path d="M0 72 C100 22 200 20 320 60 S520 112 660 52 S920 10 1050 56 S1160 84 1200 50" fill="none" stroke="#2A1650" stroke-width="7" stroke-linecap="round"/>
     </svg>
   </div>
 </header>
 
 <main>
 
-<section class="hill" aria-labelledby="h-does">
+<section class="hill" aria-labelledby="h-overview">
   <div class="wrap">
-    <h2 id="h-does">What does it do?</h2>
-    <p class="rhyme">No menus to find, no settings to mind,<br>and no wrong notes of <em>any</em> kind.</p>
-    <div class="pages">
-      <div class="page">
-        <figure><img src="img/screen-bird.png" width="240" height="240" alt="the Bird singing under a starry crescent moon"></figure>
-        <div>
-          <span class="tag">SYNTH · 9 ENGINES</span>
-          <p class="rhyme">Tap up high, tap down low:<br>every note's a note to <em>know</em>.</p>
-          <p class="say">Every key plays a consonant note in the pet's scale (C pentatonic, or Stork's microtonal Turkish makams). Each pet brings four distinct sounds across nine real synth engines — FM6, Analog, Trio, Physical Modelling, Virtual Analog, Minimoog Ladder, Tonewheel Organ, 8-bit Chip Arp, and Phase Distortion — and sings your phrase back after a quiet pause.</p>
-        </div>
-      </div>
-      <div class="page">
-        <figure><img src="img/screen-frog.png" width="240" height="240" alt="the Frog leaping in STRUM mode over a green meadow"></figure>
-        <div>
-          <span class="tag">STRUM · CHORD HARP</span>
-          <p class="rhyme">Swipe across from left to right:<br>every chord comes out just <em>right!</em></p>
-          <p class="say">Press <b>GLO</b> for STRUM: the white keys turn into a chord harp tuned to each pet's own voicing (major, minor 7th, sus4, add9, major 7th, or Stork's makam triad). Run a finger across the keyboard and hear instant shimmering arpeggios.</p>
-        </div>
-      </div>
-      <div class="page">
-        <figure><img src="img/screen-owl.png" width="240" height="240" alt="the Owl in the Radio world with 12-TONE mode active"></figure>
-        <div>
-          <span class="tag">12-TONE · GROWN-UP KEYS</span>
-          <p class="rhyme">Want all twelve? Just tap <em>SEQ</em> once:<br>F3 to G5, every sharp and flat!</p>
-          <p class="say">Press <b>SEQ</b> at any time to toggle between the kid-friendly pentatonic/makam scale and a full 12-tone chromatic piano keyboard (F3–G5, exact printed keys in 12-TET) — so parents and musicians can jam on the same synth.</p>
-        </div>
-      </div>
-      <div class="page">
-        <figure><img src="img/screen-monkey.png" width="240" height="240" alt="the Monkey with its drum, the beat running"></figure>
-        <div>
-          <span class="tag">DRUMS · 7 KITS</span>
-          <p class="rhyme">Boom goes this one, tick goes that.<br>Hold two down: a beat, like <em>that!</em></p>
-          <p class="say">Every key is a synthesised drum with subtle stereo width and human feel. Seven curated kits — Vintage, Latin, 808, Jazz, Jungle, Turkish Darbuka, and Toybox — plus bespoke two-bar grooves per pet.</p>
-        </div>
-      </div>
-      <div class="page">
-        <figure><img src="img/screen-talk.png" width="240" height="240" alt="TALK: a big letter M on the screen above the Cat"></figure>
-        <div>
-          <span class="tag">TALK &amp; TUNE</span>
-          <p class="rhyme">A says A and B says B,<br>all the way to <em>yay</em> past Z.</p>
-          <p class="say"><b>TALK</b> speaks every letter A–Z in a 1978-style LPC talking-toy voice and shows it big. <b>TUNE</b> plays 12 public-domain nursery melodies one tap at a time — mash any key to step through the song, or hold a key to let it play along.</p>
-        </div>
-      </div>
-      <div class="page">
-        <figure><img src="img/screen-turtle.png" width="240" height="240" alt="the Turtle singing in the Spooky moonlit world"></figure>
-        <div>
-          <span class="tag">9 FRIENDS · 13 WORLDS</span>
-          <p class="rhyme">Turn the knob and who comes round?<br>Each new world, a brand-new <em>sound!</em></p>
-          <p class="say">Nine animated friends and thirteen illustrated worlds — from Night, Sea, and Space to Jungle (tape delay + glue compressor + pentatonic critters), Storm (sine-sweep thunder), Spooky, Circus, and 1947 Radio (tube valve + vintage speaker).</p>
-        </div>
-      </div>
+    <h2 id="h-overview">What's inside</h2>
+    <div class="gallery">
+      <article class="shot">
+        <img src="img/screen-bird.png" width="240" height="240" alt="Bird singing under a crescent moon">
+        <h3>9 melodic animals · 9 engines</h3>
+        <p>Turn <b>PET</b> to switch animals and <b>SOUND</b> for 4 curated voices each (FM6, Analog, Trio, Physical, VA, Moog Ladder, Tonewheel Organ, 8-bit Arp, Phase Distortion). Every key stays in scale and the pet softly echoes back your phrases.</p>
+      </article>
+      <article class="shot">
+        <img src="img/screen-octopus.png" width="240" height="240" alt="Octopus drumming underwater">
+        <h3>Octopus on drums · 7 kits</h3>
+        <p>Turn <b>PET</b> to <b>Octopus</b> and every key plays drums immediately (hold a key to groove). Turn <b>SOUND</b> to pick any of the 7 synthesised kits — Vintage, Latin, 808, Jazz, Jungle, Darbuka, or Toybox.</p>
+      </article>
+      <article class="shot">
+        <img src="img/screen-owl.png" width="240" height="240" alt="Owl in Radio world with 12-tone mode">
+        <h3>12-tone mode &amp; STRUM harp</h3>
+        <p>Press <b>SEQ</b> anytime to switch between kid-friendly pentatonic/makam scales and a full 12-tone chromatic piano (F3–G5). Press <b>GLO</b> for one-finger chord strumming tuned per animal.</p>
+      </article>
+      <article class="shot">
+        <img src="img/screen-talk.png" width="240" height="240" alt="Cat in TALK alphabet mode showing letter M">
+        <h3>13 FX worlds, TALK &amp; TUNE</h3>
+        <p>Turn <b>WORLD</b> across 13 animated worlds with live audio FX (Sea chorus, Space hall, Jungle tape delay, Storm thunder, 1947 Radio valve). <b>EDIT</b> speaks A–Z; <b>LFO</b> steps through 12 nursery tunes.</p>
+      </article>
     </div>
   </div>
 </section>
 <div class="candy" aria-hidden="true"></div>
 
-<section class="get" aria-labelledby="h-get">
-  <div class="wrap">
-    <h2 id="h-get">Get it</h2>
-    <p class="rhyme">Try it here or take it <em>home</em>.</p>
-    <div class="buttons">
-      <div class="cell big">
-        <a class="btn b-try" href="emu/">Play it right now</a>
-        <p class="note">The same firmware, running in your browser. No FM-1 needed. Chrome, Edge and Firefox.</p>
-      </div>
-      <div class="cell">
-        <a class="btn b-install" href="webapp/installer/">Put it on an FM-1</a>
-        <p class="note">From Chrome or Edge, over the USB cable.</p>
-      </div>
-      <div class="cell">
-        <a class="btn b-get" href="{{PKG_URL}}" download>Download <span class="pkg">{{PKG}}</span></a>
-        <p class="note">For the command-line installer:<br><code class="cmd">python3 tools/fm1_install.py <span class="nw">{{PKG}}</span></code></p>
-      </div>
-      <div class="cell">
-        <a class="btn b-src" href="https://github.com/blackmad/MonkeyPitchFM1">Source</a>
-        <p class="note">On GitHub, GPL-3.0. Fork of <a href="https://github.com/Quixotic7/PurpleMonkeyFM1">Quixotic7/PurpleMonkeyFM1</a>, built on ChoralRoot FM-1 and Felucca by Hügelton Instruments.</p>
-      </div>
-      <div class="cell">
-        <a class="btn b-read" href="#diff">What's new vs. PurpleMonkey</a>
-        <p class="note">How MonkeyPitch expands on stock PurpleMonkey.</p>
-      </div>
-    </div>
-    <p class="warn">Community fork built on stock PurpleMonkey 0.12. It replaces the firmware on your FM-1: read <a href="#recovery">How to get back</a> before you install, and install at your own risk.</p>
-    <p>The installer talks to the FM-1 over Web MIDI. The firmware it runs now (stock, Felucca, ChoralRoot, PurpleMonkey or MonkeyPitch) stages the update loader, the loader writes the whole image, then the FM-1 restarts and reports {{PRODUCT}}. Do not unplug it while it writes. An interrupted install resumes when you press Install again: the FM-1 stays in update mode.</p>
-    <p>If the FM-1 runs Felucca or ChoralRoot, the installer first saves what is stored on it to a file. MonkeyPitch stores nothing and cannot take that backup: keep the file for when you go back.</p>
-    <p>On the command line, from the source: <code class="cmd">pip3 install mido python-rtmidi</code>, then <code class="cmd">python3 tools/fm1_install.py <span class="nw">{{PKG}}</span></code>. <code>--info</code> prints the connected FM-1's identity.</p>
-    <nav class="toc" aria-label="Sections">
-      <a href="#diff">Vs. stock PurpleMonkey</a>
-      <a href="#playing">Buttons and knobs</a>
-      <a href="#friends">Friends, sounds and worlds</a>
-      <a href="#midi">MIDI and audio</a>
-      <a href="#recovery">How to get back</a>
-      <a href="#credits">Credits and licence</a>
-    </nav>
-  </div>
-</section>
-
 <section class="grown" aria-labelledby="diff">
   <div class="wrap">
-    <h2 id="diff">How MonkeyPitch differs from stock PurpleMonkey <small>Everything in <a href="https://github.com/Quixotic7/PurpleMonkeyFM1">Quixotic7's PurpleMonkey 0.12</a>, expanded into a full 9-animal, 9-engine, 13-world toy synth.</small></h2>
+    <h2 id="diff">Compared to stock PurpleMonkey 0.12</h2>
     <div class="card">
     <table class="grid">
       <thead><tr><th>Area</th><th>Stock PurpleMonkey (0.12)</th><th>MonkeyPitch</th></tr></thead>
       <tbody>
-        <tr><td data-l="Area">Animal friends</td><td data-l="Stock">4 pets (Monkey, Cat, Dog, Llama); always boots as Cat</td><td data-l="This Fork"><b>9 pets</b> — adds <b>Bird</b>, <b>Stork</b>, <b>Frog</b>, <b>Owl</b>, and <b>Turtle</b> with custom storybook rigs matching Cat &amp; Dog's style, modular faces, planted IK legs, and spoken names; boots on a <b>random pet</b> each power-on</td></tr>
-        <tr><td data-l="Area">Synth engines &amp; sounds</td><td data-l="Stock">16 FM6 presets (4 per pet), SOUND steps across all 16</td><td data-l="This Fork"><b>36 presets across 9 synth engines</b> (FM6, ANALOG, TRIO, PHYS, VA, MOOG Ladder, WHEEL tonewheel organ, LOFI 8-bit chord arp, PHASE Casio CZ chime). SOUND wraps cleanly within the current pet's 4 voices</td></tr>
-        <tr><td data-l="Area">Scales &amp; tuning</td><td data-l="Stock">C major pentatonic only</td><td data-l="This Fork">C major pentatonic + <b>3 microtonal Turkish makams</b> on Stork (Hicaz, Rast, Uşşak with Arel-Ezgi-Uzdilek commas) + <b>SEQ button toggles 12-tone chromatic</b> (F3–G5, 12-TET)</td></tr>
-        <tr><td data-l="Area">Play styles</td><td data-l="Stock">KEYS (autonomous runs), TUNE, TALK</td><td data-l="This Fork">Adds <b>GLO = STRUM</b> chord harp (unique consonant chord per pet, ported from FoMni), <b>smart phrase repeat</b> (sings back what you actually played after 2s of quiet), and <b>deterministic velocity humanization</b></td></tr>
-        <tr><td data-l="Area">Drum kits &amp; grooves</td><td data-l="Stock">4 kits (Vintage, Latin, 808, Jazz), mono drums</td><td data-l="This Fork"><b>7 synthesised kits</b> — adds <b>JUNGLE</b> (Frog), <b>DARBUKA</b> (Stork), and <b>TOYBOX</b> (Bird) — plus bespoke per-pet grooves &amp; progressions and subtle stereo drum panning</td></tr>
-        <tr><td data-l="Area">Worlds &amp; FX</td><td data-l="Stock">6 visual worlds (Night, Sea, Balloons, Space, Meadow, Snow), reverb/delay only</td><td data-l="This Fork"><b>13 upgraded worlds with real-time audio FX chains</b> — adds Canyon, Candy, Jungle (X0X tape delay + glue compressor + pentatonic critters), Storm (sine-sweep thunder), Spooky, Circus, and Radio (Clavioline valve + vintage speaker)</td></tr>
-        <tr><td data-l="Area">Identity &amp; releases</td><td data-l="Stock"><code>FM-1_927</code></td><td data-l="This Fork">Own package identity <b><code>{{PRODUCT}}</code></b> (sits cleanly beside upstream PurpleMonkey) with GitHub build attestations via <code>zvenson/fm1-build@v2</code> for The Firmware Hub</td></tr>
+        <tr><td data-l="Area">Animals</td><td data-l="Stock">4 pets (Monkey, Cat, Dog, Llama); boots as Cat</td><td data-l="MonkeyPitch"><b>10 pets</b> — adds Bird, Stork, Frog, Owl, Turtle, and <b>Octopus (drums)</b>; boots on a random animal each power-on</td></tr>
+        <tr><td data-l="Area">Drums</td><td data-l="Stock">Separate FX/SEL mode; 4 kits tied to pets</td><td data-l="MonkeyPitch"><b>Octopus is drums</b> (no FX/SEL mode switching); <b>SOUND</b> selects all <b>7 synthesised kits</b> (adds Jungle, Darbuka, Toybox) with stereo pan</td></tr>
+        <tr><td data-l="Area">Synth engines</td><td data-l="Stock">16 FM6 presets</td><td data-l="MonkeyPitch"><b>36 presets across 9 engines</b> (FM6, Analog, Trio, Physical, VA, Moog Ladder, Tonewheel Organ, Lo-Fi 8-bit Arp, Phase Distortion)</td></tr>
+        <tr><td data-l="Area">Scales &amp; styles</td><td data-l="Stock">C pentatonic; KEYS, TUNE, TALK</td><td data-l="MonkeyPitch">Adds <b>SEQ 12-tone chromatic</b> toggle, <b>GLO STRUM</b> chord harp, 3 Turkish makams on Stork, smart phrase repeat, and human velocity</td></tr>
+        <tr><td data-l="Area">Worlds &amp; voice</td><td data-l="Stock">6 worlds; male Reed LPC voice</td><td data-l="MonkeyPitch"><b>13 worlds with live FX</b> (Canyon, Candy, Jungle, Storm, Spooky, Circus, Radio) and a crisp female LPC voice</td></tr>
+        <tr><td data-l="Area">Identity &amp; CI</td><td data-l="Stock"><code>FM-1_927</code></td><td data-l="MonkeyPitch">Own identity <b><code>{{PRODUCT}}</code></b> with signed <code>zvenson/fm1-build@v2</code> attestations for The Firmware Hub</td></tr>
       </tbody>
     </table>
     </div>
   </div>
 </section>
 
-<section class="grown" aria-labelledby="playing">
+<section class="grown" aria-labelledby="controls">
   <div class="wrap">
-    <h2 id="playing">The grown-up page <small>It powers on as a random animal in SYNTH with the beat stopped. The 27 keys are the only things that play; the buttons and knobs shape what they play.</small></h2>
-
-    <h3>Buttons</h3>
-    <p class="rule">A lit button is on. A button that does nothing stays dark.</p>
-    <div class="card">
-    <table class="grid">
-      <thead><tr><th>Printed</th><th>MonkeyPitch</th><th>Does</th><th>More</th></tr></thead>
-      <tbody>
-        <tr><td data-l="Printed">SEL</td><td data-l="MonkeyPitch"><span class="k-teal">SYNTH</span></td><td data-l="Does">the keys play notes</td><td data-l="More">the white keys climb the pet's scale over three octaves; a black key plays the white key to its left (or all 12 semitones when SEQ is lit)</td></tr>
-        <tr><td data-l="Printed">FX</td><td data-l="MonkeyPitch"><span class="k-pink">DRUMS</span></td><td data-l="Does">the keys play drums</td><td data-l="More">nine sounds, three times over, with subtle stereo pan and human velocity. A held key repeats in its sound's own rhythm</td></tr>
-        <tr><td data-l="Printed">PLAY</td><td data-l="MonkeyPitch"><span class="k-green">BEAT</span></td><td data-l="Does">the backing beat on and off</td><td data-l="More">a two-bar pattern, the pet's own; in SYNTH a bass and a four-bar chord progression join it</td></tr>
-        <tr><td data-l="Printed">ENV</td><td data-l="MonkeyPitch">KEYS</td><td data-l="Does">in SYNTH: scale keyboard</td><td data-l="More">two or more held keys bloom a gentle octave bass underneath; after a 2-second pause the pet softly sings your phrase back once</td></tr>
-        <tr><td data-l="Printed">LFO</td><td data-l="MonkeyPitch">TUNE</td><td data-l="Does">in SYNTH: nursery tune</td><td data-l="More">any key plays the tune's next note, so mashing one key plays the whole melody; holding a key plays on at SPEED. Press again for the next tune</td></tr>
-        <tr><td data-l="Printed">EDIT</td><td data-l="MonkeyPitch"><span class="k-yellow">TALK</span></td><td data-l="Does">in SYNTH: the alphabet</td><td data-l="More">the keys say A to Z from the lowest up and show the letter big; the 27th key says "yay"</td></tr>
-        <tr><td data-l="Printed">GLO</td><td data-l="MonkeyPitch"><span class="k-pink">STRUM</span></td><td data-l="Does">in SYNTH: chord harp</td><td data-l="More">each white key plucks the nearest tone of the pet's consonant chord — swipe across to strum; bloom and phrase repeat work here too</td></tr>
-        <tr><td data-l="Printed">SEQ</td><td data-l="MonkeyPitch"><span class="k-teal">12-TONE</span></td><td data-l="Does">scale / chromatic toggle</td><td data-l="More">dim = pet's scale (pentatonic or Turkish makam); lit = full 12-tone chromatic F3–G5 matching the printed keys in equal temperament</td></tr>
-        <tr><td data-l="Printed">HOME</td><td data-l="MonkeyPitch">HOME</td><td data-l="Does">the knobs back to normal</td><td data-l="More">after a small hand has turned everything: the pet, mode, style, beat, world, and 12-tone toggle stay</td></tr>
-      </tbody>
-    </table>
-    </div>
-    <p>SAVE, ARP, REC and the two OCT buttons do nothing on their own (holding OCT− + OCT+ + HOME for 5 seconds enters update mode).</p>
-
-    <h3>Knobs</h3>
-    <div class="card">
-    <table class="grid">
-      <thead><tr><th>Printed</th><th>MonkeyPitch</th><th>In SYNTH</th><th>In DRUMS</th></tr></thead>
-      <tbody>
-        <tr><td data-l="Printed">SELECT</td><td data-l="MonkeyPitch"><span class="k-purple">PET</span></td><td data-l="In SYNTH">cycles all 9 animal friends</td><td data-l="In DRUMS">the same; each pet says its name</td></tr>
-        <tr><td data-l="Printed">PRESETS</td><td data-l="MonkeyPitch">SOUND</td><td data-l="In SYNTH">4 voices for the current pet (switches engine automatically)</td><td data-l="In DRUMS">the same</td></tr>
-        <tr><td data-l="Printed">ALGORITHM</td><td data-l="MonkeyPitch">WORLD</td><td data-l="In SYNTH">13 illustrated worlds, each with its own live FX chain</td><td data-l="In DRUMS">the same</td></tr>
-        <tr><td data-l="Printed">KNOB 1</td><td data-l="MonkeyPitch">TONE · SPEED</td><td data-l="In SYNTH">per-preset timbre macro (TUNE: playback speed)</td><td data-l="In DRUMS">72 to 136 beats a minute</td></tr>
-        <tr><td data-l="Printed">KNOB 2</td><td data-l="MonkeyPitch">WOBBLE · BUSY</td><td data-l="In SYNTH">vibrato depth and rate</td><td data-l="In DRUMS">how dense the beat plays (7 levels)</td></tr>
-        <tr><td data-l="Printed">KNOB 3</td><td data-l="MonkeyPitch">SPACE · BOUNCE</td><td data-l="In SYNTH">reverb and echo amount</td><td data-l="In DRUMS">straight to 2:1 swing shuffle</td></tr>
-        <tr><td data-l="Printed">KNOB 4</td><td data-l="MonkeyPitch">LENGTH · SQUISH</td><td data-l="In SYNTH">short plucks to long tails</td><td data-l="In DRUMS">tight and woody to round and rubbery</td></tr>
-        <tr><td data-l="Printed">MASTER</td><td data-l="MonkeyPitch">VOLUME</td><td data-l="In SYNTH">master volume</td><td data-l="In DRUMS">master volume</td></tr>
-      </tbody>
-    </table>
-    </div>
-    <p>Every knob is bounded: at either end the sound is still musical and the beat is still a groove.</p>
-  </div>
-</section>
-
-<section class="grown" aria-labelledby="friends">
-  <div class="wrap">
-    <h2 id="friends">Friends, sounds and worlds</h2>
-    <p class="say">Each pet brings four voices, its own synth engine(s), scale, STRUM chord, drum kit, and backing groove.</p>
-    <div class="card">
-    <table class="grid">
-      <thead><tr><th>No.</th><th>Pet</th><th>4 Sounds &amp; Engine(s)</th><th>Drum Kit &amp; Strum</th></tr></thead>
-      <tbody>
-        <tr><td data-l="No.">1</td><td data-l="Pet"><span class="k-purple">Monkey</span></td><td data-l="Sounds">KALIMBA, MARIMBA, TOYPIANO, STEELPAN <i>(FM6)</i></td><td data-l="Kit">Latin · C maj</td></tr>
-        <tr><td data-l="No.">2</td><td data-l="Pet">Cat</td><td data-l="Sounds">MOOG, MUSETTE, PLUCK <i>(ANALOG)</i> · ORGAN <i>(WHEEL tonewheel + rotary)</i></td><td data-l="Kit">Vintage · A min7</td></tr>
-        <tr><td data-l="No.">3</td><td data-l="Pet"><span class="k-teal">Dog</span></td><td data-l="Sounds">CHIPLEAD, TRIFLUTE, CHIPBASS <i>(TRIO)</i> · ARP8BIT <i>(LOFI chip arp)</i></td><td data-l="Kit">808 · F maj</td></tr>
-        <tr><td data-l="No.">4</td><td data-l="Pet"><span class="k-yellow">Llama</span></td><td data-l="Sounds">BOWL, GONG, KOTO, DRONE <i>(PHYS physical models)</i></td><td data-l="Kit">Jazz · D add9</td></tr>
-        <tr><td data-l="No.">5</td><td data-l="Pet"><span class="k-yellow">Bird</span></td><td data-l="Sounds">BLORP, COO, PEEP <i>(FM6)</i> · CZCHIME <i>(PHASE resonant chime)</i></td><td data-l="Kit">Toybox · G sus4</td></tr>
-        <tr><td data-l="No.">6</td><td data-l="Pet"><span class="k-pink">Stork</span></td><td data-l="Sounds">HICAZ (zurna), RAST (ney), USSAK (oud) <i>(ANALOG, microtonal makams)</i> · LEYLEK <i>(PHYS tanbur drone)</i></td><td data-l="Kit">Darbuka · D maj / D min</td></tr>
-        <tr><td data-l="No.">7</td><td data-l="Pet"><span class="k-green">Frog</span></td><td data-l="Sounds">LADDER, BASS, SOLO, ACID <i>(MOOG Minimoog transistor ladder)</i></td><td data-l="Kit">Jungle · C add9</td></tr>
-        <tr><td data-l="No.">8</td><td data-l="Pet"><span class="k-purple">Owl</span></td><td data-l="Sounds">CLOUDPAD, BELLS, SOFTAAH, HOLLOW <i>(VA soft night synths)</i></td><td data-l="Kit">Vintage · F maj7</td></tr>
-        <tr><td data-l="No.">9</td><td data-l="Pet"><span class="k-teal">Turtle</span></td><td data-l="Sounds">MONK <i>(ANALOG)</i> · DEEPWELL <i>(FM6)</i> · IRONLUNG, BOWBELL <i>(PHYS drones)</i></td><td data-l="Kit">Jazz · C maj7</td></tr>
-      </tbody>
-    </table>
-    </div>
+    <h2 id="controls">Controls</h2>
+    <p>No menus and nothing saved in flash. Unused buttons (<code>FX</code>, <code>SEL</code>, <code>SAVE</code>, <code>ARP</code>, <code>REC</code>, <code>OCT</code>) stay dark.</p>
     <div class="cols">
       <div>
-        <h3>13 Worlds &amp; Live Audio FX</h3>
-        <p><b>Night</b> (fireflies, warm room), <b>Sea</b> (underwater SVF sweep &amp; lush chorus), <b>Balloons</b> (sunny hills &amp; light slap), <b>Space</b> (ringed planet &amp; huge dark hall), <b>Meadow</b> (butterflies &amp; clean room), <b>Snow</b> (alpine peaks &amp; crisp bit-frost), <b>Canyon</b> (mesas &amp; rhythmic echo), <b>Candy</b> (lollipops &amp; bright pitch-warble), <b>Jungle</b> (vines, X0X tape delay, glue compressor &amp; pentatonic critters), <b>Storm</b> (lightning flashes &amp; low sine-sweep thunder), <b>Spooky</b> (harvest moon, gnarled trees &amp; ghostly tremolo), <b>Circus</b> (big-top tent &amp; lively slapback), and <b>Radio</b> (vintage broadcast tower with Clavioline tube valve &amp; 1947 speaker).</p>
-        <h3>Tunes</h3>
-        <p>Twinkle Twinkle, Mary Had a Little Lamb, Row Your Boat, Frère Jacques, Old MacDonald, London Bridge, Hot Cross Buns, Itsy Bitsy Spider, Three Blind Mice, Ode to Joy, Jingle Bells and Skip to My Lou. Each pet has three in each world.</p>
+        <h3>Buttons</h3>
+        <div class="card">
+        <table class="grid compact">
+          <thead><tr><th>Printed</th><th>Role</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td data-l="Printed">PLAY</td><td data-l="Role"><span class="k-green">BEAT</span></td><td data-l="Does">Backing beat on/off (adds bass &amp; chords on synth pets)</td></tr>
+            <tr><td data-l="Printed">ENV</td><td data-l="Role">KEYS</td><td data-l="Does">Normal synth keys (2+ keys bloom a bass; echoes phrase after 2 s)</td></tr>
+            <tr><td data-l="Printed">LFO</td><td data-l="Role">TUNE</td><td data-l="Does">Any key steps through a nursery tune; press again for next tune</td></tr>
+            <tr><td data-l="Printed">EDIT</td><td data-l="Role"><span class="k-yellow">TALK</span></td><td data-l="Does">Keys speak A–Z (+ "yay" on key 27) and show the letter</td></tr>
+            <tr><td data-l="Printed">GLO</td><td data-l="Role"><span class="k-pink">STRUM</span></td><td data-l="Does">White keys become a consonant chord harp; swipe to strum</td></tr>
+            <tr><td data-l="Printed">SEQ</td><td data-l="Role"><span class="k-teal">12-TONE</span></td><td data-l="Does">Toggles pet's scale (dim) vs. full 12-tone chromatic F3–G5 (lit)</td></tr>
+            <tr><td data-l="Printed">HOME</td><td data-l="Role">HOME</td><td data-l="Does">Resets sound &amp; beat knobs to defaults (keeps pet, world &amp; beat)</td></tr>
+          </tbody>
+        </table>
+        </div>
       </div>
       <div>
-        <h3>The voice</h3>
-        <p>The letters, "yay" and all nine pets' names are spoken the way 1978 talking toys spoke: LPC filter parameters analysed every 12.5 ms and resynthesised live. No audio recordings or vendor ROM tables are in the firmware.</p>
-        <h3 id="midi">MIDI and audio</h3>
-        <p>A MIDI keyboard on USB or the TRS jack plays the pet's synth sound chromatically with full velocity. Channel 10 plays the pet's drum kit (General MIDI drum map). CC 120 and CC 123 release all notes.</p>
-        <p>Over USB audio, the FM-1 appears as a class-compliant recording device (channels 1–2 main mix, 3–4 synth stem).</p>
+        <h3>Knobs</h3>
+        <div class="card">
+        <table class="grid compact">
+          <thead><tr><th>Printed</th><th>Role</th><th>Effect</th></tr></thead>
+          <tbody>
+            <tr><td data-l="Printed">SELECT</td><td data-l="Role"><span class="k-purple">PET</span></td><td data-l="Effect">Cycles all 10 animals (Octopus = drums)</td></tr>
+            <tr><td data-l="Printed">PRESETS</td><td data-l="Role">SOUND</td><td data-l="Effect">4 voices on synth pets · all 7 drum kits on Octopus</td></tr>
+            <tr><td data-l="Printed">ALGORITHM</td><td data-l="Role">WORLD</td><td data-l="Effect">13 illustrated worlds with live audio FX</td></tr>
+            <tr><td data-l="Printed">KNOB 1</td><td data-l="Role">TONE · SPEED</td><td data-l="Effect">Timbre macro (or BPM 72–136 on Octopus / TUNE)</td></tr>
+            <tr><td data-l="Printed">KNOB 2</td><td data-l="Role">WOBBLE · BUSY</td><td data-l="Effect">Vibrato depth (or beat density 1–7 on Octopus)</td></tr>
+            <tr><td data-l="Printed">KNOB 3</td><td data-l="Role">SPACE · BOUNCE</td><td data-l="Effect">Reverb &amp; echo (or swing shuffle on Octopus)</td></tr>
+            <tr><td data-l="Printed">KNOB 4</td><td data-l="Role">LENGTH · SQUISH</td><td data-l="Effect">Pluck to long tail (or drum tightness on Octopus)</td></tr>
+            <tr><td data-l="Printed">MASTER</td><td data-l="Role">VOLUME</td><td data-l="Effect">Master output volume</td></tr>
+          </tbody>
+        </table>
+        </div>
       </div>
+    </div>
+
+    <h3 id="animals">The 10 animals</h3>
+    <div class="card">
+    <table class="grid">
+      <thead><tr><th>#</th><th>Animal</th><th>Sounds &amp; Engine(s)</th><th>Backing Kit · Strum</th></tr></thead>
+      <tbody>
+        <tr><td data-l="#">1</td><td data-l="Animal"><span class="k-purple">Monkey</span></td><td data-l="Sounds">KALIMBA, MARIMBA, TOYPIANO, STEELPAN <i>(FM6)</i></td><td data-l="Kit">Latin · C maj</td></tr>
+        <tr><td data-l="#">2</td><td data-l="Animal">Cat</td><td data-l="Sounds">MOOG, MUSETTE, PLUCK <i>(ANALOG)</i> · ORGAN <i>(WHEEL)</i></td><td data-l="Kit">Vintage · A min7</td></tr>
+        <tr><td data-l="#">3</td><td data-l="Animal"><span class="k-teal">Dog</span></td><td data-l="Sounds">CHIPLEAD, TRIFLUTE, CHIPBASS <i>(TRIO)</i> · ARP8BIT <i>(LOFI)</i></td><td data-l="Kit">808 · F maj</td></tr>
+        <tr><td data-l="#">4</td><td data-l="Animal"><span class="k-yellow">Llama</span></td><td data-l="Sounds">BOWL, GONG, KOTO, DRONE <i>(PHYS)</i></td><td data-l="Kit">Jazz · D add9</td></tr>
+        <tr><td data-l="#">5</td><td data-l="Animal"><span class="k-yellow">Bird</span></td><td data-l="Sounds">BLORP, COO, PEEP <i>(FM6)</i> · CZCHIME <i>(PHASE)</i></td><td data-l="Kit">Toybox · G sus4</td></tr>
+        <tr><td data-l="#">6</td><td data-l="Animal"><span class="k-pink">Stork</span></td><td data-l="Sounds">HICAZ, RAST, USSAK <i>(ANALOG makams)</i> · LEYLEK <i>(PHYS)</i></td><td data-l="Kit">Darbuka · D maj / min</td></tr>
+        <tr><td data-l="#">7</td><td data-l="Animal"><span class="k-green">Frog</span></td><td data-l="Sounds">LADDER, BASS, SOLO, ACID <i>(MOOG Ladder)</i></td><td data-l="Kit">Jungle · C add9</td></tr>
+        <tr><td data-l="#">8</td><td data-l="Animal"><span class="k-purple">Owl</span></td><td data-l="Sounds">CLOUDPAD, BELLS, SOFTAAH, HOLLOW <i>(VA)</i></td><td data-l="Kit">Vintage · F maj7</td></tr>
+        <tr><td data-l="#">9</td><td data-l="Animal"><span class="k-teal">Turtle</span></td><td data-l="Sounds">MONK <i>(ANALOG)</i> · DEEPWELL <i>(FM6)</i> · IRONLUNG, BOWBELL <i>(PHYS)</i></td><td data-l="Kit">Jazz · C maj7</td></tr>
+        <tr><td data-l="#">10</td><td data-l="Animal"><span class="k-pink">Octopus</span></td><td data-l="Sounds"><b>DRUMS</b> — <b>SOUND</b> picks VINTAGE, LATIN, 808, JAZZ, JUNGLE, DARBUKA, or TOYBOX</td><td data-l="Kit">All 7 kits · Breakbeat</td></tr>
+      </tbody>
+    </table>
     </div>
   </div>
 </section>
 
 <section class="grown" aria-labelledby="recovery">
   <div class="wrap">
-    <h2 id="recovery">How to get back</h2>
-    <p class="say">To go back to the stock firmware, or on to another one, the FM-1 has to be in update mode.</p>
-    <p class="rule">OCT− + OCT+ + HOME held for 5 seconds.</p>
-    <p>Three buttons, so that a small hand does not find it. A countdown shows after two seconds; letting go cancels. The <a href="webapp/installer/">installer</a> also starts update mode automatically while MonkeyPitch runs.</p>
-    <p>For the stock firmware, download the official FM-1 V15 (<code>FM-1.fwsc</code>) yourself from <a href="https://www.m-vave.com/download">M-VAVE's downloads page</a> and select it under "Return to official V15" in the installer. The browser verifies the file locally; it is never uploaded or redistributed.</p>
-    <p class="warn">If an install fails and the FM-1 no longer starts, recovery needs the <a href="https://github.com/Quixotic7/MvaveFM1Unbricker">unbricker</a> or an <a href="https://github.com/kurogedelic/FM-1-transporter">FM-1-transporter</a>.</p>
+    <h2 id="recovery">Install, MIDI &amp; recovery</h2>
+    <div class="tri">
+      <div class="box">
+        <h3>Installing &amp; updating</h3>
+        <p>Use the <a href="webapp/installer/">Chrome/Edge web installer</a> or <code>python3 tools/fm1_install.py {{PKG}}</code>. Installs over stock V15, Felucca 1.0+, Melodee, ChoralRoot, PurpleMonkey, or MonkeyPitch; the FM-1 reports <code>{{PRODUCT}}</code> afterwards. MonkeyPitch stores nothing in flash.</p>
+      </div>
+      <div class="box">
+        <h3>MIDI &amp; USB audio</h3>
+        <p>External USB or TRS MIDI plays the current synth chromatically; channel 10 plays the active drum kit (GM map); CC 120/123 releases all notes. USB audio exposes main mix (ch 1–2) and synth stem (ch 3–4).</p>
+      </div>
+      <div class="box">
+        <h3>Getting back to stock</h3>
+        <p>Hold <b>OCT− + OCT+ + HOME</b> for 5 s to enter update mode (or let the installer enter it). Select M-VAVE's official <a href="https://www.m-vave.com/download">V15 FM-1.fwsc</a> under "Return to official V15". Hard recovery: <a href="https://github.com/Quixotic7/MvaveFM1Unbricker">MvaveFM1Unbricker</a> or <a href="https://github.com/kurogedelic/FM-1-transporter">FM-1-transporter</a>.</p>
+      </div>
+    </div>
   </div>
 </section>
 
 <section class="grown" aria-labelledby="credits">
   <div class="wrap">
-    <h2 id="credits">Credits and licence</h2>
-    <p class="say"><b>MonkeyPitch FM-1</b> is a fork of <b>PurpleMonkey FM-1</b> by <b>Quixotic7</b>, licensed as a whole under the <b>GNU General Public License, version 3 only (GPL-3.0-only)</b>. Complete corresponding source code is published on <a href="https://github.com/blackmad/MonkeyPitchFM1">GitHub</a>.</p>
-    <ul class="credit-list">
-      <li><b>PurpleMonkey FM-1 (upstream)</b> by Quixotic7 (<a href="https://github.com/Quixotic7/PurpleMonkeyFM1">github.com/Quixotic7/PurpleMonkeyFM1</a>, GPL-3.0-only): the original child-friendly FM-1 instrument, musical engine, LPC talking-toy voice, web page design, and the Monkey, Cat, Dog and Llama rigs.</li>
-      <li><b>ChoralRoot FM-1</b> by Quixotic7 (<a href="https://github.com/Quixotic7/ChoralRootFM1">github.com/Quixotic7/ChoralRootFM1</a>, GPL-3.0-only): the base firmware, VA engine (inspired by Baud Girl's FM-1+VA, no code taken), host/web emulators, and installer.</li>
-      <li><b>Felucca</b> by Leo Kuroshita (@kurogedelic), <a href="https://hugelton.com">Hügelton Instruments</a> (<a href="https://github.com/hugelton/Felucca">github.com/hugelton/Felucca</a>, GPL-3.0-only): the FM-1 platform, ANALOG, TRIO, WHEEL, LOFI, and PHASE (C port of CrispyZebra, GPL-3.0) engines, update loader, installer, and Fukiai icon font (MIT).</li>
-      <li><b>Melodee</b> by Kerem Kilic (Ellic Studio) (<a href="https://github.com/keremimo/melodee">github.com/keremimo/melodee</a>, GPL-3.0-only): the FM6 engine and voice model, restating <b>MSFA</b> (Copyright 2012 Google Inc., Apache-2.0) and <b>Dexed</b> (Copyright 2013–2025 Pascal Gauthier, GPL-3.0-or-later), plus USB audio.</li>
-      <li><b>SLOOP</b> by isod89 (<a href="https://github.com/isod89/sloop-fm1">github.com/isod89/sloop-fm1</a>, GPL-3.0-only): the synthesised drum models (<code>pm_drum_synth.c</code>) and kit generator (<code>gen_drumkits.py</code>).</li>
-      <li><b>FMini-1</b> by Guilherme Ruppert (<a href="https://github.com/ruppert/fmini-1">github.com/ruppert/fmini-1</a>, GPL-3.0-only): the Minimoog-style LADDER engine (<code>eng_moog.c</code>, <code>eng_moog_filter.h</code>), after the CA-72 ladder analysis.</li>
-      <li><b>FoMni</b> by Charles Vestal (<a href="https://github.com/charlesvestal/fm1-fomni">github.com/charlesvestal/fm1-fomni</a>, GPL-3.0-only): STRUM chord-harp voicing (<code>pm_strum.c</code>), crediting Chordian (Jan125/pb.chordian, CC0 1.0).</li>
-      <li><b>X0X</b> by Charles Vestal (<a href="https://github.com/charlesvestal/fm1-x0x">github.com/charlesvestal/fm1-x0x</a>, GPL-3.0-only): the JUNGLE world's tape delay and glue compressor (<code>pm_fx.c</code>) and Jungle drum kit direction.</li>
-      <li><b>Clavioline</b> (<a href="https://github.com/MammothCheese/clavioline">github.com/MammothCheese/clavioline</a>, GPL-3.0-only): the RADIO world's valve saturator and 1947 speaker filter (<code>pm_fx.c</code>).</li>
-      <li><b>GR!MM</b> (<a href="https://github.com/GRiMMBIENT/grimm">github.com/GRiMMBIENT/grimm</a>, GPL-3.0-only): SVF resonance/rounding fixes (<code>dsp.c</code>), at-rest FX skip (<code>pm_fx.c</code>), and starting points for Turtle's drones.</li>
-      <li><b>DaisySP</b> (Electrosmith &amp; Émilie Gillet, MIT) and <b>Rings</b> (Émilie Gillet, MIT): the PHYS physical-modelling engine (<code>phys_dsp.c</code>, <code>phys_symp.c</code>).</li>
-      <li><b>felucca-bsp</b> by Julius Vitkauskas (<a href="https://github.com/hugelton/felucca-bsp">github.com/hugelton/felucca-bsp</a>, MPL-2.0 combined under MPL-2.0 §3.3): busy-safe flash driver wait (<code>fm1_flash_wait.h</code>).</li>
-      <li><b>Inter Tight</b> by The Inter Project Authors (SIL OFL 1.1, <a href="OFL.txt">OFL.txt</a>): the UI font and this page's typeface.</li>
-      <li><b>JieLi AC79 SDK</b> by JieLi Technology (Apache-2.0): three unmodified boot/configuration files (<code>uboot.boot</code>, <code>cfg_tool.bin</code>, <code>eq_cfg_hw.bin</code>) included in every <code>.fwsc</code> package; no M-VAVE vendor code or data is included.</li>
-      <li><b>Artwork</b>: Monkey, Cat, Dog and Llama rigs by Quixotic7 (GPL-3.0-only); Bird, Stork, Frog, Owl and Turtle procedural storybook rigs (<code>tools/rig_art_lib.py</code>, <code>tools/make_rig_*.py</code>) and upgraded world backdrops by blackmad / contributors (GPL-3.0-only).</li>
-    </ul>
-    <p>Every licence file distributed alongside the firmware package: <a href="firmware/LICENSING.md">LICENSING.md</a> · <a href="firmware/LICENSE">LICENSE (GPL-3.0)</a> · <a href="firmware/LICENSES/">all third-party licence texts</a>.</p>
+    <h2 id="credits">Credits &amp; licence</h2>
+    <p><b>MonkeyPitch FM-1</b> is a fork of <a href="https://github.com/Quixotic7/PurpleMonkeyFM1">PurpleMonkey FM-1</a> by Quixotic7, licensed as a whole under <b>GPL-3.0-only</b>. Full source: <a href="https://github.com/blackmad/MonkeyPitchFM1">github.com/blackmad/MonkeyPitchFM1</a> · <a href="firmware/LICENSING.md">LICENSING.md</a> · <a href="firmware/LICENSE">LICENSE</a> · <a href="firmware/LICENSES/">all third-party licences</a>.</p>
+    <details class="credits-box">
+      <summary>Full upstream &amp; third-party attributions</summary>
+      <ul class="credit-list">
+        <li><b>PurpleMonkey FM-1 (upstream)</b> — Quixotic7 (<a href="https://github.com/Quixotic7/PurpleMonkeyFM1">repo</a>, GPL-3.0-only): original musical engine, LPC speech player, and Monkey, Cat, Dog &amp; Llama rigs.</li>
+        <li><b>ChoralRoot FM-1</b> — Quixotic7 (<a href="https://github.com/Quixotic7/ChoralRootFM1">repo</a>, GPL-3.0-only): base firmware, VA engine, emulators, and installer.</li>
+        <li><b>Felucca</b> — Leo Kuroshita (@kurogedelic), <a href="https://hugelton.com">Hügelton Instruments</a> (<a href="https://github.com/hugelton/Felucca">repo</a>, GPL-3.0-only): FM-1 platform, ANALOG, TRIO, WHEEL, LOFI, PHASE (CrispyZebra port), update loader, and Fukiai icons (MIT).</li>
+        <li><b>Melodee</b> — Kerem Kilic (<a href="https://github.com/keremimo/melodee">repo</a>, GPL-3.0-only): FM6 engine (restating MSFA, Apache-2.0, and Dexed, GPL-3.0-or-later) and USB audio.</li>
+        <li><b>SLOOP</b> — isod89 (<a href="https://github.com/isod89/sloop-fm1">repo</a>, GPL-3.0-only): synthesised drum models and kit generator.</li>
+        <li><b>FMini-1</b> — Guilherme Ruppert (<a href="https://github.com/ruppert/fmini-1">repo</a>, GPL-3.0-only): Minimoog LADDER engine.</li>
+        <li><b>FoMni &amp; X0X</b> — Charles Vestal (<a href="https://github.com/charlesvestal/fm1-fomni">FoMni</a>, <a href="https://github.com/charlesvestal/fm1-x0x">X0X</a>, GPL-3.0-only): STRUM voicing (crediting Chordian, CC0) and Jungle tape delay &amp; glue compressor.</li>
+        <li><b>Clavioline &amp; GR!MM</b> (<a href="https://github.com/MammothCheese/clavioline">Clavioline</a>, <a href="https://github.com/GRiMMBIENT/grimm">GR!MM</a>, GPL-3.0-only): Radio valve/speaker filter, SVF fixes, at-rest FX skip, and Turtle drone starting points.</li>
+        <li><b>DaisySP &amp; Rings</b> — Electrosmith &amp; Émilie Gillet (MIT): PHYS physical-modelling engine.</li>
+        <li><b>felucca-bsp</b> — Julius Vitkauskas (<a href="https://github.com/hugelton/felucca-bsp">repo</a>, MPL-2.0 under §3.3): busy-safe flash erase/write wait.</li>
+        <li><b>Inter Tight</b> (SIL OFL 1.1, <a href="OFL.txt">OFL.txt</a>) and <b>JieLi AC79 SDK</b> (JieLi Technology, Apache-2.0: three unmodified boot/config files in every <code>.fwsc</code> package; no M-VAVE vendor code).</li>
+        <li><b>Artwork</b>: Monkey, Cat, Dog &amp; Llama by Quixotic7; Bird, Stork, Frog, Owl, Turtle &amp; Octopus rigs and world backdrops by blackmad / contributors (GPL-3.0-only).</li>
+      </ul>
+    </details>
   </div>
 </section>
 
@@ -285,8 +209,7 @@
 <footer class="foot">
   <div class="candy" aria-hidden="true"></div>
   <div class="wrap">
-    <p>MonkeyPitch FM-1 is independent open-source firmware and is not affiliated with, endorsed by, or supported by M-VAVE or Cuvave. "M-VAVE" and "FM-1" are trademarks of their respective owners. "Felucca" and "Hügelton Instruments" are names of Hügelton Instruments.</p>
-    <p><b>This firmware is distributed WITHOUT ANY WARRANTY under GPL-3.0. Installing custom firmware is entirely at your own risk; neither the upstream authors nor fork maintainers are responsible for any damage to your M-VAVE FM-1.</b></p>
+    <p>MonkeyPitch FM-1 is independent open-source firmware unaffiliated with M-VAVE or Cuvave. "M-VAVE" and "FM-1" are trademarks of their respective owners. Distributed <b>WITHOUT ANY WARRANTY</b> under GPL-3.0 — installing custom firmware is at your own risk.</p>
   </div>
 </footer>
 

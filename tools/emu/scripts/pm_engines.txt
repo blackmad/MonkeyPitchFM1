@@ -1,6 +1,5 @@
-# PurpleMonkey: the engine and the scale follow the preset: each pet's own sound plays its own engine, the
-# stork's leads carry their makam (tools/emu/test_pm.sh reads the dumps: pet, eng, scale, sound).
-# Cycles through all nine pets: cat -> dog -> llama -> bird -> stork -> frog -> owl -> turtle -> monkey -> cat
+# MonkeyPitch: the engine and scale follow the preset; Octopus plays drums and cycles all 7 kits on PRESETS.
+# Cycles all 10 pets: cat -> dog -> llama -> bird -> stork (4 voices) -> frog -> owl -> turtle -> octopus (2 kits) -> monkey -> cat -> dog
 wait 400
 dump
 btn C4 300
@@ -51,6 +50,16 @@ dump
 btn C4 300
 wait 200
 knob SELECT +1
+wait 300
+dump
+btn C4 300
+wait 200
+knob SELECT +1
+wait 300
+dump
+btn C4 300
+wait 200
+knob PRESETS +1
 wait 300
 dump
 btn C4 300

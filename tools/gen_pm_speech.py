@@ -51,19 +51,20 @@ WIN = 200                       # the analysis window, 25 ms, centred on the fra
 ORDER = 10
 KBITS = [5, 5, 4, 4, 4, 4, 4, 3, 3, 3]
 LAGWIN = np.exp(-0.5 * (2 * np.pi * 50.0 / FS * np.arange(ORDER + 1)) ** 2)   # every resonance ~50 Hz wider
-PITCH_MIN, PITCH_MAX = 32, 150  # periods in samples: 250 Hz .. 53 Hz
+PITCH_MIN, PITCH_MAX = 24, 150  # periods in samples: 333 Hz .. 53 Hz (covers female voices cleanly)
 CHIRP_N = 32
 NOISE = 32
 OUT_SHIFT = 6                   # pm_speech.c: the lattice's output >> this is the sample
 
 # (the enum's name, what the screen may show, what is said). The letters first, A .. Z: pm_speech_letter() counts
 # on it; the pets after YAY in the order of the pets (pm_ui.c: PM_W_MONKEY + pet)
-WORDS = [(c, c, c) for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"] + [
+WORDS = [(c, c, c.lower()) for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"] + [
     ("YAY", "YAY", "yay"), ("MONKEY", "MONKEY", "monkey"), ("CAT", "CAT", "cat"), ("DOG", "DOG", "dog"),
     ("LLAMA", "LLAMA", "llama"), ("BIRD", "BIRD", "bird"), ("STORK", "STORK", "stork"),
     ("FROG", "FROG", "frog"), ("OWL", "OWL", "owl"), ("TURTLE", "TURTLE", "turtle"),
+    ("OCTOPUS", "OCTOPUS", "octopus"),
     ("HELLO", "HELLO", "hello"), ("BYE", "BYE", "bye")]
-SAID = {"Z": "zee"}             # (a British voice would say zed)
+SAID = {"A": "ay", "I": "eye", "Z": "zee"}   # clear letter names without "capital" or schwa "uh"
 
 
 # ---------------------------------------------------------------- the words, as 8 kHz mono floats ----
@@ -313,7 +314,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("out", nargs="?", default=str(ROOT / "firmware" / "src" / "pm_speech_data.h"))
     ap.add_argument("--src", help="a folder of your own recordings (a.wav .. bye.wav)")
-    ap.add_argument("--voice", default="Reed (English (US))", help="the `say` voice (say -v '?')")
+    ap.add_argument("--voice", default="Samantha", help="the `say` voice (say -v '?')")
     ap.add_argument("--rate", type=int, default=150, help="`say`'s words a minute for the letters")
     ap.add_argument("--word-rate", type=int, default=80, help="`say`'s words a minute for the words")
     ap.add_argument("--pitch", type=float, default=0, help="move the voice's middle pitch here, Hz (0: as spoken)")

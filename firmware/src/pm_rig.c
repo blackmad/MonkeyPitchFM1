@@ -44,7 +44,7 @@ enum { PM_RL_EYES, PM_RL_MOUTH, PM_RL_NOSE, PM_RL_EAR_L, PM_RL_EAR_R, PM_RL_HEAD
 enum { PM_RR_NOTE_L, PM_RR_NOTE_R, PM_RR_SNARE };                                               /* .. REACTS */
 enum { PM_RV_EYES_BLINK = 1, PM_RV_NOSE_SCRUNCH = 1, PM_RV_EAR_FLICK = 3 };                     /* .. their variants */
 #define PM_RIG_AUTO (-2)
-static int8_t pm_rig_ovr[PM_NPET] = {PM_RIG_AUTO, PM_RIG_AUTO, PM_RIG_AUTO, PM_RIG_AUTO, PM_RIG_AUTO, PM_RIG_AUTO, PM_RIG_AUTO, PM_RIG_AUTO, PM_RIG_AUTO};
+static int8_t pm_rig_ovr[PM_NPET] = {PM_RIG_AUTO, PM_RIG_AUTO, PM_RIG_AUTO, PM_RIG_AUTO, PM_RIG_AUTO, PM_RIG_AUTO, PM_RIG_AUTO, PM_RIG_AUTO, PM_RIG_AUTO, PM_RIG_AUTO};
 
 typedef struct {
     int16_t x[PM_RIG_MAXP], y[PM_RIG_MAXP];       /* each part's pivot on the screen */

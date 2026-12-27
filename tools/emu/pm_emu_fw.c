@@ -218,7 +218,7 @@ int emu_fw_midi_out_take(uint32_t *pkt)
 
 void emu_fw_dump(void)
 {
-    static const char *const PET[PM_NPET] = {"monkey", "cat", "dog", "llama", "bird", "stork", "frog", "owl", "turtle"};
+    static const char *const PET[PM_NPET] = {"monkey", "cat", "dog", "llama", "bird", "stork", "frog", "owl", "turtle", "octopus"};
     uint32_t c;
     fm1_irq_off();
     printf("fm1_in: notes %07X buttons %04X  fm1_ms %u\n", (unsigned)fm1_in.notes, (unsigned)fm1_in.buttons,

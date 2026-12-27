@@ -89,6 +89,7 @@ static struct {
     const pm_world_t *world;                      /* WORLD's (PM_WORLDS): its colours, its ground and what moves in it */
     uint32_t drift_t, drift_ph, seed;             /* the sky's slow drift towards the accent: its clock and phase; a PRNG */
     uint32_t flash_t0, flash_next;                /* STORM's lightning: when the last flash began, the next one's delay */
+    uint8_t flash_on;                             /* 1: screen currently flashed (cleared on world change and flash end) */
     uint8_t drift_row;                            /* the tile row recoloured next */
     uint32_t frames, tiles, tiles_max;            /* diagnostics: frames drawn, tiles sent, the most in a frame */
 } pu;
@@ -298,6 +299,8 @@ static void pm_world(uint32_t world)              /* the world's sky and ground 
     pu.world = &PM_WORLDS[world];
     pu.drift_ph = 0;
     pu.drift_row = 0;
+    pu.flash_t0 = 0;
+    pu.flash_on = 0;
     for (i = 0; i < 240u; i++) {
         pu.sky[i] = pm_sky_at(i);
         switch (pu.world->ground) {
@@ -546,6 +549,8 @@ static void pm_part_dirty(const pm_part_t *p, uint32_t now)
         pm_dirty(x - r - 3, y - r - 3, 2 * r + 7, 2 * r + 7);
     else if (p->type == PMP_RAIN)
         pm_dirty(x - 1, y - 12, 4, 16);
+    else if (p->type == PMP_DUST)
+        pm_dirty(x - r - 4, y - r - 1, 2 * r + 6, 2 * r + 4);
     else
         pm_dirty(x - r - 1, y - r - 1, 2 * r + 3, 2 * r + 3);
 }
@@ -774,7 +779,7 @@ static const uint8_t PM_VINE_X[4] = {24, 62, 182, 218};     /* JUNGLE's vines */
 static void pm_scene_paint(int32_t x0, int32_t y0, int32_t w, int32_t h, uint32_t now)
 {
     int32_t x, y, i;
-    int flash = pu.flash_t0 && now - pu.flash_t0 < 130u;   /* STORM's lightning brightens everything */
+    int flash = pu.world->decor == PMD_LIGHTNING && pu.flash_on;   /* STORM's lightning brightens everything */
     cv_begin((uint32_t)w, (uint32_t)h, 0);
     pg.ox = x0;
     pg.oy = y0;
@@ -935,7 +940,7 @@ static void pm_scene_paint(int32_t x0, int32_t y0, int32_t w, int32_t h, uint32_
         for (i = 0; i < 8; i++)
             pg_disc(PM_SUN_X + RAY[i][0], PM_SUN_Y + RAY[i][1], 1, 0, 8, PM_C_CREAM);
     }
-    if (y0 < 120 && pu.world->decor == PMD_LIGHTNING) {        /* STORM: billowing thundercloud bank + lightning bolt on flash */
+    if (y0 < 144 && pu.world->decor == PMD_LIGHTNING) {        /* STORM: billowing thundercloud bank + lightning bolt on flash */
         uint16_t cl = flash ? pm_mix(pu.world->accent, PM_C_CREAM, 180) : PM_RGB(52, 60, 84);
         uint16_t cl2 = flash ? PM_C_CREAM : PM_RGB(34, 40, 58);
         static const uint8_t CL[8][3] = {{18, 34, 24}, {48, 38, 22}, {82, 34, 24}, {118, 38, 22},
@@ -967,7 +972,7 @@ static void pm_scene_paint(int32_t x0, int32_t y0, int32_t w, int32_t h, uint32_
             }
         }
     }
-    if (pu.world->decor == PMD_RADIO && y0 < 180) {            /* RADIO: vintage 1947 broadcast tower + pulsing signal arcs */
+    if (pu.world->decor == PMD_RADIO && y0 < 200) {            /* RADIO: vintage 1947 broadcast tower + pulsing signal arcs */
         int32_t tx = 198, base = pu.far_y[tx] + 6, top = 54, pulse = (int32_t)((now / 45u) % 24u);
         uint16_t metal = PM_RGB(74, 48, 30), glow = PM_RGB(255, 198, 96);
         for (y = top; y < base; y++) {
@@ -1182,14 +1187,26 @@ static void pm_scene_paint(int32_t x0, int32_t y0, int32_t w, int32_t h, uint32_
     }
     if (y0 + h > PM_DOTS_Y - 12) {                /* the foot: a knob's gauge, else the four beats */
         if (pu.gauge_on) {
+            static const char *const PM_KIT_NAME[PM_NKIT] = {"VINTAGE", "LATIN", "808", "JAZZ", "JUNGLE", "DARBUKA", "TOYBOX"};
             const pm_knob_t *k = &PM_KNOB[pu.gauge_id];
             int32_t n = k->max - k->min, v = pu.knob[pu.gauge_id] - k->min, bx = 96, bw = 132;
-            if (pu.gauge_id == PM_K_SOUND) {          /* the pet's own four dots, not all thirty-six */
-                n = 3;
-                v = pu.knob[PM_K_SOUND] - (int32_t)pm_preset_home(pu.pet);
+            const char *lbl;
+            if (pu.gauge_id == PM_K_SOUND) {          /* drum pet: 7 kits; synth pets: their own 4 voices */
+                if (pm_is_drum_pet(pu.pet)) {
+                    n = (int32_t)PM_NKIT - 1;
+                    v = ((int32_t)pu.knob[PM_K_SOUND] % (int32_t)PM_NKIT + (int32_t)PM_NKIT) % (int32_t)PM_NKIT;
+                    lbl = PM_KIT_NAME[v];
+                } else {
+                    n = 3;
+                    v = pu.knob[PM_K_SOUND] - (int32_t)pm_preset_home(pu.pet);
+                    lbl = PM_PRESET_NAME[pu.knob[PM_K_SOUND] % PM_NPRESET];
+                }
+            } else if (pu.gauge_id == PM_K_WORLD) {
+                lbl = PM_WORLDS[pu.knob[PM_K_WORLD] % PM_NWORLD].name;
+            } else {
+                lbl = PM_KNOB_NAME[pu.gauge_id];
             }
-            cv_text_on(10 - x0, PM_DOTS_Y - 9 - y0, &AF_M, pu.gauge_id == PM_K_SOUND ? PM_PRESET_NAME[pu.knob[PM_K_SOUND] % PM_NPRESET]
-                       : pu.gauge_id == PM_K_WORLD ? PM_WORLDS[pu.knob[PM_K_WORLD] % PM_NWORLD].name : PM_KNOB_NAME[pu.gauge_id], PM_C_CREAM, pu.hill_near);
+            cv_text_on(10 - x0, PM_DOTS_Y - 9 - y0, &AF_M, lbl, PM_C_CREAM, pu.hill_near);
             for (i = 0; i <= n; i++)
                 pg_disc(bx + i * bw / n, PM_DOTS_Y, i == v ? 6 : 2, 0, 8,
                         i <= v ? PM_C_NOTE[pu.gauge_id % 5u] : pm_mix(pu.hill_near, PM_C_CREAM, 90));
@@ -1246,14 +1263,15 @@ static void pm_leds(void)
     uint32_t k;
     for (k = 0; k < PM_NKEY; k++)
         pm_led((pm_snap.held >> k) & 1u ? lit : dim, 14u + k);
-    pm_led(pm_snap.mode == PM_DRUMS ? lit : dim, panel.btn[B_FX]);
-    pm_led(pm_snap.mode == PM_SYNTH ? lit : dim, panel.btn[B_SCL]);
+    /* FX and SEL are retired: Drums is now its own pet (Octopus); both stay dark */
     pm_led(dim, panel.btn[B_HOME]);
-    pm_led(pm_snap.style == PM_ST_KEYS ? lit : dim, panel.btn[B_ENV]);
-    pm_led(pm_snap.style == PM_ST_TUNE ? lit : dim, panel.btn[B_LFO]);
-    pm_led(pm_snap.style == PM_ST_TALK ? lit : dim, panel.btn[B_EDIT]);
-    pm_led(pm_snap.style == PM_ST_STRUM ? lit : dim, panel.btn[B_GLO]);
-    pm_led(pm_snap.chrom ? lit : dim, panel.btn[B_SEQ]);
+    if (pm_snap.mode == PM_SYNTH) {
+        pm_led(pm_snap.style == PM_ST_KEYS ? lit : dim, panel.btn[B_ENV]);
+        pm_led(pm_snap.style == PM_ST_TUNE ? lit : dim, panel.btn[B_LFO]);
+        pm_led(pm_snap.style == PM_ST_TALK ? lit : dim, panel.btn[B_EDIT]);
+        pm_led(pm_snap.style == PM_ST_STRUM ? lit : dim, panel.btn[B_GLO]);
+        pm_led(pm_snap.chrom ? lit : dim, panel.btn[B_SEQ]);
+    }
     pm_led(pm_snap.beat ? lit : dim, panel.btn[B_PLAY]);
     if (pm_snap.beat && pm_snap.step % 4u < 2u)
         lit[LED_PLAY_GREEN >> 3] |= (uint8_t)(1u << (LED_PLAY_GREEN & 7u));
@@ -1269,11 +1287,13 @@ static void pm_knob_turn(uint32_t id, int32_t d)
     int32_t v;
     if (!d)
         return;
-    if (id == PM_K_SOUND) {                     /* each pet plays only its own group of four: the UI
-                                                 * wraps here too, so the gauge and the name stay inside
-                                                 * the group (the engine wraps again, a safety net) */
-        int32_t home = (int32_t)pm_preset_home(pu.pet);
-        v = ((pu.knob[id] + d - home) % 4 + 4) % 4 + home;
+    if (id == PM_K_SOUND) {                     /* drum pet cycles all 7 kits; synth pets wrap inside their own 4 */
+        if (pm_is_drum_pet(pu.pet)) {
+            v = ((pu.knob[id] + d) % (int32_t)PM_NKIT + (int32_t)PM_NKIT) % (int32_t)PM_NKIT;
+        } else {
+            int32_t home = (int32_t)pm_preset_home(pu.pet);
+            v = ((pu.knob[id] + d - home) % 4 + 4) % 4 + home;
+        }
     } else if (PM_KNOB[id].wrap) {                       /* round and round */
         int32_t n = PM_KNOB[id].max - PM_KNOB[id].min + 1;
         v = ((pu.knob[id] + d - PM_KNOB[id].min) % n + n) % n + PM_KNOB[id].min;
@@ -1296,31 +1316,27 @@ static void pm_ui_input(void)
     int32_t d;
     pu.pend_down |= fm1_input_note_edges() & ((1u << PM_NKEY) - 1u);
     now = fm1_in.notes & ((1u << PM_NKEY) - 1u);
-    /* buttons: an edge each */
-    if ((pe >> panel.btn[B_FX]) & 1u)
-        if (pm_post(PME_MODE, PM_DRUMS, 0))
-            pu.mode = PM_DRUMS;
-    if ((pe >> panel.btn[B_SCL]) & 1u)
-        if (pm_post(PME_MODE, PM_SYNTH, 0))
-            pu.mode = PM_SYNTH;
+    /* buttons: an edge each (FX and SEL are retired — Drums is Pet #10, Octopus) */
     if ((pe >> panel.btn[B_PLAY]) & 1u)
         if (pm_post(PME_BEAT, !pu.beat, 0))
             pu.beat = !pu.beat;
-    if ((pe >> panel.btn[B_ENV]) & 1u)
-        if (pm_post(PME_STYLE, PM_ST_KEYS, 0))
-            pu.style = PM_ST_KEYS;
-    if ((pe >> panel.btn[B_LFO]) & 1u)
-        if (pm_post(PME_STYLE, PM_ST_TUNE, 0))
-            pu.style = PM_ST_TUNE;
-    if ((pe >> panel.btn[B_EDIT]) & 1u)
-        if (pm_post(PME_STYLE, PM_ST_TALK, 0))
-            pu.style = PM_ST_TALK;
-    if ((pe >> panel.btn[B_GLO]) & 1u)
-        if (pm_post(PME_STYLE, PM_ST_STRUM, 0))
-            pu.style = PM_ST_STRUM;
-    if ((pe >> panel.btn[B_SEQ]) & 1u)
-        if (pm_post(PME_CHROM, !pu.chrom, 0))
-            pu.chrom = !pu.chrom;
+    if (pu.mode == PM_SYNTH) {
+        if ((pe >> panel.btn[B_ENV]) & 1u)
+            if (pm_post(PME_STYLE, PM_ST_KEYS, 0))
+                pu.style = PM_ST_KEYS;
+        if ((pe >> panel.btn[B_LFO]) & 1u)
+            if (pm_post(PME_STYLE, PM_ST_TUNE, 0))
+                pu.style = PM_ST_TUNE;
+        if ((pe >> panel.btn[B_EDIT]) & 1u)
+            if (pm_post(PME_STYLE, PM_ST_TALK, 0))
+                pu.style = PM_ST_TALK;
+        if ((pe >> panel.btn[B_GLO]) & 1u)
+            if (pm_post(PME_STYLE, PM_ST_STRUM, 0))
+                pu.style = PM_ST_STRUM;
+        if ((pe >> panel.btn[B_SEQ]) & 1u)
+            if (pm_post(PME_CHROM, !pu.chrom, 0))
+                pu.chrom = !pu.chrom;
+    }
     if ((pe >> panel.btn[B_HOME]) & 1u)
         if (pm_post(PME_HOME, 0, 0)) {
             for (k = 0; k < PM_NKNOB; k++)
@@ -1351,6 +1367,7 @@ static void pm_ui_input(void)
         uint32_t pet = (uint32_t)((int32_t)pu.pet + d % (int32_t)PM_NPET + (int32_t)PM_NPET) % PM_NPET;   /* round and round */
         if (pm_post(PME_PET, pet, 0)) {
             pu.pet = (uint8_t)pet;
+            pu.mode = pm_is_drum_pet(pet) ? PM_DRUMS : PM_SYNTH;
             pu.knob[PM_K_SOUND] = (int8_t)pm_preset_home(pet);   /* (the engine does the same; the world stays) */
             pu.name_due = (fm1_ms + PM_NAME_SETTLE_MS) | 1u;      /* its name, once the turning stops */
         }
@@ -1373,20 +1390,37 @@ static void pm_ui_init(void)
     pm_startup_pet = PM_STARTUP_PET_OVERRIDE;
 #else
     {
-        uint32_t seed = 0, k;
-        for (k = 0; k < 8u; k++) {
-            int32_t v = fm1_adc_read(FM1_ADC_BATT);
-            if (v >= 0)
-                seed ^= (uint32_t)v;
+        /* True startup entropy: .noinit SRAM power-on noise (PUF) + soft-reset counter + 24 MHz crystal
+         * ticks + 32 multiplicative-hashed reads of both ADC channels (XORing identical readings cancels!) */
+        static uint32_t pm_boot_ent[8] __attribute__((section(".noinit")));
+        static uint32_t pm_boot_magic __attribute__((section(".noinit")));
+        static uint32_t pm_boot_seq __attribute__((section(".noinit")));
+        uint32_t seed = 2166136261u ^ fm1_ticks() ^ (fm1_ms * 2654435761u), k;
+        for (k = 0; k < 8u; k++)
+            seed = (seed ^ pm_boot_ent[k]) * 16777619u;
+        for (k = 0; k < 32u; k++) {
+            int32_t vb = fm1_adc_read(FM1_ADC_BATT);
+            int32_t vm = fm1_adc_read(FM1_ADC_MASTER);
+            seed = (seed ^ (uint32_t)(vb + 1) ^ ((uint32_t)(vm + 1) << 11) ^ fm1_ticks()) * 16777619u;
         }
-        seed ^= fm1_ms;                           /* the boot time's low bits too (clock jitter) */
+        if (pm_boot_magic != 0x4D503134u) {
+            pm_boot_magic = 0x4D503134u;
+            pm_boot_seq = seed;
+        } else {
+            pm_boot_seq = (pm_boot_seq + 1u) ^ (seed >> 16);
+        }
+        seed ^= pm_boot_seq * 2654435761u;
+        seed ^= seed >> 16;
+        seed *= 0x7FEB352Du;
+        seed ^= seed >> 15;
+        pm_boot_ent[seed & 7u] = seed;
         pm_startup_pet = (uint8_t)(seed % PM_NPET);
     }
 #endif
     pm_sound_init();
     pm_out_init();                                /* pm_init reads pm_startup_pet */
-    pu.mode = PM_SYNTH;
-    pu.pet = pm_startup_pet;
+    pu.pet = pm_startup_pet % PM_NPET;
+    pu.mode = pm_is_drum_pet(pu.pet) ? PM_DRUMS : PM_SYNTH;
     for (i = 0; i < PM_NKNOB; i++)
         pu.knob[i] = (int8_t)pm_knob_def(i, pu.pet);
     pm_fx_init((uint32_t)pu.knob[PM_K_WORLD]);   /* the world's audio chain (after pm_sound_init's defaults) */
@@ -1437,13 +1471,19 @@ static void pm_ui_frame(void)
         pm_fx_set_world(pu.s_world);               /* its audio chain too (the ISR fades and swaps) */
         pm_dirty_all();
     }
-    if (pu.world->decor == PMD_LIGHTNING) {       /* STORM's lightning: a flash every few seconds */
-        if (!pu.flash_t0 || now - pu.flash_t0 >= pu.flash_next) {
-            pu.flash_t0 = now;
+    if (pu.world->decor == PMD_LIGHTNING) {       /* STORM's lightning: clean on/off transitions so no flashed tiles stick */
+        if (!pu.flash_t0) {
+            pu.flash_t0 = now | 1u;
             pu.flash_next = 2500u + pm_rnd() % 4500u;
+        } else if (!pu.flash_on && now - pu.flash_t0 >= pu.flash_next) {
+            pu.flash_t0 = now | 1u;
+            pu.flash_next = 2500u + pm_rnd() % 4500u;
+            pu.flash_on = 1;
+            pm_dirty_all();
+        } else if (pu.flash_on && now - pu.flash_t0 >= 220u) {
+            pu.flash_on = 0;
+            pm_dirty_all();
         }
-        if (now - pu.flash_t0 < 150u)
-            pm_dirty_all();                       /* during the flash and just after: repaint the sky */
     }
     if (pu.name_due && (int32_t)(now - pu.name_due) >= 0) {   /* the pet's name, the turning over */
         pu.name_due = 0;
@@ -1589,7 +1629,7 @@ static void pm_ui_frame(void)
             for (i = 0; i < 4; i++)
                 pm_dirty(PM_VINE_X[i] - 12, PM_HUD_H, 24, 90);
         if (pu.world->decor == PMD_RADIO && (pu.frames & 3u) == 0u)     /* the radio tower's signal pulses */
-            pm_dirty(160, 16, 76, 76);
+            pm_dirty(156, 14, 84, 82);
         if (now - pu.drift_t >= 320u) {           /* the sky drifts: one tile row recoloured a tick */
             uint32_t y, ty = pu.drift_row;
             pu.drift_t = now;
@@ -1655,7 +1695,7 @@ static void pm_ui_draw(void)
         if (pu.dirty[ty])
             break;                                /* out of budget inside this row: it goes on next frame */
     }
-    pu.next_row = (uint8_t)((pu.next_row + r) % PM_NT);
+    pu.next_row = r < PM_NT ? (uint8_t)((pu.next_row + r) % PM_NT) : 0u;   /* resume where we left off, else top-down */
     pu.tiles += n;
     if (n > pu.tiles_max)
         pu.tiles_max = n;

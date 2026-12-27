@@ -1,106 +1,80 @@
 {
- "note": "Storybook drumming octopus rig with planted IK standing tentacles, upward-curling side tentacles, drumstick arms, ground snare drum prop, and modular facial layers.",
- "feet": 54,
+ "note": "Storybook drumming octopus with plump mantle dome, 8 radiating tentacles (4 stick-wielding drumming arms + 4 curling tentacles), and a 5-piece drum kit.",
+ "feet": 47,
  "parts": [
   {
    "name": "body",
    "file": "body.png",
    "pivot": [
-    28,
-    30
+    38,
+    42
    ],
    "parent": null,
    "at": null
   },
   {
-   "name": "upper_leg_l",
-   "file": "upper_leg_l.png",
+   "name": "eyes",
+   "file": "eyes_open.png",
    "pivot": [
-    12,
-    6
+    38,
+    42
    ],
    "parent": "body",
    "at": [
-    17,
-    37
+    38,
+    42
    ]
   },
   {
-   "name": "lower_leg_l",
-   "file": "lower_leg_l.png",
+   "name": "mouth",
+   "file": "mouth_smile.png",
    "pivot": [
-    9,
-    5
-   ],
-   "parent": "upper_leg_l",
-   "at": [
-    10,
-    24
-   ]
-  },
-  {
-   "name": "foot_l",
-   "file": "foot_l.png",
-   "pivot": [
-    23,
-    5
-   ],
-   "parent": "lower_leg_l",
-   "at": [
-    9,
-    23
-   ]
-  },
-  {
-   "name": "upper_leg_r",
-   "file": "upper_leg_r.png",
-   "pivot": [
-    9,
-    6
+    38,
+    42
    ],
    "parent": "body",
    "at": [
-    39,
-    37
+    38,
+    42
    ]
   },
   {
-   "name": "lower_leg_r",
-   "file": "lower_leg_r.png",
+   "name": "leg_l",
+   "file": "leg_l.png",
    "pivot": [
-    8,
-    5
+    29,
+    7
    ],
-   "parent": "upper_leg_r",
+   "parent": "body",
    "at": [
-    11,
-    24
+    27,
+    52
    ]
   },
   {
-   "name": "foot_r",
-   "file": "foot_r.png",
+   "name": "leg_r",
+   "file": "leg_r.png",
    "pivot": [
     8,
-    5
+    7
    ],
-   "parent": "lower_leg_r",
+   "parent": "body",
    "at": [
-    8,
-    23
+    49,
+    52
    ]
   },
   {
    "name": "tent_l",
    "file": "tent_l.png",
    "pivot": [
-    36,
-    22
+    40,
+    19
    ],
    "parent": "body",
    "at": [
-    12,
-    31
+    16,
+    46
    ]
   },
   {
@@ -108,232 +82,294 @@
    "file": "tent_r.png",
    "pivot": [
     5,
-    22
+    19
    ],
    "parent": "body",
    "at": [
-    44,
-    31
+    60,
+    46
    ]
   },
   {
-   "name": "head_shape",
-   "file": "head_shape.png",
+   "name": "hi_arm_l",
+   "file": "hi_arm_l.png",
    "pivot": [
-    31,
-    49
+    41,
+    25
    ],
    "parent": "body",
    "at": [
-    28,
-    11
+    15,
+    41
    ]
   },
   {
-   "name": "eyes",
-   "file": "eyes_open.png",
+   "name": "hi_arm_r",
+   "file": "hi_arm_r.png",
    "pivot": [
-    31,
-    49
-   ],
-   "parent": "head_shape",
-   "at": [
-    31,
-    49
-   ]
-  },
-  {
-   "name": "mouth",
-   "file": "mouth_smile.png",
-   "pivot": [
-    31,
-    49
-   ],
-   "parent": "head_shape",
-   "at": [
-    31,
-    49
-   ]
-  },
-  {
-   "name": "drum",
-   "file": "drum.png",
-   "pivot": [
-    24,
-    20
+    6,
+    25
    ],
    "parent": "body",
    "at": [
-    28,
-    66
+    61,
+    41
    ]
   },
   {
    "name": "arm_l",
    "file": "arm_l.png",
    "pivot": [
-    31,
-    7
+    40,
+    18
    ],
    "parent": "body",
    "at": [
-    11,
-    16
+    21,
+    47
    ]
   },
   {
    "name": "arm_r",
    "file": "arm_r.png",
    "pivot": [
-    8,
-    7
+    7,
+    18
    ],
    "parent": "body",
    "at": [
-    45,
-    16
+    55,
+    47
+   ]
+  },
+  {
+   "name": "cymbal_l",
+   "file": "cymbal_l.png",
+   "pivot": [
+    19,
+    54
+   ],
+   "parent": "body",
+   "at": [
+    -19,
+    86
+   ]
+  },
+  {
+   "name": "cymbal_r",
+   "file": "cymbal_r.png",
+   "pivot": [
+    20,
+    54
+   ],
+   "parent": "body",
+   "at": [
+    95,
+    86
+   ]
+  },
+  {
+   "name": "drums_front",
+   "file": "drums_front.png",
+   "pivot": [
+    56,
+    44
+   ],
+   "parent": "body",
+   "at": [
+    38,
+    86
    ]
   }
  ],
  "order": [
+  "leg_l",
+  "leg_r",
   "tent_l",
   "tent_r",
-  "upper_leg_l",
-  "lower_leg_l",
-  "foot_l",
-  "upper_leg_r",
-  "lower_leg_r",
-  "foot_r",
+  "cymbal_l",
+  "cymbal_r",
   "body",
-  "head_shape",
   "eyes",
   "mouth",
-  "drum",
+  "drums_front",
+  "hi_arm_l",
+  "hi_arm_r",
   "arm_l",
   "arm_r"
  ],
  "anims": {
   "idle": [
    {
-    "ms": 1100,
+    "ms": 900,
     "root": [
      0,
      0
     ],
     "a": {
-     "head_shape": -2,
-     "arm_l": -6,
-     "arm_r": 6,
-     "tent_l": 6,
-     "tent_r": -6
+     "body": -3,
+     "hi_arm_l": 16,
+     "hi_arm_r": -16,
+     "arm_l": 16,
+     "arm_r": -16,
+     "tent_l": 14,
+     "tent_r": -14
     }
    },
    {
-    "ms": 1100,
+    "ms": 900,
     "root": [
      0,
-     3
+     4
     ],
     "a": {
-     "head_shape": 2,
-     "arm_l": 4,
-     "arm_r": -4,
-     "tent_l": -8,
-     "tent_r": 8
+     "body": 3,
+     "hi_arm_l": -8,
+     "hi_arm_r": 8,
+     "arm_l": -10,
+     "arm_r": 10,
+     "tent_l": -14,
+     "tent_r": 14
     }
    }
   ],
   "play": [
    {
-    "ms": 220,
-    "root": [
-     -2,
-     4
-    ],
-    "a": {
-     "body": -3,
-     "head_shape": 5,
-     "arm_l": -22,
-     "arm_r": 12,
-     "tent_l": 16,
-     "tent_r": -10
-    }
-   },
-   {
-    "ms": 220,
-    "root": [
-     2,
-     4
-    ],
-    "a": {
-     "body": 3,
-     "head_shape": -5,
-     "arm_l": -12,
-     "arm_r": 22,
-     "tent_l": -10,
-     "tent_r": 16
-    }
-   }
-  ],
-  "dance": [
-   {
-    "ms": 180,
+    "ms": 190,
     "root": [
      -3,
-     6
+     3
     ],
     "a": {
-     "body": -5,
-     "head_shape": 7,
-     "arm_l": -32,
-     "arm_r": 10,
+     "body": -6,
+     "arm_l": -28,
+     "arm_r": -44,
+     "hi_arm_l": 36,
+     "hi_arm_r": 24,
      "tent_l": 24,
      "tent_r": -16
     }
    },
    {
-    "ms": 180,
+    "ms": 190,
     "root": [
      0,
-     -5
+     -3
     ],
     "a": {
      "body": 0,
-     "head_shape": 0,
-     "arm_l": -18,
-     "arm_r": 18,
-     "tent_l": -18,
-     "tent_r": 18
+     "arm_l": 34,
+     "arm_r": -24,
+     "hi_arm_l": 16,
+     "hi_arm_r": -20,
+     "tent_l": -10,
+     "tent_r": 10
     }
    },
    {
-    "ms": 180,
+    "ms": 190,
     "root": [
      3,
-     6
+     3
     ],
     "a": {
-     "body": 5,
-     "head_shape": -7,
-     "arm_l": -10,
-     "arm_r": 32,
+     "body": 6,
+     "arm_l": 44,
+     "arm_r": 28,
+     "hi_arm_l": -24,
+     "hi_arm_r": -36,
      "tent_l": -16,
      "tent_r": 24
     }
    },
    {
-    "ms": 180,
+    "ms": 190,
     "root": [
      0,
-     -5
+     -3
     ],
     "a": {
      "body": 0,
-     "head_shape": 0,
-     "arm_l": -18,
-     "arm_r": 18,
-     "tent_l": -18,
-     "tent_r": 18
+     "arm_l": 24,
+     "arm_r": -34,
+     "hi_arm_l": 20,
+     "hi_arm_r": -16,
+     "tent_l": 10,
+     "tent_r": -10
+    }
+   }
+  ],
+  "dance": [
+   {
+    "ms": 160,
+    "root": [
+     -4,
+     4
+    ],
+    "a": {
+     "body": -9,
+     "arm_l": -30,
+     "arm_r": -50,
+     "hi_arm_l": 46,
+     "hi_arm_r": 26,
+     "tent_l": 32,
+     "tent_r": -22,
+     "leg_l": 16,
+     "leg_r": -12
+    }
+   },
+   {
+    "ms": 160,
+    "root": [
+     0,
+     -7
+    ],
+    "a": {
+     "body": 0,
+     "arm_l": 46,
+     "arm_r": -46,
+     "hi_arm_l": 42,
+     "hi_arm_r": -42,
+     "tent_l": -20,
+     "tent_r": 20,
+     "leg_l": -12,
+     "leg_r": 12
+    }
+   },
+   {
+    "ms": 160,
+    "root": [
+     4,
+     4
+    ],
+    "a": {
+     "body": 9,
+     "arm_l": 50,
+     "arm_r": 30,
+     "hi_arm_l": -26,
+     "hi_arm_r": -46,
+     "tent_l": -22,
+     "tent_r": 32,
+     "leg_l": -12,
+     "leg_r": 16
+    }
+   },
+   {
+    "ms": 160,
+    "root": [
+     0,
+     -7
+    ],
+    "a": {
+     "body": 0,
+     "arm_l": 46,
+     "arm_r": -46,
+     "hi_arm_l": 42,
+     "hi_arm_r": -42,
+     "tent_l": -20,
+     "tent_r": 20,
+     "leg_l": -12,
+     "leg_r": 12
     }
    }
   ]

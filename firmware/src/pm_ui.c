@@ -1563,6 +1563,8 @@ static void pm_ui_frame(void)
             pu.star_i = (uint8_t)((pu.star_i + 5u) % 12u);
             pu.star_t0 = now | 1u;
             pm_dirty(PM_STAR[pu.star_i][0] - 4, PM_STAR[pu.star_i][1] - 4, 9, 9);
+            if (pm_is_drum_pet(pu.s_pet))
+                hop = hop > 3 ? hop : 3;
         } else {                                  /* toms, conga, bell, wood: a pop at one side */
             pm_spawn(PMP_POP, pu.side ? 204 : 36, 150 - (int32_t)(i * 5u), 9, PM_C_DOT[i % 4u], now);
             pu.side ^= 1u;

@@ -7,5 +7,6 @@
   "cheat": "https://blackmad.github.io/MonkeyPitchFM1/",
   "image": "web/pm_site/img/screen-octopus.png",
   "color": "#8A4FFF",
-  "sounds": "none – all synthesised"
+  "sounds": "none – all synthesised",
+  "verify": "hub-3f68a957"
 }

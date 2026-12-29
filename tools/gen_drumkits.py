@@ -9,10 +9,12 @@ the firmware uses (MIDI note + 1/16, DECAY_K and CUTOFF_HZ indices). The level o
 (LEVELS, tools/drumkit_levels.json) is measured, not guessed: tests/drum_level.c renders each
 sound, and every kit comes out as loud as the others, each lane at its place in the mix.
 
-  tools/gen_drumkits.py OUT.h [--kits NAME,NAME,...]
+  tools/gen_drumkits.py OUT.h [--kits NAME,NAME,...] [--clicks]
 
 PurpleMonkey FM-1: SLOOP's generator (sloop-fm1 tools/gen_drumkits.py at a1c5d68) with --kits added: only the
-named kits, in that order (PurpleMonkey's curated few: pm_drumkits.h, firmware/src/pm_drum_synth.c).
+named kits, in that order (PurpleMonkey's curated few: pm_drumkits.h, firmware/src/pm_drum_synth.c). --clicks also
+emits PM_CLICK_KIT, the backing track's five fixed click voices (one kit outside DS_KITS, silent but for five
+lanes; pm_out.c renders the DRUMS click track through it).
 """
 import copy
 import json
@@ -424,7 +426,21 @@ KITS = [
 ]
 
 
-def main(path, only=None):
+# ---- PurpleMonkey's backing-track click voices (--clicks): one fixed kit outside DS_KITS, five sounds at their
+# lanes (the engine's PM_CLICK_LANE maps each voice to its lane: METRONOME, BEEP, CLAVE, COWBELL, RIM), the other
+# lanes silent. Short and dry — a timekeeper, not a groove.
+SILENT = S(None, tlev=0, decay=5)
+KCLICKS = dict({lane: SILENT for lane in LANES}, **{
+    "RIM": S("tri", 1760, 0, 4, 0, 26, 104, click=48, filt=("bp", 3000, .45, "all"), level=2.0),   # METRONOME: the tick
+    "TOMHI": S("sine", 880, 0, 5, 0, 80, 112, level=1.0),                                           # BEEP
+    "CLAVE": S("sine", 2500, 0, 5, 0, 45, 108, click=12, level=1.5),                                # CLAVE
+    "COWBELL": S("bell", 560, 0, 5, 4, 160, 104, filt=("bp", 2600, .5, "all"), level=3.0),          # COWBELL
+    "CONGA": S("tri", 1700, 0, 5, 0, 22, 96, 1.47, 70, 40, "white", 40, 0, 6, ("bp", 2600, .4, "all"),
+               level=2.0),                                                                          # RIM
+})
+
+
+def main(path, only=None, clicks=False):
     global KITS
     if only:
         by = {k[0]: k for k in KITS}
@@ -444,9 +460,21 @@ def main(path, only=None):
     L.append("};")
     L.append("#define DS_KIT_NAME_LIST " + ", ".join(f'"{k[0]}"' for k in KITS))
     L.append("#define DS_KIT_STYLE_LIST " + ", ".join(f'"{k[1]}"' for k in KITS))
+    if clicks:
+        L.append("/* the backing track's click voices: one fixed kit outside DS_KITS (SOUND never reaches it); five")
+        L.append(" * sounds at their lanes (the engine's PM_CLICK_LANE), the rest silent */")
+        L.append('static const dkit_t PM_CLICK_KIT = {"CLICKS", "CLICK", 0x00, {')
+        for lane in LANES:
+            v = enc(KCLICKS[lane])
+            assert len(v) == 22 and all(0 <= x <= 255 for x in v), (lane, v)
+            assert -128 <= v[17] <= 127, (lane, v)
+            L.append("    {" + ", ".join(str(x) for x in v) + f"}},   /* {lane} */")
+        L.append("}};")
     Path(path).write_text("\n".join(L) + "\n")
-    print(f"drum kits: {len(KITS)} synthesised -> {path}")
+    print(f"drum kits: {len(KITS)} synthesised{' + the click kit' if clicks else ''} -> {path}")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[3].split(",") if len(sys.argv) > 3 and sys.argv[2] == "--kits" else None)
+    args = sys.argv[2:]
+    only = args[args.index("--kits") + 1].split(",") if "--kits" in args else None
+    main(sys.argv[1], only, "--clicks" in args)

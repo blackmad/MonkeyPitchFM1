@@ -6,7 +6,8 @@
  *
  *   part 0 SYNTH  <- the engine's notes: FM6 with the pet's patch (pm_sound.c), voice.c's trk_note_on / off
  *   the drums     <- the engine's hits: SLOOP's synthesised models (pm_drum_synth.c), their own PM_NDRUM voices
- *                    outside the parts' voice budget, mixed into fx.c's dry mix and reverb send
+ *                    outside the parts' voice budget, mixed into fx.c's dry mix and reverb send; the DRUMS
+ *                    backing track's clicks are one fixed kit of their own (PM_CLICK_KIT), centred and unsquished
  *
  * Everything that touches the engine runs in the audio ISR: pm_audio_block() at the top of every CTL-sample block
  * (the mix_block shim of purplemonkey.c / tools/emu/pm_firmware.h) drains what the UI posted (pm_post: a lock-free
@@ -44,6 +45,7 @@ static const uint8_t PM_PET_KIT[PM_NPET] = {[PM_MONKEY] = 1, [PM_CAT] = 0, [PM_D
 static struct {
     dsv_t ds[PM_NDRUM];
     uint8_t on[PM_NDRUM], lane[PM_NDRUM];
+    const dkit_t *kit[PM_NDRUM];               /* which kit the voice sounds (DS_KITS' or PM_CLICK_KIT's) */
     uint32_t age[PM_NDRUM], clock;
     int32_t last[PM_NDRUM];                      /* a voice's last output: a cut voice fades from it (no step) */
     int32_t tail;
@@ -58,7 +60,7 @@ static void pmd_cut(uint32_t i)
     pmd.tail += pmd.last[i];
     pmd.last[i] = 0;
 }
-static void pmd_hit(uint32_t kit, uint32_t lane, int32_t semi, uint32_t vel, int32_t squish)
+static void pmd_hit(const dkit_t *kit, uint32_t lane, int32_t semi, uint32_t vel, int32_t squish)
 {
     uint32_t i, v = 0;
     if (lane == PM_L_CHH)                        /* a closed hat chokes the open one */
@@ -66,7 +68,7 @@ static void pmd_hit(uint32_t kit, uint32_t lane, int32_t semi, uint32_t vel, int
             if (pmd.on[i] && pmd.lane[i] == PM_L_OHH)
                 pmd_cut(i);
     for (i = 0; i < PM_NDRUM; i++) {             /* the same sound again: its own voice (no pile of kicks) */
-        if (pmd.on[i] && pmd.lane[i] == lane) {
+        if (pmd.on[i] && pmd.lane[i] == lane && pmd.kit[i] == kit) {
             v = i;
             break;
         }
@@ -86,8 +88,9 @@ static void pmd_hit(uint32_t kit, uint32_t lane, int32_t semi, uint32_t vel, int
     }
     pmd.on[v] = 1;
     pmd.lane[v] = (uint8_t)lane;
+    pmd.kit[v] = kit;
     pmd.age[v] = ++pmd.clock;
-    ds_on_lane(&pmd.ds[v], &DS_KITS[kit % DS_NKITS], lane, semi, vel, squish);
+    ds_on_lane(&pmd.ds[v], kit, lane, semi, vel, squish);
 }
 static void pmd_all_off(void)
 {
@@ -120,7 +123,7 @@ static void pmd_mix(int32_t *ml, int32_t *mr, int32_t *rev, uint32_t n)
             continue;
         if (!ds_render(&pmd.ds[k], pmd_buf, n))
             pmd.on[k] = 0;
-        gl = PM_DRUM_PAN[pmd.lane[k] % PM_NLANE];
+        gl = pmd.kit[k] == &PM_CLICK_KIT ? 32768u : PM_DRUM_PAN[pmd.lane[k] % PM_NLANE];   /* the clicks centred */
         gr = 65536u - gl;
         for (i = 0; i < n; i++) {
             int32_t s = mulq15(clamp(pmd_buf[i], -60000, 60000), PM_DRUM_LEVEL);
@@ -165,8 +168,10 @@ static uint32_t pm_active_kit(void)
 static void pm_cb_drum(void *ud, uint8_t lane, int8_t semi, uint8_t vel, uint8_t src)
 {
     (void)ud;
-    (void)src;
-    pmd_hit(pm_active_kit(), lane, semi, vel, pm.knob[PM_K_SQUISH]);
+    if (src == PM_SRC_CLICK)                     /* the backing track's click: its own fixed voices, no SQUISH */
+        pmd_hit(&PM_CLICK_KIT, lane, semi, vel, 0);
+    else
+        pmd_hit(&DS_KITS[pm_active_kit() % DS_NKITS], lane, semi, vel, pm.knob[PM_K_SQUISH]);
 }
 static void pm_cb_say(void *ud, uint8_t word)
 {
@@ -213,7 +218,7 @@ static void pm_midi_in(void)
                 uint32_t lane = ds_lane(d1, &semi);
                 pm.n_drum++;
                 pm.lane_hits[lane % PM_NLANE]++;
-                pmd_hit(pm_active_kit(), lane, semi, d2, pm.knob[PM_K_SQUISH]);
+                pmd_hit(&DS_KITS[pm_active_kit() % DS_NKITS], lane, semi, d2, pm.knob[PM_K_SQUISH]);
             } else {
                 pm_midi_on[d1] = 1;
                 pm.n_note_on++;

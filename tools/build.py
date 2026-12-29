@@ -114,7 +114,7 @@ def generate():
             [tools / "gen_tables.py", GEN / "felucca_tables.h"],
             [tools / "gen_fm6_patches.py", GEN / "felucca_fm6.h"],
             # PurpleMonkey's: SLOOP's synthesised kits (a curated few), the bank of FM6 voices, the pets' sprites
-            [tools / "gen_drumkits.py", GEN / "pm_drumkits.h", "--kits", "VINTAGE,LATIN,808,JAZZ,JUNGLE,DARBUKA,TOYBOX"],
+            [tools / "gen_drumkits.py", GEN / "pm_drumkits.h", "--kits", "VINTAGE,LATIN,808,JAZZ,JUNGLE,DARBUKA,TOYBOX", "--clicks"],
             [tools / "gen_pm_patches.py", GEN / "pm_fm6.h"],
             [tools / "gen_pm_sprites.py", GEN / "pm_sprites.h", "--names-only"],
             [tools / "gen_pm_rig.py", GEN / "pm_rig.h"]]       # the rigs of assets/purplemonkey/rig/

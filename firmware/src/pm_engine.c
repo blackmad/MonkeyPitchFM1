@@ -11,12 +11,14 @@
 #define PM_REP_MAX PM_MS(600u)                         /* .. at most this long */
 static uint32_t pm_step_len(const pm_t *pm, uint32_t step);
 
-/* SPEED: 72 .. 136 BPM around 104. BUSY: the pattern's level 1 .. 7. BOUNCE: straight .. a 2 : 1 shuffle.
+/* SPEED: 72 .. 136 BPM around 104. BUSY: the SYNTH groove's level 1 .. 7. BOUNCE: straight .. a 2 : 1 shuffle.
+ * CLICK, PATTERN: the DRUMS backing track's voice and rhythm (the click track; BREAK is the octopus's own groove).
  * SQUISH, SOUND, TONE, WOBBLE, SPACE, LENGTH: the sounds' (pm_out.c, pm_drum_synth.c, pm_sound.c); WORLD the
  * screen's (pm_ui.c); kept here so HOME and the UI have one place. SOUND's and WORLD's def are stand-ins: their
  * HOME is the pet's own (pm_knob_def), and they wrap round */
 const pm_knob_t PM_KNOB[PM_NKNOB] = {{-8, 8, 0, 0}, {0, 6, 2, 0}, {0, 8, 0, 0}, {-8, 8, 0, 0}, {0, PM_NPRESET - 1, 4, 1},
-                                     {-8, 8, 0, 0}, {0, 8, 0, 0}, {-8, 8, 0, 0}, {-8, 8, 0, 0}, {0, PM_NWORLD - 1, 0, 1}};
+                                     {-8, 8, 0, 0}, {0, 8, 0, 0}, {-8, 8, 0, 0}, {-8, 8, 0, 0}, {0, PM_NWORLD - 1, 0, 1},
+                                     {0, PM_NCLICK - 1, 0, 1}, {0, PM_NPAT - 1, 0, 1}};
 const uint8_t PM_WORLD_HOME[PM_NPET] = {[PM_MONKEY] = 4, [PM_CAT] = 0, [PM_DOG] = 2, [PM_LLAMA] = 3, [PM_BIRD] = 4,
     [PM_STORK] = 4, [PM_FROG] = 8, [PM_OWL] = 3, [PM_TURTLE] = 4, [PM_OCTOPUS] = 1};   /* octopus in SEA */
 uint8_t pm_startup_pet = PM_CAT;       /* the power-on pet; pm_ui_init picks it from ADC noise before pm_out_init */
@@ -291,6 +293,21 @@ static const pm_row_t PM_PATTERN[PM_NPET][PM_ROWS] = {
         {PM_L_CLAP,     78, "....7.......7.......7.......7..."},
     },
 };
+
+/* ------------------------------------- the DRUMS backing track: the click --- */
+/* one voice plays the pattern's rhythm, two bars of sixteenths as PM_PATTERN: '.' rests, '1' .. '4' a hit at
+ * velocity tier 1 .. 4, 'A' .. 'D' the same hit an octave up (the accented click). BREAK has no string of its
+ * own — it plays the octopus's groove above at full density (pm_step) */
+static const char *const PM_CLICK_STEPS[PM_NPAT] = {
+    [PM_PAT_STEADY] = "D...2...2...2...D...2...2...2...",   /* quarters, the bar's first accented */
+    [PM_PAT_ROCK]   = "2.2.C.2.2.2.C.2.2.2.C.2.2.2.C.2.",   /* eighths, the backbeat (2 and 4) accented */
+    [PM_PAT_LATIN]  = "2..2..2...2.2...2..2..2...2.2...",   /* the son clave, as PM_REPEAT's 0x1449 */
+    [PM_PAT_FOLK]   = "2...B...2...B...2...B...2...B...",   /* boom-chick: low on 1 and 3, high on 2 and 4 */
+    [PM_PAT_BREAK]  = "................................",
+};
+static const uint8_t PM_CLICK_VEL[4] = {58, 78, 98, 118};   /* the tiers '1' .. '4' (and 'A' .. 'D') */
+/* the voice's sound: its lane in pm_out.c's PM_CLICK_KIT (METRONOME, BEEP, CLAVE, COWBELL, RIM) */
+static const uint8_t PM_CLICK_LANE[PM_NCLICK] = {PM_L_RIM, PM_L_TOMHI, PM_L_CLAVE, PM_L_COWBELL, PM_L_CONGA};
 
 /* ------------------------------------------------------------- output --- */
 static void pm_note_on(pm_t *pm, uint32_t note, uint32_t vel)   /* always sounds (a second owner retriggers it) */
@@ -599,8 +616,11 @@ static void pm_step(pm_t *pm)                         /* step pm->step begins */
 {
     uint32_t s = pm->step, fired = 0, nh = 0, i, l;
     pm->n_step++;
-    if (s % 4u == 0u)
-        pm->busy = (uint8_t)pm->knob[PM_K_BUSY];      /* a BUSY change waits for the beat */
+    if (s % 4u == 0u) {                               /* a KNOB change waits for the beat */
+        pm->busy = (uint8_t)pm->knob[PM_K_BUSY];
+        pm->click = (uint8_t)pm->knob[PM_K_CLICK];
+        pm->pat = (uint8_t)pm->knob[PM_K_PATTERN];
+    }
     if (pm->beat && s % 16u == 0u && pm->n_step > 1u)
         pm->bar++;                                    /* (the first step of the beat is bar 0) */
     if (pm->beat && pm->mode == PM_SYNTH) {           /* the song's bass: the chord's root on beats 1 and 3, let go
@@ -618,18 +638,36 @@ static void pm_step(pm_t *pm)                         /* step pm->step begins */
         pm_bass_off(pm);
     }
     if (pm->beat) {
-        const pm_row_t *row = PM_PATTERN[pm->pet % PM_NPET];
-        for (i = 0; i < PM_ROWS; i++) {
-            char c = row[i].steps[s];
-            uint32_t vel = (uint32_t)((int32_t)row[i].vel + (s % 4u == 0u ? 8 : 0) +
-                                      (pm_vel_jitter(pm->n_step, row[i].lane) >> 1));
-            if (c < '1' || c > '9' || (uint32_t)(c - '0') > pm->busy + 1u)
-                continue;
-            if (((fired >> row[i].lane) & 1u) || nh >= PM_STEP_HITS)
-                continue;
-            fired |= 1u << row[i].lane;
-            nh++;
-            pm_hit(pm, row[i].lane, 0, vel, PM_SRC_BEAT);
+        if (pm->mode == PM_DRUMS && pm->pat != PM_PAT_BREAK) {
+            /* the click track: the voice plays the pattern's rhythm — one hit a step, outside the groove's caps */
+            char c = PM_CLICK_STEPS[pm->pat % PM_NPAT][s];
+            uint32_t tier = 0;
+            int32_t semi = 0;
+            if (c >= '1' && c <= '4')
+                tier = (uint32_t)(c - '0');
+            else if (c >= 'A' && c <= 'D') {
+                tier = (uint32_t)(c - 'A') + 1u;
+                semi = 12;                            /* the accented click, an octave up */
+            }
+            if (tier)
+                pm_hit(pm, PM_CLICK_LANE[pm->click % PM_NCLICK], semi,
+                       (uint32_t)((int32_t)PM_CLICK_VEL[tier - 1u] + (pm_vel_jitter(pm->n_step, pm->click) >> 1)),
+                       PM_SRC_CLICK);
+        } else {
+            const pm_row_t *row = PM_PATTERN[pm->pet % PM_NPET];
+            uint32_t lvl = pm->mode == PM_DRUMS ? 6u : pm->busy;   /* BREAK: the whole groove; SYNTH: BUSY's level */
+            for (i = 0; i < PM_ROWS; i++) {
+                char c = row[i].steps[s];
+                uint32_t vel = (uint32_t)((int32_t)row[i].vel + (s % 4u == 0u ? 8 : 0) +
+                                          (pm_vel_jitter(pm->n_step, row[i].lane) >> 1));
+                if (c < '1' || c > '9' || (uint32_t)(c - '0') > lvl + 1u)
+                    continue;
+                if (((fired >> row[i].lane) & 1u) || nh >= PM_STEP_HITS)
+                    continue;
+                fired |= 1u << row[i].lane;
+                nh++;
+                pm_hit(pm, row[i].lane, 0, vel, PM_SRC_BEAT);
+            }
         }
     }
     if (pm->mode == PM_DRUMS) {
@@ -764,6 +802,8 @@ void pm_init(pm_t *pm, const pm_out_t *out, void *ud)
     pm_home(pm);
     pm->t_samples = 1;
     pm->busy = (uint8_t)pm->knob[PM_K_BUSY];
+    pm->click = (uint8_t)pm->knob[PM_K_CLICK];
+    pm->pat = (uint8_t)pm->knob[PM_K_PATTERN];
     pm->step = PM_NSTEP - 1u;                         /* the first tick's step is 0 */
     pm->pos = PM_STEP_UNITS;
 }

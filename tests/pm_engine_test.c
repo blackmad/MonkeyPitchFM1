@@ -12,11 +12,12 @@ static int fails, checks;
 
 /* what the engine sent */
 static int sounding[128];            /* 1: a note-on without its note-off yet */
-static uint32_t n_on, n_off, n_hit, hit_src[3], lane_n[PM_NLANE];
+static uint32_t n_on, n_off, n_hit, hit_src[4], lane_n[PM_NLANE];
 static uint32_t off_unsounded;       /* note-offs for a note that was not on */
 static uint8_t last_lane, last_vel;
 static int8_t last_semi;
 static uint32_t step_hits, step_hits_max, step_lane_mask, lane_twice;   /* per step: hits not from a key */
+static uint32_t n_click, step_clicks, click_twice;                     /* the click track: one hit a step, outside the caps */
 
 static void t_on(void *ud, uint8_t note, uint8_t vel)
 {
@@ -37,12 +38,16 @@ static void t_drum(void *ud, uint8_t lane, int8_t semi, uint8_t vel, uint8_t src
 {
     (void)ud;
     n_hit++;
-    hit_src[src % 3u]++;
+    hit_src[src % 4u]++;
     lane_n[lane % PM_NLANE]++;
     last_lane = lane;
     last_semi = semi;
     last_vel = vel;
-    if (src != PM_SRC_KEY) {
+    if (src == PM_SRC_CLICK) {              /* the click track: one hit a step, outside the groove's caps */
+        n_click++;
+        if (++step_clicks > 1u)
+            click_twice++;
+    } else if (src != PM_SRC_KEY) {
         if ((step_lane_mask >> lane) & 1u)
             lane_twice++;
         step_lane_mask |= 1u << lane;
@@ -59,6 +64,7 @@ static void reset(void)
 {
     memset(sounding, 0, sizeof sounding);
     n_on = n_off = n_hit = off_unsounded = step_hits = step_hits_max = step_lane_mask = lane_twice = 0;
+    n_click = step_clicks = click_twice = 0;
     memset(hit_src, 0, sizeof hit_src);
     memset(lane_n, 0, sizeof lane_n);
     pm_init(&pm, &OUT, 0);
@@ -78,6 +84,7 @@ static void run_ms(uint32_t ms)
         uint32_t s0 = pm.n_step;
         step_hits = 0;                           /* (a block holds at most one step at these tempos) */
         step_lane_mask = 0;
+        step_clicks = 0;
         pm_tick(&pm, 32);
         CHECK(pm.n_step - s0 <= 1u, "two steps in a block");
     }
@@ -489,6 +496,112 @@ static void test_beat(void)
     CHECK(pm.busy == 6, "BUSY was not taken at the beat");
 }
 
+static void test_click(void)
+{
+    uint32_t a, s, r;
+    printf("drums: the beat is a click track — one voice playing the pattern's rhythm; BREAK is the old groove\n");
+    for (s = 0; s < PM_NPAT; s++)               /* the pattern strings are two bars long */
+        CHECK(strlen(PM_CLICK_STEPS[s]) == PM_NSTEP, "pattern %u is not %u steps", s, PM_NSTEP);
+    reset();
+    pm_set_pet(&pm, PM_OCTOPUS);               /* DRUMS */
+    CHECK(pm.mode == PM_DRUMS, "Octopus did not enter DRUMS");
+    pm_set_beat(&pm, 1);
+    /* STEADY at HOME: the first step clicks at once, accented (an octave up), on the METRONOME voice's lane */
+    CHECK(hit_src[PM_SRC_CLICK] == 1u && last_semi == 12 && last_lane == PM_CLICK_LANE[PM_CLICK_METRONOME],
+          "BEAT did not start with the accented click (clicks %u, semi %d, lane %u)",
+          hit_src[PM_SRC_CLICK], last_semi, last_lane);
+    {   /* over the next 32 steps: 8 quarter clicks, the two bar starts accented, and no groove */
+        uint32_t s0 = pm.n_step, acc = 0, plain = 0;
+        a = n_click;
+        while (pm.n_step - s0 < 32u) {
+            uint32_t c0 = n_click;
+            run_ms(20);
+            if (n_click > c0) {
+                if (last_semi == 12)
+                    acc++;
+                else
+                    plain++;
+            }
+        }
+        CHECK(n_click - a == 8u, "STEADY played %u clicks in 32 steps (8 quarters)", n_click - a);
+        CHECK(acc == 2u && plain == 6u, "STEADY: %u accented and %u plain clicks (2 bar starts, 6 quarters)", acc, plain);
+        CHECK(hit_src[PM_SRC_BEAT] == 0u, "the click track also played the groove");
+    }
+    CHECK(click_twice == 0, "two clicks in one step");
+    {   /* each pattern its own rhythm over 32 steps (clicks, then accented) */
+        static const uint8_t pats[3] = {PM_PAT_ROCK, PM_PAT_LATIN, PM_PAT_FOLK};
+        static const uint8_t want[3][2] = {{16, 4}, {10, 0}, {8, 4}};
+        uint32_t i;
+        for (i = 0; i < 3u; i++) {
+            uint32_t s0, acc = 0;
+            pm_set_knob(&pm, PM_K_PATTERN, pats[i]);
+            run_ms(600);                            /* taken at the next beat */
+            CHECK(pm.pat == pats[i], "pattern %u was not taken at the beat", pats[i]);
+            s0 = pm.n_step;
+            a = n_click;
+            while (pm.n_step - s0 < 32u) {
+                uint32_t c0 = n_click;
+                run_ms(20);
+                if (n_click > c0 && last_semi == 12)
+                    acc++;
+            }
+            CHECK(n_click - a == want[i][0], "pattern %u played %u clicks in 32 steps (want %u)",
+                  pats[i], n_click - a, want[i][0]);
+            CHECK(acc == want[i][1], "pattern %u: %u accented clicks (want %u)", pats[i], acc, want[i][1]);
+        }
+    }
+    /* BREAK: the octopus's own groove at full density, as beat hits — and no clicks */
+    pm_set_knob(&pm, PM_K_PATTERN, PM_PAT_BREAK);
+    run_ms(600);
+    CHECK(pm.pat == PM_PAT_BREAK, "BREAK was not taken at the beat");
+    {
+        uint32_t s0 = pm.n_step, want = 0, c0 = n_click;
+        a = hit_src[PM_SRC_BEAT];
+        for (r = 0; r < PM_ROWS; r++)
+            for (s = 0; s < PM_NSTEP; s++)
+                want += PM_PATTERN[PM_OCTOPUS][r].steps[s] != '.';
+        while (pm.n_step - s0 < 32u)
+            run_ms(20);
+        CHECK(n_click == c0, "BREAK also clicked %u times", n_click - c0);
+        CHECK(hit_src[PM_SRC_BEAT] - a == want, "BREAK played %u hits in 32 steps (the whole groove: %u)",
+              hit_src[PM_SRC_BEAT] - a, want);
+    }
+    /* the voice knob: each voice its own lane, and it wraps round */
+    pm_set_knob(&pm, PM_K_PATTERN, PM_PAT_STEADY);
+    pm_set_knob(&pm, PM_K_CLICK, PM_CLICK_BEEP);
+    run_ms(600);
+    CHECK(pm.click == PM_CLICK_BEEP && pm.pat == PM_PAT_STEADY, "CLICK/PATTERN were not taken at the beat");
+    a = n_click;
+    for (s = 0; s < 100u && n_click == a; s++)
+        run_ms(20);
+    CHECK(n_click > a && last_lane == PM_CLICK_LANE[PM_CLICK_BEEP], "BEEP did not click on its lane (%u)", last_lane);
+    pm_set_knob(&pm, PM_K_CLICK, PM_NCLICK);
+    CHECK(pm.knob[PM_K_CLICK] == 0, "CLICK did not wrap from %u to 0: %d", PM_NCLICK, pm.knob[PM_K_CLICK]);
+    /* beat off: no clicks; SYNTH keeps its own groove */
+    pm_set_beat(&pm, 0);
+    a = n_click;
+    run_ms(3000);
+    CHECK(n_click == a, "clicks played on with the beat off");
+    pm_set_pet(&pm, PM_CAT);
+    pm_set_beat(&pm, 1);
+    a = hit_src[PM_SRC_BEAT];
+    {
+        uint32_t c0 = n_click;
+        run_ms(2000);
+        CHECK(hit_src[PM_SRC_BEAT] > a, "SYNTH's groove did not play");
+        CHECK(n_click == c0, "SYNTH played the click track");
+    }
+    /* a PATTERN change waits for the beat, as BUSY does */
+    reset();
+    pm_set_pet(&pm, PM_OCTOPUS);
+    pm_set_beat(&pm, 1);
+    run_ms(160);                                /* inside the first beat (a sixteenth: 144 ms) */
+    pm_set_knob(&pm, PM_K_PATTERN, PM_PAT_ROCK);
+    CHECK(pm.pat == PM_PAT_STEADY, "PATTERN changed inside a beat");
+    run_ms(600);
+    CHECK(pm.pat == PM_PAT_ROCK, "PATTERN was not taken at the beat");
+}
+
 static void test_knobs(void)
 {
     uint32_t i;
@@ -626,6 +739,7 @@ static void test_mash(void)
         else if (op < 67u) {
             step_hits = 0;                       /* (BEAT on is a step of its own: the groove's first, now) */
             step_lane_mask = 0;
+            step_clicks = 0;
             pm_set_beat(&pm, (r >> 8) & 1u);
         }
         else if (op < 70u)
@@ -640,6 +754,7 @@ static void test_mash(void)
             uint32_t s0 = pm.n_step;
             step_hits = 0;
             step_lane_mask = 0;
+            step_clicks = 0;
             pm_tick(&pm, 32u * (1u + (r >> 8) % 6u));
             CHECK(pm.n_step - s0 <= 1u, "two steps in a tick");
         }
@@ -653,6 +768,7 @@ static void test_mash(void)
     CHECK(worst <= PM_MAX_HELD + 1u || worst <= PM_REP_VOICES, "%u notes on at once", worst);
     CHECK(step_hits_max <= PM_STEP_HITS, "%u pattern and repeat hits in a step", step_hits_max);
     CHECK(lane_twice == 0, "a sound hit twice in a step");
+    CHECK(click_twice == 0, "two clicks in one step");
     CHECK(off_unsounded == 0, "%u note-offs for notes that were not on", off_unsounded);
     for (i = 0; i < PM_NKEY; i++)
         pm_key(&pm, i, 0);
@@ -710,6 +826,7 @@ int main(void)
     test_strum();
     test_drum_keys();
     test_beat();
+    test_click();
     test_knobs();
     test_transitions();
     test_mash();

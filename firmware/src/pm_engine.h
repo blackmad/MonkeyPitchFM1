@@ -21,11 +21,14 @@
  *   DRUMS  a key hits its sound of a small kit at once; held past PM_REPEAT_MS it repeats on the step clock with its
  *          lane's own rhythm (kick on the beats, snare on 2 and 4, hats between ..), so several held keys make a
  *          groove, not a roll
- *   BEAT   a backing pattern on the same clock, in either mode; BUSY picks how much of it plays, BOUNCE swings the
- *          clock, SPEED is its tempo
+ *   BEAT   a backing on the same clock, in either mode; BOUNCE swings the clock, SPEED is its tempo. In SYNTH it
+ *          is the pet's groove, BUSY picking how much of it plays; in DRUMS it is a click track — one voice
+ *          (CLICK) playing a rhythm (PATTERN: STEADY, ROCK, LATIN, FOLK), or BREAK, the octopus's own groove at
+ *          full density
  * Bounds: at most PM_MAX_HELD synth notes sound from the keys (plus the bloom's bass), the repeat sounds at most
  * PM_REP_VOICES notes at once and only while no key is held, a lane hits once a step whatever asks for it, at most
- * PM_STEP_HITS hits a step; every counter saturates or wraps safely. */
+ * PM_STEP_HITS hits a step (the click track's one hit a step sits outside those caps); every counter saturates or
+ * wraps safely. */
 #ifndef PM_ENGINE_H
 #define PM_ENGINE_H
 #include <stdint.h>
@@ -51,18 +54,25 @@
 enum { PM_SYNTH, PM_DRUMS };
 enum { PM_MONKEY, PM_CAT, PM_DOG, PM_LLAMA, PM_BIRD, PM_STORK, PM_FROG, PM_OWL, PM_TURTLE, PM_OCTOPUS, PM_NPET };   /* append only */
 #define PM_NKIT 7u                           /* synthesised drum kits (VINTAGE, LATIN, 808, JAZZ, JUNGLE, DARBUKA, TOYBOX) */
+/* the DRUMS backing track's click voices (pm_out.c's PM_CLICK_KIT, one fixed sound each, at the lanes of
+ * pm_engine.c's PM_CLICK_LANE) and its patterns (pm_engine.c's PM_CLICK_STEPS; BREAK is no string: the octopus's
+ * own groove) */
+enum { PM_CLICK_METRONOME, PM_CLICK_BEEP, PM_CLICK_CLAVE, PM_CLICK_COWBELL, PM_CLICK_RIM, PM_NCLICK };   /* append only */
+enum { PM_PAT_STEADY, PM_PAT_ROCK, PM_PAT_LATIN, PM_PAT_FOLK, PM_PAT_BREAK, PM_NPAT };                    /* append only */
 #define pm_is_drum_pet(pet) (((pet) % PM_NPET) == PM_OCTOPUS)
 extern uint8_t pm_startup_pet;               /* the power-on pet (pm_ui.c picks it from ADC noise; pm_init reads it) */
-enum { PM_SRC_KEY, PM_SRC_REPEAT, PM_SRC_BEAT };      /* who asked for a drum hit */
+enum { PM_SRC_KEY, PM_SRC_REPEAT, PM_SRC_BEAT, PM_SRC_CLICK };      /* who asked for a drum hit (CLICK: the DRUMS
+                                                                     * backing track's click voice) */
 /* the kit's sounds (pm_drum_synth.c's lanes, tools/gen_drumkits.py LANES) */
 enum { PM_L_KICK, PM_L_SNARE, PM_L_CLAP, PM_L_CHH, PM_L_OHH, PM_L_TOMLO, PM_L_TOMHI, PM_L_CRASH, PM_L_RIDE,
        PM_L_SHAKER, PM_L_CONGA, PM_L_RIM, PM_L_COWBELL, PM_L_CLAVE, PM_L_KICK2, PM_L_SNARE2, PM_NLANE };
 
 /* the knobs: detents within a bounded range, the middle of it the familiar setting (HOME). The four KNOBs are
- * SPEED .. SQUISH in DRUMS and TONE .. LENGTH in SYNTH (the UI's map); SOUND (PRESETS) picks the preset, WORLD
- * (ALGORITHM) the environment, both round and round (wrap): their HOME is the pet's own, not PM_KNOB's def */
+ * SPEED, CLICK, BOUNCE and SQUISH in DRUMS (PATTERN in SQUISH's place while the beat plays) and TONE .. LENGTH in
+ * SYNTH (the UI's map); SOUND (PRESETS) picks the preset, WORLD (ALGORITHM) the environment, both round and round
+ * (wrap): their HOME is the pet's own, not PM_KNOB's def. CLICK and PATTERN wrap too */
 enum { PM_K_SPEED, PM_K_BUSY, PM_K_BOUNCE, PM_K_SQUISH, PM_K_SOUND, PM_K_TONE, PM_K_WOBBLE, PM_K_SPACE, PM_K_LENGTH,
-       PM_K_WORLD, PM_NKNOB };
+       PM_K_WORLD, PM_K_CLICK, PM_K_PATTERN, PM_NKNOB };
 typedef struct { int8_t min, max, def, wrap; } pm_knob_t;
 extern const pm_knob_t PM_KNOB[PM_NKNOB];
 #define pm_preset_home(pet) (pm_is_drum_pet(pet) ? 0u : ((uint32_t)((pet) % PM_NPET) * 4u))
@@ -135,6 +145,7 @@ typedef struct {
     uint32_t pos;                /* into the step, in samples x BPM (a step: PM_FS * 15 of them, swung) */
     uint8_t step;                /* 0..PM_NSTEP-1: the step sounding */
     uint8_t busy;                /* BUSY as the pattern plays it (taken at each beat) */
+    uint8_t click, pat;          /* the click track's voice and pattern as they play (taken at each beat) */
     uint8_t lane_rr[PM_NLANE];   /* a lane with several held keys: which plays next */
     /* what happened, for whoever looks (the UI's snapshot, the tests): counters that wrap */
     uint32_t n_note_on, n_note_off, n_drum, n_step, n_say;

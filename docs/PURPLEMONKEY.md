@@ -30,7 +30,7 @@ ready at `build/purplemonkey.fwsc`; the owner deferred that flash.
 | the 27 keys | play: notes in SYNTH, drum sounds in DRUMS | the only things that play |
 | FX | DRUMS | lit in DRUMS, a glow otherwise |
 | SEL | SYNTH | lit in SYNTH, a glow otherwise |
-| PLAY | BEAT: the backing pattern on / off | orange LED lit while it plays, the green one on each beat |
+| PLAY | BEAT: the backing on / off (the pet's groove in SYNTH, the click track in DRUMS) | orange LED lit while it plays, the green one on each beat |
 | HOME | every knob but WORLD back to its familiar setting | pet, mode, beat and world stay |
 | SELECT | PET: Monkey, Cat, Dog, Llama, Bird, Stork, Frog, Owl, Turtle, round and round | its name shows for a second |
 | ENV | KEYS | the keys play the scale (the bloom's bass, the repeat): lit when so |
@@ -38,9 +38,9 @@ ready at `build/purplemonkey.fwsc`; the owner deferred that flash.
 | PRESETS | SOUND | the synth's sound: a bank of 36, nine groups of four (nine pets; each pet plays only its own four — the SOUND knob wraps within the group); its name shows; HOME and a pet change go to the pet's own |
 | ALGORITHM | WORLD | the environment: night, sea, balloons, space, meadow, snow, canyon, candy, jungle, storm, spooky, circus, radio, round and round; neither HOME nor a pet change touches it |
 | KNOB 1 | SPEED in DRUMS and TUNE, TONE in SYNTH keys | 72 .. 136 BPM, 104 at HOME; the sound's own morph (soft .. bright, dry .. wide ..), 17 steps |
-| KNOB 2 | BUSY in DRUMS, WOBBLE in SYNTH | 7 levels of the pattern; vibrato, none .. a lot |
+| KNOB 2 | CLICK in DRUMS, WOBBLE in SYNTH | the click track's voice: METRONOME, BEEP, CLAVE, COWBELL, RIM, round and round; vibrato, none .. a lot |
 | KNOB 3 | BOUNCE in DRUMS, SPACE in SYNTH | straight .. a 2 : 1 shuffle; dry .. reverb and delay |
-| KNOB 4 | SQUISH in DRUMS, LENGTH in SYNTH | the drums: woody and short .. round and rubbery; the notes' decay and release |
+| KNOB 4 | SQUISH in DRUMS (PATTERN while the beat plays), LENGTH in SYNTH | the drums: woody and short .. round and rubbery; the click track's rhythm: STEADY, ROCK, LATIN, FOLK, BREAK; the notes' decay and release |
 | MASTER | volume | |
 | EDIT | TALK | a key says its letter (A .. Z, the 27th "yay") in a synthesized voice and shows it big; lit when so |
 | GLO | STRUM | the white keys are the strings of the pet's chord harp: each press plucks the chord tone nearest the key's own pitch, so a finger running across the keys strums it upward; lit when so |
@@ -108,14 +108,20 @@ quiet the pet sings the strum back. At most five strings sound from held keys, a
 and third groups vary them and tune the toms and congas higher). A press is a hit at once, never moved to the grid.
 A key held past 280 ms repeats on the clock with its sound's own rhythm (kick on the beats, snare on 2 and 4, hats
 between, clave on the rim ..), so several held keys make a groove. A sound hits at most once a step and at most five
-hits share a step. The repeats run whether or not the beat does.
+hits share a step (the beat's click sits outside those caps, so it never drops out). The repeats run whether or not
+the beat does.
 
-**BEAT.** A two-bar pattern per pet, from its first step the moment PLAY is pressed. BUSY's lowest level is the
-anchor (kick and backbeat); each level adds hits and removes none; a change waits for the next beat. The clock is
-never restarted by a mode or pet change.
+**BEAT.** From its first step the moment PLAY is pressed; the clock is never restarted by a mode or pet change. In
+SYNTH it is a two-bar groove per pet: BUSY's lowest level is the anchor (kick and backbeat), each level adds hits
+and removes none, and a change waits for the next beat. In DRUMS it is a click track instead — a metronome, not a
+groove: one voice (KNOB 2: METRONOME, BEEP, CLAVE, COWBELL, RIM — fixed sounds of their own, centred and untouched
+by SQUISH) playing a rhythm (KNOB 4 while the beat plays: STEADY's quarters with the bar's first accented an octave
+up, ROCK's eighths with the backbeat accented, LATIN's son clave, FOLK's low-high boom-chick), or BREAK, the
+octopus's own groove at full density. A voice or pattern change waits for the next beat.
 
-**Pets and sounds.** Each pet has a drum kit and a pattern: Monkey the LATIN kit, Cat the VINTAGE (rhythm box) kit,
-Dog the 808 kit, Llama the JAZZ kit, Frog the JUNGLE kit, Owl the VINTAGE kit, Turtle the JAZZ kit. The synth's
+**Pets and sounds.** Each pet has a drum kit and a groove: Monkey the LATIN kit, Cat the VINTAGE (rhythm box) kit,
+Dog the 808 kit, Llama the JAZZ kit, Frog the JUNGLE kit, Owl the VINTAGE kit, Turtle the JAZZ kit; Octopus takes
+any of the seven kits on SOUND, and its beat is the click track above (BREAK is its old groove). The synth's
 sound is one of a bank of 36 (`tools/gen_pm_patches.py`), nine
 groups of four — nine pets, each playing only its own four (the SOUND knob wraps within the group):
 Monkey a
@@ -129,7 +135,8 @@ through its own four, round and round; a pet change and HOME go to the pet's own
 KNOBs are the sound's: TONE is one knob per sound with its own recipe of FM6's bounded macros (modulator level,
 ratio and envelope, feedback, detune spread, decay and release), so at either end the sound is still the sound;
 WOBBLE adds vibrato; SPACE moves the reverb around the pet's own and adds a delay past the middle; LENGTH shortens
-or lengthens every note. In DRUMS the same knobs are the beat's (SPEED, BUSY, BOUNCE, SQUISH).
+or lengthens every note. In DRUMS the four KNOBs are the beat's and the drums': SPEED, CLICK, BOUNCE, and SQUISH —
+or PATTERN in SQUISH's place while the beat plays.
 
 **Worlds (ALGORITHM).** Thirteen environments, round and round, each the pet's: NIGHT (hills, a moon and stars,
 fireflies; a note is a bubble), SEA (a sandy floor, seaweed swaying, fish crossing; a note an air bubble),
@@ -210,7 +217,7 @@ upstream DSP file was edited for it.
 | "With drums off, prefer a sustained evolving texture" | Long, soft, overlapping phrase notes at a quarter-note pace | It evolves by walking the held notes, not by changing timbre |
 | Mode change: old voices released, held keys must be pressed again | As proposed | |
 | "Decide and document sound-transition behavior" on a pet change | The new pet's patch replaces the old one **under** the sounding notes (an FM6 edit, not a program change): held notes carry on in the new voice, no cut. Drum voices already sounding finish in the old kit | Measured: loading as a program change cut the notes with a step three times the signal's own; the edit has none |
-| Pattern changes "at musically appropriate boundaries" | BUSY at the next beat; a pet's pattern at the next step; BOUNCE and SPEED at once (the clock position is kept) | |
+| Pattern changes "at musically appropriate boundaries" | BUSY, CLICK and PATTERN at the next beat; a pet's pattern at the next step; BOUNCE and SPEED at once (the clock position is kept) | |
 | "Retain reliable platform ... USB/update ... behavior" | Boot, boot guard, update entry and loader are upstream's. USB audio recording and TRS MIDI in are kept. PurpleMonkey answers the installers' "which firmware is this?" (`pm_info.c`) and both installers know its name. Removed from the unit: settings and all stores, SAFE MODE's screen (the guard still counts and still falls back to the ROM loader after four failed boots), backup / restore (there is nothing to back up), the USB serial console, the panel calibration. The update gesture is OCT- + OCT+ + HOME | Nothing is stored, so there is nothing for SAFE MODE to protect or a backup to carry |
 | "Use existing regression infrastructure" | ChoralRoot's emulator, script runner and CPU estimate are reused as they are; PurpleMonkey has its own firmware side for the emulator (`tools/emu/pm_*`) and its own tests | |
 | MIDI | In: notes play the sounds (above); clock, program changes and other controllers are ignored. Out: nothing | A bigger keyboard can join in without being able to change the toy's state |
@@ -224,7 +231,10 @@ upstream DSP file was edited for it.
   notes; the bloom opens only its bass; the repeat fires after the pause, keeps the phrase's timing, sings once and
   yields to a press; drum repeats only on their lane's steps; at most five hits and one per
   sound in a step; BEAT starts on its first kick; the step sequence is unbroken through 40 mode changes and 30 pet
-  changes; each BUSY level contains the one below; BUSY waits for the beat; every knob clamps; tempo and step counts at
+  changes; each BUSY level contains the one below; BUSY waits for the beat; in DRUMS the beat is the click track —
+  one voice playing the pattern's rhythm, STEADY's accented bar starts, each pattern its own count over two bars,
+  BREAK the whole groove, a voice or pattern change waiting for the beat, no click with the beat off or in SYNTH;
+  every knob clamps; tempo and step counts at
   both ends; 50 stop / starts; 400,000 random actions followed by hands off leave no note on, no repeat running and
   no key held; a key held past its age counter's limit (6.8 hours).
 - **Emulator** (`tools/emu/test_pm.sh`, headless, simulated time, bit-identical between runs):

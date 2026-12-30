@@ -59,10 +59,10 @@ const vb = new Uint8Array(mem.buffer, ex.web_version(), 64);
 const version = String.fromCharCode(...vb.subarray(0, vb.indexOf(0)));
 ok(/^MonkeyPitch /.test(version), `it reports "${version}"`);
 const t0 = performance.now();
-const boot = run(3000);                               // power-on: the pet says its name
+const boot = run(3000);                               // power-on: silent now (the name only shows on the screen)
 const speed = 3000 / (performance.now() - t0);
 ok(ex.web_lcd_writes() > 0 && fbSum() !== 0, `the screen is drawn (${ex.web_lcd_writes()} LCD writes)`);
-ok(boot > 0.01, `power-on is heard: the pet's name (peak ${boot.toFixed(3)})`);
+ok(boot < 0.01, `power-on is silent: no spoken name (peak ${boot.toFixed(5)})`);
 ok(speed > 2, `3 s of the device in ${(3000 / speed).toFixed(0)} ms (${speed.toFixed(0)} x real time)`);
 run(2000);
 ok(led(27 + BTN.indexOf("ENV")) === 2 && led(27 + BTN.indexOf("SEL")) === 0 && led(27 + BTN.indexOf("FX")) === 0,

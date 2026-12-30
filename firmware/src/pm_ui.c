@@ -1341,14 +1341,14 @@ static void pm_ui_input(void)
 {
     static const uint8_t ENC_KNOB[5][NE] = {   /* the four KNOBs: the sound's with the beat off (in TUNE, KNOB 1 is
                                                 * SPEED: the tune's pace while a key is held). While the beat plays
-                                                * they are the backing's — in DRUMS the click track's (KNOB 2 its
-                                                * voice, KNOB 4 its PATTERN); in SYNTH the groove's (KNOB 2 its BUSY
-                                                * density, KNOB 4 its SQUISH; the groove and the song's bass keep
-                                                * playing) */
+                                                * they are the backing's — in DRUMS: KNOB 2 the click PATTERN, KNOB 4
+                                                * the KITS (SOUND; the click voice stays on KNOB 2 with the beat off);
+                                                * in SYNTH the groove's (KNOB 2 its BUSY density, KNOB 4 its SQUISH;
+                                                * the groove and the song's bass keep playing) */
         [PM_SYNTH] = {[EN_PRESET] = PM_K_SOUND, [EN_ALGO] = PM_K_WORLD, [EN_K1] = PM_K_TONE, [EN_K2] = PM_K_WOBBLE, [EN_K3] = PM_K_SPACE, [EN_K4] = PM_K_LENGTH},
         [PM_DRUMS] = {[EN_PRESET] = PM_K_SOUND, [EN_ALGO] = PM_K_WORLD, [EN_K1] = PM_K_SPEED, [EN_K2] = PM_K_CLICK, [EN_K3] = PM_K_BOUNCE, [EN_K4] = PM_K_SQUISH},
         [2] = {[EN_PRESET] = PM_K_SOUND, [EN_ALGO] = PM_K_WORLD, [EN_K1] = PM_K_SPEED, [EN_K2] = PM_K_WOBBLE, [EN_K3] = PM_K_SPACE, [EN_K4] = PM_K_LENGTH},
-        [3] = {[EN_PRESET] = PM_K_SOUND, [EN_ALGO] = PM_K_WORLD, [EN_K1] = PM_K_SPEED, [EN_K2] = PM_K_CLICK, [EN_K3] = PM_K_BOUNCE, [EN_K4] = PM_K_PATTERN},
+        [3] = {[EN_PRESET] = PM_K_SOUND, [EN_ALGO] = PM_K_WORLD, [EN_K1] = PM_K_SPEED, [EN_K2] = PM_K_PATTERN, [EN_K3] = PM_K_BOUNCE, [EN_K4] = PM_K_SOUND},
         [4] = {[EN_PRESET] = PM_K_SOUND, [EN_ALGO] = PM_K_WORLD, [EN_K1] = PM_K_SPEED, [EN_K2] = PM_K_BUSY, [EN_K3] = PM_K_BOUNCE, [EN_K4] = PM_K_SQUISH}};
     uint32_t pe = fm1_input_edges(0), now, k;
     int32_t d;

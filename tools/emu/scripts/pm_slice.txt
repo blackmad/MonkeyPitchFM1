@@ -55,9 +55,9 @@ wait 30
 shot build/emu/pm/drums.ppm
 wait 900
 btn F3 up
-knob KNOB2 +3                          # DRUMS + beat: KNOB 2 is the click track's voice
+knob KNOB2 +3                          # DRUMS + beat: KNOB 2 is the click PATTERN
 wait 100
-shot build/emu/pm/click.ppm
+shot build/emu/pm/pattern.ppm
 wait 1500
 # pets: Octopus -> Monkey -> Cat -> Dog -> Llama -> Monkey
 knob SELECT +3

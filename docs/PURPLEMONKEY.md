@@ -38,9 +38,9 @@ ready at `build/purplemonkey.fwsc`; the owner deferred that flash.
 | PRESETS | SOUND | the synth's sound: a bank of 36, nine groups of four (nine pets; each pet plays only its own four — the SOUND knob wraps within the group); its name shows; HOME and a pet change go to the pet's own |
 | ALGORITHM | WORLD | the environment: night, sea, balloons, space, meadow, snow, canyon, candy, jungle, storm, spooky, circus, radio, round and round; neither HOME nor a pet change touches it |
 | KNOB 1 | SPEED in DRUMS, in TUNE and while the beat plays, TONE in SYNTH keys with the beat off | 72 .. 136 BPM, 104 at HOME; the sound's own morph (soft .. bright, dry .. wide ..), 17 steps |
-| KNOB 2 | CLICK in DRUMS, BUSY in SYNTH while the beat plays, WOBBLE otherwise | the click track's voice: METRONOME, BEEP, CLAVE, COWBELL, RIM, round and round; the groove's density, 7 levels; vibrato, none .. a lot |
+| KNOB 2 | PATTERN in DRUMS while the beat plays, CLICK in DRUMS with it off, BUSY in SYNTH while the beat plays, WOBBLE otherwise | the click rhythm: STEADY, ROCK, LATIN, FOLK, BREAK; the click voice: METRONOME, BEEP, CLAVE, COWBELL, RIM; the groove's density, 7 levels; vibrato, none .. a lot |
 | KNOB 3 | BOUNCE in DRUMS and while the beat plays, SPACE otherwise | straight .. a 2 : 1 shuffle; dry .. reverb and delay |
-| KNOB 4 | PATTERN in DRUMS while the beat plays, SQUISH in DRUMS and in SYNTH while the beat plays, LENGTH in SYNTH with the beat off | the click track's rhythm: STEADY, ROCK, LATIN, FOLK, BREAK; the drums: woody and short .. round and rubbery; the notes' decay and release |
+| KNOB 4 | the KITS in DRUMS while the beat plays (also on SOUND), SQUISH in DRUMS with it off and in SYNTH while the beat plays, LENGTH in SYNTH with the beat off | VINTAGE, LATIN, 808, JAZZ, JUNGLE, DARBUKA, TOYBOX; the drums: woody and short .. round and rubbery; the notes' decay and release |
 | MASTER | volume | |
 | EDIT | TALK | a key says its letter (A .. Z, the 27th "yay") in a synthesized voice and shows it big; lit when so |
 | GLO | STRUM | the white keys are the strings of the pet's chord harp: each press plucks the chord tone nearest the key's own pitch, so a finger running across the keys strums it upward; lit when so |
@@ -114,15 +114,17 @@ the beat does.
 **BEAT.** From its first step the moment PLAY is pressed; the clock is never restarted by a mode or pet change. In
 SYNTH it is a two-bar groove per pet: BUSY's lowest level is the anchor (kick and backbeat), each level adds hits
 and removes none, and a change waits for the next beat. In DRUMS it is a click track instead — a metronome, not a
-groove: one voice (KNOB 2: METRONOME, BEEP, CLAVE, COWBELL, RIM — fixed sounds of their own, centred and untouched
-by SQUISH) playing a rhythm (KNOB 4 while the beat plays: STEADY's quarters with the bar's first accented an octave
-up, ROCK's eighths with the backbeat accented, LATIN's son clave, FOLK's low-high boom-chick), or BREAK, the
-octopus's own groove at full density. A voice or pattern change waits for the next beat. While the beat plays, the
-four KNOBs are its controls (the table above); with the beat off they are the sound's again.
+groove: one voice (KNOB 2 with the beat off: METRONOME, BEEP, CLAVE, COWBELL, RIM — fixed sounds of their own,
+centred and untouched by SQUISH) playing a rhythm (KNOB 2 while the beat plays: STEADY's quarters with the bar's
+first accented an octave up, ROCK's eighths with the backbeat accented, LATIN's son clave, FOLK's low-high
+boom-chick), or BREAK, the octopus's own groove at full density, on the kit KNOB 4 selects while the beat plays
+(VINTAGE .. TOYBOX, also on SOUND). A voice or pattern change waits for the next beat; kit and SQUISH changes are
+heard at once. While the beat plays, the four KNOBs are its controls (the table above); with the beat off they are
+the sound's again.
 
 **Pets and sounds.** Each pet has a drum kit and a groove: Monkey the LATIN kit, Cat the VINTAGE (rhythm box) kit,
 Dog the 808 kit, Llama the JAZZ kit, Frog the JUNGLE kit, Owl the VINTAGE kit, Turtle the JAZZ kit; Octopus takes
-any of the seven kits on SOUND, and its beat is the click track above (BREAK is its old groove). The synth's
+any of the seven kits on SOUND or on KNOB 4 while the beat plays, and its beat is the click track above (BREAK is its old groove). The synth's
 sound is one of a bank of 36 (`tools/gen_pm_patches.py`), nine
 groups of four — nine pets, each playing only its own four (the SOUND knob wraps within the group):
 Monkey a
@@ -136,8 +138,8 @@ through its own four, round and round; a pet change and HOME go to the pet's own
 KNOBs are the sound's: TONE is one knob per sound with its own recipe of FM6's bounded macros (modulator level,
 ratio and envelope, feedback, detune spread, decay and release), so at either end the sound is still the sound;
 WOBBLE adds vibrato; SPACE moves the reverb around the pet's own and adds a delay past the middle; LENGTH shortens
-or lengthens every note. While the beat plays, the four KNOBs are the backing's — in DRUMS the click track's
-(SPEED, CLICK, BOUNCE, PATTERN), in SYNTH the groove's (SPEED, BUSY, BOUNCE, SQUISH; the groove and the song's bass
+or lengthens every note. While the beat plays, the four KNOBs are the backing's — in DRUMS (SPEED, PATTERN, BOUNCE,
+the KITS on KNOB 4), in SYNTH the groove's (SPEED, BUSY, BOUNCE, SQUISH; the groove and the song's bass
 keep playing) — and with the beat off they are the sound's again (TONE, WOBBLE, SPACE, LENGTH; in DRUMS SPEED,
 CLICK, BOUNCE, SQUISH; in TUNE KNOB 1 is SPEED), the BUSY/SQUISH/CLICK/PATTERN settings kept.
 
@@ -246,7 +248,7 @@ upstream DSP file was edited for it.
   then silence; the heaviest load. After each: no voice sounding, no input event lost, no sample at full scale,
   last second silent. The backing takes the four KNOBs while PLAY is on (`pm_beatknobs.txt`: in SYNTH+beat K1/K2/K4
   are tempo/BUSY/SQUISH with WOBBLE/LENGTH untouched, beat off they are WOBBLE/LENGTH again with BUSY/SQUISH kept,
-  in DRUMS+beat K2/K4 are the click voice/PATTERN). Upstream's `tools/emu/wavclicks.py` finds no jump above half scale and no dropped block in
+  in DRUMS+beat K2/K4 are the PATTERN/KITS). Upstream's `tools/emu/wavclicks.py` finds no jump above half scale and no dropped block in
   any of the four recordings (its third check, "clicks", fires on every drum attack and is not used).
 - **Upstream's own emulator suite** (`sh tools/emu/test.sh`, ChoralRoot) still passes in this tree.
 

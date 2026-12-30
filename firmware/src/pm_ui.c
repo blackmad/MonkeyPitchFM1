@@ -1472,8 +1472,7 @@ static void pm_ui_init(void)
     pu.a_vs = 256;
     pu.seed = 12345u;
     pm_world(pu.s_world);
-    pu.title_on = 1;                              /* power-on greets with the pet's name too */
-    pu.name_due = (fm1_ms + 1200u) | 1u;          /* .. and says it, once the name has shown */
+    pu.title_on = 1;                              /* power-on shows the pet's name on the screen, silently */
     pu.title_t0 = pu.hello_t = pu.awake_t = fm1_ms;
     pm_dirty_all();
 }

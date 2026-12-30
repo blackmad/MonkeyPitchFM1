@@ -74,7 +74,7 @@ MONKEY, CAT, DOG, LLAMA, HELLO, BYE) are 6.7 KB in `firmware/src/pm_speech_data.
 of an FM voice and goes into the mix dry (no reverb: a word in a room is harder to make out). The toys' frames
 were 25 ms; at half that the consonants of a short word stay apart from its vowels, and the words are spoken
 slower than the letters (`--word-rate`). The same voice says the pet's name when a pet is chosen (a quarter
-second after the turning stops) and at power-on. A new word is a line in the tool's `WORDS`; `--pitch`, `--bend`
+second after the turning stops); power-on stays silent — the name only shows on the screen. A new word is a line in the tool's `WORDS`; `--pitch`, `--bend`
 (how much of the spoken rise and fall is kept) and `--preemph` (brightness) change the voice; `--src DIR` takes
 your own recordings instead. `tests/pm_speech_test.c` renders every word on the host to `build/host/pm_speech.wav`
 (bounded, ending in silence, no step when one word cuts another, any bits at all a word that ends).

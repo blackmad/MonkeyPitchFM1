@@ -13,7 +13,7 @@
 - **Repo**: `blackmad/MonkeyPitchFM1` (expanded fork of `Quixotic7/PurpleMonkeyFM1`, GPL-3.0-only)
 - **Package identity**: `FM-1_92742` (`monkeypitch-<ver>.fwsc`, version `"MonkeyPitch <ver>"`)
 - **CI / Firmware Hub**: `.github/workflows/release.yml` calls `zvenson/fm1-build/.github/workflows/build.yml@v2` (signed SLSA provenance attestations for `thefirmwarehub.com`) and dispatches `.github/workflows/pages.yml` on `v*` tags.
-- **Local Python**: use `PYTHON=/usr/local/bin/python3` (has Pillow + numpy + fonttools).
+- **Local Python**: use `PYTHON=/usr/local/bin/python3` (has Pillow + numpy + fonttools + mido/python-rtmidi for the flasher).
 - **Art style**: match Cat (`rig-64-cat-v4`) and Dog (`rig-64-modular`) — flat muted storybook gouache colors, tufted/organic silhouettes, close-set small eyes, dainty mouths, no bright pink blush circles or plastic gradients (`tools/rig_art_lib.py`).
 
 ## Verification Commands
@@ -25,3 +25,16 @@ node web/test_pm_installer.mjs
 PYTHON=/usr/local/bin/python3 ./build.sh
 /usr/local/bin/python3 web/make_site.py build/monkeypitch.fwsc <ver> build/site
 ```
+
+## Flashing the FM-1 (USB-MIDI)
+Flasher: `tools/fm1_install.py` over **USB-MIDI** (mido + python-rtmidi). The unit shows up as a MIDI port named **"Felucca"** (auto-detected; `--port NAME` to pick one). While the running firmware answers, **no button gesture is needed** — the installer enters update mode itself over SysEx; the OCT- + OCT+ + HOME hold is only for an unresponsive unit (docs/INSTALL-COMPAT.md).
+
+```sh
+PYTHON=/usr/local/bin/python3 ./build.sh [--release X.Y]                   # build the package
+(cd build/release-X.Y && sha256sum -c SHA256SUMS)                         # verify a release package first (optional)
+/usr/local/bin/python3 tools/fm1_install.py --info                         # what is on the unit (read-only)
+/usr/local/bin/python3 tools/fm1_install.py build/monkeypitch.fwsc --yes    # flash (use build/monkeypitch-X.Y.fwsc for a release)
+/usr/local/bin/python3 tools/fm1_install.py --info                         # verify: FM-1_92742 [running] ... MonkeyPitch X.Y
+```
+
+Gotchas: a flash takes **minutes** (610 KB over USB-MIDI) — run it as a **background process** so no timeout kills it mid-write; a cut-off install resumes if the unit is left in update mode (`ota-FM-1_...`). The classifier allows installing over any running "MonkeyPitch ..." (even old `FM-1_938` dev builds → `FM-1_92742` packages) without `--force`; a refuse verdict means stop and ask a human, not `--force`. MonkeyPitch stores nothing on the unit, so no `--backup`. Exit codes: 3 not found, 4 connection lost, 5 timeout, 6 wrong identity after. Ask before flashing — it writes hardware.

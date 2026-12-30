@@ -41,6 +41,9 @@ expect led PLAY on
 expect sound
 wait 1200
 shot build/emu/pm/beat.ppm
+knob KNOB2 +3                          # SYNTH + beat: KNOB 2 is the groove's BUSY now
+wait 100
+shot build/emu/pm/busy.ppm
 # DRUMS over the beat: turn PET to Octopus (-2 from Cat: Cat -> Monkey -> Octopus)
 knob SELECT -2
 wait 60
@@ -52,9 +55,9 @@ wait 30
 shot build/emu/pm/drums.ppm
 wait 900
 btn F3 up
-knob KNOB2 +3
+knob KNOB2 +3                          # DRUMS + beat: KNOB 2 is the click track's voice
 wait 100
-shot build/emu/pm/busy.ppm
+shot build/emu/pm/click.ppm
 wait 1500
 # pets: Octopus -> Monkey -> Cat -> Dog -> Llama -> Monkey
 knob SELECT +3

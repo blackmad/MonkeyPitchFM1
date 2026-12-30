@@ -66,12 +66,23 @@ cpu() {   # cpu NAME LIMIT SCRIPT
 
 echo "the first slice (pm_slice.txt): Cat in SYNTH, a note, held keys, BEAT, DRUMS, BUSY, the pets"
 run slice tools/emu/scripts/pm_slice.txt
-for s in boot idle note hold beat drums busy dog llama monkey; do
+for s in boot idle note hold beat busy click drums dog llama monkey; do
     grep -q "^screenshot: $OUT/$s.ppm" "$OUT/slice.log" && [ -s "$OUT/$s.ppm" ] || bad "no screenshot $s.ppm"
 done
 sed -n '/^screenshot: .*hold.ppm/,/^screenshot: .*beat.ppm/p' "$OUT/slice.log" | grep 'pm: held' | tail -1 \
     | grep -q '(engine holds 0) phrase 0  synth voices 0 ' \
     && ok "slice: 6 s after the held keys' release: no note on, no synth voice" || bad "slice: a note outlived its keys"
+echo "the backing takes the four KNOBs while PLAY is on (pm_beatknobs.txt)"
+run beatknobs tools/emu/scripts/pm_beatknobs.txt
+grep -q 'mode synth pet cat .*beat 1 .*bpm 136 .*speed 8 busy 6 bounce 0 squish 2 .*wobble 0 .*length 0 ' "$OUT/beatknobs.log" \
+    && ok "beatknobs: SYNTH+beat: K1 tempo, K2 BUSY, K4 SQUISH (WOBBLE/LENGTH untouched)" \
+    || bad "beatknobs: SYNTH+beat mapping wrong (see $OUT/beatknobs.log)"
+grep -q 'beat 0 .*busy 6 .*squish 2 .*wobble 1 .*length 1 ' "$OUT/beatknobs.log" \
+    && ok "beatknobs: beat off: K2/K4 are WOBBLE/LENGTH again (BUSY/SQUISH kept)" \
+    || bad "beatknobs: beat-off mapping wrong (see $OUT/beatknobs.log)"
+grep -q 'mode drums pet octopus .*beat 1 .*click 1 .*pattern 1' "$OUT/beatknobs.log" \
+    && ok "beatknobs: DRUMS+beat: K2 CLICK voice, K4 PATTERN" \
+    || bad "beatknobs: DRUMS+beat mapping wrong (see $OUT/beatknobs.log)"
 [ "$(PM_EMU_MIDI=1 "$EMU" --headless --script tools/emu/scripts/pm_midi.txt --wav "$OUT/midi.wav" 2>&1 | tee "$OUT/midi.log" | grep -c '^expect .*: ok')" = 4 ] \
     && grep 'pm: held' "$OUT/midi.log" | tail -1 | grep -q 'notes-on 3 (engine holds 0) phrase 0  synth voices 0 drum voices 0' \
     && grep 'pm: drum' "$OUT/midi.log" | tail -1 | grep -q 'drum hits 2 ' \

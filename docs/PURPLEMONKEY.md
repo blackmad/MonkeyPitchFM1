@@ -37,10 +37,10 @@ ready at `build/purplemonkey.fwsc`; the owner deferred that flash.
 | LFO | TUNE | any key plays the next note of a nursery tune; lit when so. Pressed again: the next of the three tunes the pet has in this world |
 | PRESETS | SOUND | the synth's sound: a bank of 36, nine groups of four (nine pets; each pet plays only its own four — the SOUND knob wraps within the group); its name shows; HOME and a pet change go to the pet's own |
 | ALGORITHM | WORLD | the environment: night, sea, balloons, space, meadow, snow, canyon, candy, jungle, storm, spooky, circus, radio, round and round; neither HOME nor a pet change touches it |
-| KNOB 1 | SPEED in DRUMS and TUNE, TONE in SYNTH keys | 72 .. 136 BPM, 104 at HOME; the sound's own morph (soft .. bright, dry .. wide ..), 17 steps |
-| KNOB 2 | CLICK in DRUMS, WOBBLE in SYNTH | the click track's voice: METRONOME, BEEP, CLAVE, COWBELL, RIM, round and round; vibrato, none .. a lot |
-| KNOB 3 | BOUNCE in DRUMS, SPACE in SYNTH | straight .. a 2 : 1 shuffle; dry .. reverb and delay |
-| KNOB 4 | SQUISH in DRUMS (PATTERN while the beat plays), LENGTH in SYNTH | the drums: woody and short .. round and rubbery; the click track's rhythm: STEADY, ROCK, LATIN, FOLK, BREAK; the notes' decay and release |
+| KNOB 1 | SPEED in DRUMS, in TUNE and while the beat plays, TONE in SYNTH keys with the beat off | 72 .. 136 BPM, 104 at HOME; the sound's own morph (soft .. bright, dry .. wide ..), 17 steps |
+| KNOB 2 | CLICK in DRUMS, BUSY in SYNTH while the beat plays, WOBBLE otherwise | the click track's voice: METRONOME, BEEP, CLAVE, COWBELL, RIM, round and round; the groove's density, 7 levels; vibrato, none .. a lot |
+| KNOB 3 | BOUNCE in DRUMS and while the beat plays, SPACE otherwise | straight .. a 2 : 1 shuffle; dry .. reverb and delay |
+| KNOB 4 | PATTERN in DRUMS while the beat plays, SQUISH in DRUMS and in SYNTH while the beat plays, LENGTH in SYNTH with the beat off | the click track's rhythm: STEADY, ROCK, LATIN, FOLK, BREAK; the drums: woody and short .. round and rubbery; the notes' decay and release |
 | MASTER | volume | |
 | EDIT | TALK | a key says its letter (A .. Z, the 27th "yay") in a synthesized voice and shows it big; lit when so |
 | GLO | STRUM | the white keys are the strings of the pet's chord harp: each press plucks the chord tone nearest the key's own pitch, so a finger running across the keys strums it upward; lit when so |
@@ -117,7 +117,8 @@ and removes none, and a change waits for the next beat. In DRUMS it is a click t
 groove: one voice (KNOB 2: METRONOME, BEEP, CLAVE, COWBELL, RIM — fixed sounds of their own, centred and untouched
 by SQUISH) playing a rhythm (KNOB 4 while the beat plays: STEADY's quarters with the bar's first accented an octave
 up, ROCK's eighths with the backbeat accented, LATIN's son clave, FOLK's low-high boom-chick), or BREAK, the
-octopus's own groove at full density. A voice or pattern change waits for the next beat.
+octopus's own groove at full density. A voice or pattern change waits for the next beat. While the beat plays, the
+four KNOBs are its controls (the table above); with the beat off they are the sound's again.
 
 **Pets and sounds.** Each pet has a drum kit and a groove: Monkey the LATIN kit, Cat the VINTAGE (rhythm box) kit,
 Dog the 808 kit, Llama the JAZZ kit, Frog the JUNGLE kit, Owl the VINTAGE kit, Turtle the JAZZ kit; Octopus takes
@@ -135,8 +136,10 @@ through its own four, round and round; a pet change and HOME go to the pet's own
 KNOBs are the sound's: TONE is one knob per sound with its own recipe of FM6's bounded macros (modulator level,
 ratio and envelope, feedback, detune spread, decay and release), so at either end the sound is still the sound;
 WOBBLE adds vibrato; SPACE moves the reverb around the pet's own and adds a delay past the middle; LENGTH shortens
-or lengthens every note. In DRUMS the four KNOBs are the beat's and the drums': SPEED, CLICK, BOUNCE, and SQUISH —
-or PATTERN in SQUISH's place while the beat plays.
+or lengthens every note. While the beat plays, the four KNOBs are the backing's — in DRUMS the click track's
+(SPEED, CLICK, BOUNCE, PATTERN), in SYNTH the groove's (SPEED, BUSY, BOUNCE, SQUISH; the groove and the song's bass
+keep playing) — and with the beat off they are the sound's again (TONE, WOBBLE, SPACE, LENGTH; in DRUMS SPEED,
+CLICK, BOUNCE, SQUISH; in TUNE KNOB 1 is SPEED), the BUSY/SQUISH/CLICK/PATTERN settings kept.
 
 **Worlds (ALGORITHM).** Thirteen environments, round and round, each the pet's: NIGHT (hills, a moon and stars,
 fireflies; a note is a bubble), SEA (a sandy floor, seaweed swaying, fish crossing; a note an air bubble),
@@ -241,7 +244,9 @@ upstream DSP file was edited for it.
   the first slice end to end with LED expectations and ten screenshots; all 27 keys in both modes with the beat off
   (each must light its LED and produce sound) and on; 60 s of scripted random playing on every key, button and knob,
   then silence; the heaviest load. After each: no voice sounding, no input event lost, no sample at full scale,
-  last second silent. Upstream's `tools/emu/wavclicks.py` finds no jump above half scale and no dropped block in
+  last second silent. The backing takes the four KNOBs while PLAY is on (`pm_beatknobs.txt`: in SYNTH+beat K1/K2/K4
+  are tempo/BUSY/SQUISH with WOBBLE/LENGTH untouched, beat off they are WOBBLE/LENGTH again with BUSY/SQUISH kept,
+  in DRUMS+beat K2/K4 are the click voice/PATTERN). Upstream's `tools/emu/wavclicks.py` finds no jump above half scale and no dropped block in
   any of the four recordings (its third check, "clicks", fires on every drum attack and is not used).
 - **Upstream's own emulator suite** (`sh tools/emu/test.sh`, ChoralRoot) still passes in this tree.
 

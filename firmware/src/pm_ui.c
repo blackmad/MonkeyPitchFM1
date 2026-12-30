@@ -1339,14 +1339,17 @@ static void pm_knob_turn(uint32_t id, int32_t d)
 
 static void pm_ui_input(void)
 {
-    static const uint8_t ENC_KNOB[4][NE] = {   /* by mode: the four KNOBs are the beat's in DRUMS, the sound's in SYNTH
-                                                * (in TUNE, KNOB 1 is SPEED: the tune's pace while a key is held);
-                                                * in DRUMS with the beat on, KNOB 4 is the click track's PATTERN
-                                                * instead of SQUISH */
+    static const uint8_t ENC_KNOB[5][NE] = {   /* the four KNOBs: the sound's with the beat off (in TUNE, KNOB 1 is
+                                                * SPEED: the tune's pace while a key is held). While the beat plays
+                                                * they are the backing's — in DRUMS the click track's (KNOB 2 its
+                                                * voice, KNOB 4 its PATTERN); in SYNTH the groove's (KNOB 2 its BUSY
+                                                * density, KNOB 4 its SQUISH; the groove and the song's bass keep
+                                                * playing) */
         [PM_SYNTH] = {[EN_PRESET] = PM_K_SOUND, [EN_ALGO] = PM_K_WORLD, [EN_K1] = PM_K_TONE, [EN_K2] = PM_K_WOBBLE, [EN_K3] = PM_K_SPACE, [EN_K4] = PM_K_LENGTH},
         [PM_DRUMS] = {[EN_PRESET] = PM_K_SOUND, [EN_ALGO] = PM_K_WORLD, [EN_K1] = PM_K_SPEED, [EN_K2] = PM_K_CLICK, [EN_K3] = PM_K_BOUNCE, [EN_K4] = PM_K_SQUISH},
         [2] = {[EN_PRESET] = PM_K_SOUND, [EN_ALGO] = PM_K_WORLD, [EN_K1] = PM_K_SPEED, [EN_K2] = PM_K_WOBBLE, [EN_K3] = PM_K_SPACE, [EN_K4] = PM_K_LENGTH},
-        [3] = {[EN_PRESET] = PM_K_SOUND, [EN_ALGO] = PM_K_WORLD, [EN_K1] = PM_K_SPEED, [EN_K2] = PM_K_CLICK, [EN_K3] = PM_K_BOUNCE, [EN_K4] = PM_K_PATTERN}};
+        [3] = {[EN_PRESET] = PM_K_SOUND, [EN_ALGO] = PM_K_WORLD, [EN_K1] = PM_K_SPEED, [EN_K2] = PM_K_CLICK, [EN_K3] = PM_K_BOUNCE, [EN_K4] = PM_K_PATTERN},
+        [4] = {[EN_PRESET] = PM_K_SOUND, [EN_ALGO] = PM_K_WORLD, [EN_K1] = PM_K_SPEED, [EN_K2] = PM_K_BUSY, [EN_K3] = PM_K_BOUNCE, [EN_K4] = PM_K_SQUISH}};
     uint32_t pe = fm1_input_edges(0), now, k;
     int32_t d;
     pu.pend_down |= fm1_input_note_edges() & ((1u << PM_NKEY) - 1u);
@@ -1408,7 +1411,9 @@ static void pm_ui_input(void)
         }
     }
     for (k = EN_ALGO; k < NE; k++)
-        pm_knob_turn(ENC_KNOB[pu.mode == PM_DRUMS ? (pu.beat ? 3 : PM_DRUMS) : pu.style == PM_ST_TUNE ? 2 : PM_SYNTH][k], panel_enc(k));
+        pm_knob_turn(ENC_KNOB[pu.beat ? (pu.mode == PM_DRUMS ? 3 : 4)
+                                     : (pu.mode == PM_DRUMS ? PM_DRUMS : pu.style == PM_ST_TUNE ? 2 : PM_SYNTH)][k],
+                     panel_enc(k));
 }
 
 /* ------------------------------------------------------------ the frame --- */

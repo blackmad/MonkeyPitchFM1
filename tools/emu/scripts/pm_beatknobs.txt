@@ -1,0 +1,27 @@
+# the backing takes the four KNOBs while PLAY is on (tools/emu/test_pm.sh greps the dumps):
+# in SYNTH (Cat) K1 tempo, K2 the groove's BUSY density, K3 swing, K4 its SQUISH — the groove and the
+# song's bass keep playing; with the beat off the knobs are the sound's again (WOBBLE/LENGTH), and the
+# BUSY/SQUISH values are kept. In DRUMS (Octopus) K2 is the click voice and K4 the pattern while the beat plays.
+wait 400
+btn PLAY
+wait 300
+expect led PLAY on
+knob KNOB2 +4                          # SYNTH+beat: BUSY 2 -> 6 (not WOBBLE)
+knob KNOB4 +2                          # SQUISH 0 -> 2 (not LENGTH)
+knob KNOB1 +8                          # SPEED 0 -> 8: 136 BPM
+wait 400
+dump                                   # beat 1, bpm 136, speed 8 busy 6 squish 2, wobble 0 length 0
+btn PLAY                               # beat off: the knobs are the sound's again
+wait 300
+knob KNOB2 +1                          # WOBBLE 0 -> 1 (BUSY stays 6)
+knob KNOB4 +1                          # LENGTH 0 -> 1 (SQUISH stays 2)
+wait 300
+dump                                   # beat 0, busy 6 squish 2, wobble 1 length 1
+knob SELECT +8                         # Cat -> Octopus (DRUMS)
+wait 300
+btn PLAY                               # beat on in DRUMS
+wait 300
+knob KNOB2 +1                          # CLICK 0 -> 1 (metronome -> beep)
+knob KNOB4 +1                          # PATTERN 0 -> 1 (steady -> rock)
+wait 400
+dump                                   # mode drums, beat 1, click 1 pattern 1

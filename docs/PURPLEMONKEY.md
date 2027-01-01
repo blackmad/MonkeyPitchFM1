@@ -58,8 +58,10 @@ held for half a second open a bass
 an octave under the lowest held note (the bloom: a drone under the fingers that stays until the keys go and does
 not chase them); nothing plays itself over the held notes. When the playing stops for two seconds, the pet sings
 back what it just heard — the last phrase, softly, with its own timing (the repeat; it yields at once to any new
-press, and sings once) — or, while the beat plays, on the grid: the phrase starts on the next sixteenth and each
-note sounds on its nearest sixteenth, riding the clock (BOUNCE's swing included). At most five notes sound from
+press, and sings once) — or, while the beat plays, on the grid: a phrase played with the beat on starts on the
+same beat of the bar it was played on (the next boundary at that position, within one bar) and keeps its exact
+grid rhythm, riding the clock (BOUNCE's swing included); a phrase played with the beat off starts on the next
+sixteenth, each note snapped to its nearest. At most five notes sound from
 held keys (a sixth releases the oldest; its key stays
 lit); each further note is a little softer. Five keys and the bass are six of the eight FM6 voices.
 
@@ -244,8 +246,9 @@ upstream DSP file was edited for it.
 
 - **Engine** (`tests/pm_engine_test.c`, built with `-Werror` and the address / undefined sanitizers; 452,419 checks):
   every key gives a note or hit on the press; notes are pentatonic and in range; six-note bound; softer with more
-  notes; the bloom opens only its bass; the repeat fires after the pause, keeps the phrase's timing (on the grid,
-  snapped to sixteenths, while the beat plays), sings once and
+  notes; the bloom opens only its bass; the repeat fires after the pause, keeps the phrase's timing (on the grid
+  while the beat plays: the same beat of the bar it was played on, its exact grid rhythm kept; a phrase played
+  with the beat off snaps to the nearest sixteenths), sings once and
   yields to a press; a press within 50 ms before a sixteenth waits for it while the beat plays, the rest sound at
   once; drum repeats only on their lane's steps; at most five hits and one per
   sound in a step; BEAT starts on its first kick; the step sequence is unbroken through 40 mode changes and 30 pet

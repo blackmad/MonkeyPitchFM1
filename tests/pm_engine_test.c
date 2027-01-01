@@ -774,6 +774,53 @@ static void test_gridrep(void)
     pm_set_beat(&pm, 0);
 }
 
+static void test_gridphase(void)
+{
+    uint32_t i, k, n0, g0, g1, reps = 0, first = 0, second = 0;
+    printf("beat on: the repeat starts on the same beat of the bar the phrase was played on, keeping its grid rhythm\n");
+    reset();
+    pm_set_knob(&pm, PM_K_SPEED, -8);           /* 72 BPM: a sixteenth = 208 ms */
+    pm_set_beat(&pm, 1);
+    while (pm.step != 5u)                       /* the first tap on step 5 of the pattern, just after its boundary */
+        pm_tick(&pm, 32);
+    g0 = pm.n_step;
+    pm_key(&pm, 3, 1); run_ms(60); pm_key(&pm, 3, 0);
+    while (pm.n_step < g0 + 3u)                 /* the second tap three sixteenths later */
+        pm_tick(&pm, 32);
+    g1 = pm.n_step;
+    pm_key(&pm, 9, 1); run_ms(60); pm_key(&pm, 9, 0);
+    CHECK(pm.rep[0].gstep == g0 && pm.rep[1].gstep == g1, "the taps recorded grid steps %u/%u, not %u/%u",
+          pm.rep[0].gstep, pm.rep[1].gstep, g0, g1);
+    n0 = on_n;
+    for (i = 0; i < 400u && !pm.rep_playing; i++)
+        run_ms(10);
+    CHECK(pm.rep_playing && pm.rep_grid, "the repeat did not start on the grid");
+    for (i = 0; i < 1200u && reps < 2u; i++) {  /* the aligned start can wait up to one bar; then the phrase */
+        run_ms(10);
+        for (k = n0; k < on_n; k++)
+            if (on_vel[k] == PM_REP_VEL) {
+                if (reps == 0u)
+                    first = on_step[k];
+                else if (reps == 1u)
+                    second = on_step[k];
+                reps++;
+            }
+        n0 = on_n;
+    }
+    CHECK(reps == 2u, "the repeat played %u notes (two taps)", reps);
+    if (reps >= 1u)
+        CHECK(first % (PM_NSTEP / 2u) == g0 % (PM_NSTEP / 2u),
+              "the repeat started on beat %u of the bar, not the phrase's beat %u",
+              first % (PM_NSTEP / 2u), g0 % (PM_NSTEP / 2u));
+    if (reps == 2u)
+        CHECK(second - first == g1 - g0, "the phrase's grid rhythm changed: played %u sixteenths apart, sang %u",
+              g1 - g0, second - first);
+    run_ms(2000);
+    CHECK(!pm.rep_playing && !sounding[pm_key_note(&pm, 3)] && !sounding[pm_key_note(&pm, 9)],
+          "the repeat did not finish cleanly");
+    pm_set_beat(&pm, 0);
+}
+
 static void test_knobs(void)
 {
     uint32_t i;
@@ -1003,6 +1050,7 @@ int main(void)
     test_grooves();
     test_quant();
     test_gridrep();
+    test_gridphase();
     test_knobs();
     test_transitions();
     test_mash();

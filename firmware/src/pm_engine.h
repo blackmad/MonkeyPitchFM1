@@ -10,8 +10,10 @@
  *          PM_PHRASE_MS open a bass an octave under the lowest held note (the bloom: a drone under the fingers,
  *          nothing plays itself over them). When the playing stops for PM_REPEAT_WAIT the pet sings back what it
  *          just heard, softly (the repeat: it yields at once to any new press, and sings once) — with the phrase's
- *          own timing, or, with the beat on, on the grid: the phrase starts on the next sixteenth and each note
- *          sounds on its nearest sixteenth, riding the step clock (BOUNCE's swing included).
+ *          own timing, or, with the beat on, on the grid: a phrase played with the beat on starts on the same beat
+ *          of the bar it was played on (the next boundary at that position) and keeps its exact grid rhythm, riding
+ *          the step clock (BOUNCE's swing included); a phrase played with the beat off starts on the next sixteenth,
+ *          each note snapped to its nearest.
  *   SONG   with the beat on, a chord a bar goes round (PM_PROG: the pet's own four bars of I, IV, V, vi), and a
  *          bass note plays its root on beats 1 and 3: every key of the scale fits whatever bar it lands in
  *   STYLE  what the keys are in SYNTH (pm_set_style): KEYS as above; TUNE: any key plays the next note of a
@@ -54,6 +56,7 @@
 #define PM_REP_N 16u             /* the notes the repeat remembers (older ones drop out) */
 #define PM_REP_SPAN 8000u        /* ms: the phrase is only the last this long */
 #define PM_REP_VOICES 8u         /* the repeat's notes sounding at once (the oldest lets go for a newer) */
+#define PM_GSTEP_NONE 0xFFFFFFFFu /* a phrase note recorded with the beat off: no grid position */
 #define PM_NGROOVE 3u            /* the grooves each pet has (the PATTERN knob in SYNTH while the beat plays) */
 #define PM_QUANT_MS 50u          /* with the beat on, a press this close before a sixteenth waits for it */
 #define PM_QPEND 8u              /* presses waiting for the next sixteenth (the rest sound at once) */
@@ -111,9 +114,10 @@ typedef struct {
     void (*say)(void *ud, uint8_t word);                 /* TALK: a key's letter (0 .. 25 = A .. Z, 26 = yay); may be 0 */
 } pm_out_t;
 
-/* one note of the repeat's phrase: the key it came from (its release closes the entry), the note, and its
- * press and release in t_samples (the release clamped to a singable length) */
-typedef struct { uint8_t key, note; uint32_t on, off; } pm_rep_note_t;
+/* one note of the repeat's phrase: the key it came from (its release closes the entry), the note, its press
+ * and release in t_samples (the release clamped to a singable length), and the note's nearest sixteenth on the
+ * clock when it was played (PM_GSTEP_NONE: the beat was off — the repeat then snaps from the timings) */
+typedef struct { uint8_t key, note; uint32_t on, off, gstep; } pm_rep_note_t;
 
 /* a press waiting for the next sixteenth (the light snap): a synth key's note or a drum hit, fired by pm_step */
 typedef struct { uint8_t key, note, vel, lane; int8_t semi; uint8_t drum; } pm_qpend_t;
@@ -152,7 +156,8 @@ typedef struct {
     uint8_t rep_grid;            /* 1: riding the step clock (the beat was on at the start) */
     uint32_t rep_nstep0;         /* the n_step of the phrase's first grid step */
     uint32_t rep_step;           /* a straight sixteenth in samples at the start's tempo */
-    uint16_t rep_q[PM_REP_N];    /* each note's onset, in sixteenths from the phrase's first (nearest) */
+    uint16_t rep_q[PM_REP_N];    /* each note's onset in sixteenths from the phrase's first: the recorded grid
+                                  * offset, or the nearest sixteenth (a phrase played with the beat off) */
     uint8_t rep_snd[PM_REP_VOICES];       /* the repeat's sounding notes, oldest first */
     uint32_t rep_snd_off[PM_REP_VOICES];  /* .. their note-offs, in samples since the repeat began */
     /* presses waiting for the next sixteenth (the light snap while the beat plays), and the short notes of

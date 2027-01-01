@@ -559,7 +559,8 @@ static void pm_rep_drop0(pm_t *pm)     /* the phrase's oldest entry drops out (s
         pm->rep[j] = pm->rep[j + 1u];
     pm->rep_n--;
 }
-/* the phrase remembers a note (the repeat's record; the oldest drops out past the span or when full) */
+/* the phrase remembers a note (the repeat's record; the oldest drops out past the span or when full), with the
+ * note's nearest sixteenth on the clock while the beat plays — the repeat starts on the same beat of the bar */
 static void pm_rep_record(pm_t *pm, uint32_t key, uint32_t note, uint32_t on, uint32_t off)
 {
     while (pm->rep_n && on - pm->rep[0].on > PM_MS(PM_REP_SPAN))   /* only the last seconds */
@@ -570,6 +571,9 @@ static void pm_rep_record(pm_t *pm, uint32_t key, uint32_t note, uint32_t on, ui
     pm->rep[pm->rep_n].note = (uint8_t)note;
     pm->rep[pm->rep_n].on = on;
     pm->rep[pm->rep_n].off = off;
+    pm->rep[pm->rep_n].gstep = pm->beat
+        ? pm->n_step + (pm->pos * 2u >= pm_step_len(pm, pm->step) ? 1u : 0u)
+        : PM_GSTEP_NONE;
     pm->rep_n++;
 }
 static void pm_song_off(pm_t *pm)
@@ -1090,14 +1094,30 @@ void pm_tick(pm_t *pm, uint32_t n)
         pm->rep_i = 0;
         pm->rep_nsnd = 0;
         pm->rep_base = pm->rep[0].on;
-        if (pm->beat) {                         /* on the grid: the next sixteenth starts the phrase and each
-                                                 * note sounds on its nearest sixteenth, riding the step clock */
+        if (pm->beat) {                         /* on the grid: the phrase rides the step clock. Played with the
+                                                 * beat on, it starts on the same beat of the bar (the next boundary
+                                                 * at its first note's position, within one bar) and keeps its exact
+                                                 * grid rhythm; played with the beat off, the next sixteenth starts
+                                                 * it and each note snaps to its nearest sixteenth */
+            uint32_t d = 0;
+            int recorded = 1;
             pm->rep_grid = 1;
-            pm->rep_t0 = pm->t_samples + (pm_step_len(pm, pm->step) - pm->pos) / pm_bpm(pm);
-            pm->rep_nstep0 = pm->n_step + 1u;
             pm->rep_step = PM_STEP_UNITS / pm_bpm(pm);
             for (i = 0; i < pm->rep_n; i++)
-                pm->rep_q[i] = (uint16_t)((pm->rep[i].on - pm->rep_base + pm->rep_step / 2u) / pm->rep_step);
+                if (pm->rep[i].gstep == PM_GSTEP_NONE)
+                    recorded = 0;
+            if (recorded) {
+                uint32_t g0 = pm->rep[0].gstep;
+                d = (g0 - pm->n_step - 1u) & (PM_NSTEP / 2u - 1u);   /* forward to the same beat of the bar */
+                pm->rep_nstep0 = pm->n_step + 1u + d;
+                for (i = 0; i < pm->rep_n; i++)
+                    pm->rep_q[i] = (uint16_t)(pm->rep[i].gstep - g0);
+            } else {
+                pm->rep_nstep0 = pm->n_step + 1u;
+                for (i = 0; i < pm->rep_n; i++)
+                    pm->rep_q[i] = (uint16_t)((pm->rep[i].on - pm->rep_base + pm->rep_step / 2u) / pm->rep_step);
+            }
+            pm->rep_t0 = pm->t_samples + (pm_step_len(pm, pm->step) - pm->pos) / pm_bpm(pm) + d * pm->rep_step;
         } else {
             pm->rep_grid = 0;
             pm->rep_t0 = pm->t_samples;

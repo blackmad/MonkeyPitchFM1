@@ -777,7 +777,7 @@ static void test_gridrep(void)
 static void test_gridphase(void)
 {
     uint32_t i, k, n0, g0, g1, reps = 0, first = 0, second = 0;
-    printf("beat on: the repeat starts on the same beat of the bar the phrase was played on, keeping its grid rhythm\n");
+    printf("beat on: the repeat starts on the same beat of the pattern the phrase was played on, keeping its grid rhythm\n");
     reset();
     pm_set_knob(&pm, PM_K_SPEED, -8);           /* 72 BPM: a sixteenth = 208 ms */
     pm_set_beat(&pm, 1);
@@ -795,7 +795,7 @@ static void test_gridphase(void)
     for (i = 0; i < 400u && !pm.rep_playing; i++)
         run_ms(10);
     CHECK(pm.rep_playing && pm.rep_grid, "the repeat did not start on the grid");
-    for (i = 0; i < 1200u && reps < 2u; i++) {  /* the aligned start can wait up to one bar; then the phrase */
+    for (i = 0; i < 1600u && reps < 2u; i++) {  /* the aligned start can wait up to two bars; then the phrase */
         run_ms(10);
         for (k = n0; k < on_n; k++)
             if (on_vel[k] == PM_REP_VEL) {
@@ -809,9 +809,9 @@ static void test_gridphase(void)
     }
     CHECK(reps == 2u, "the repeat played %u notes (two taps)", reps);
     if (reps >= 1u)
-        CHECK(first % (PM_NSTEP / 2u) == g0 % (PM_NSTEP / 2u),
-              "the repeat started on beat %u of the bar, not the phrase's beat %u",
-              first % (PM_NSTEP / 2u), g0 % (PM_NSTEP / 2u));
+        CHECK(first % PM_NSTEP == g0 % PM_NSTEP,
+              "the repeat started on step %u of the pattern, not the phrase's step %u",
+              first % PM_NSTEP, g0 % PM_NSTEP);
     if (reps == 2u)
         CHECK(second - first == g1 - g0, "the phrase's grid rhythm changed: played %u sixteenths apart, sang %u",
               g1 - g0, second - first);

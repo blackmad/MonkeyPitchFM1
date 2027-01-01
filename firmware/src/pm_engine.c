@@ -1095,10 +1095,10 @@ void pm_tick(pm_t *pm, uint32_t n)
         pm->rep_nsnd = 0;
         pm->rep_base = pm->rep[0].on;
         if (pm->beat) {                         /* on the grid: the phrase rides the step clock. Played with the
-                                                 * beat on, it starts on the same beat of the bar (the next boundary
-                                                 * at its first note's position, within one bar) and keeps its exact
-                                                 * grid rhythm; played with the beat off, the next sixteenth starts
-                                                 * it and each note snaps to its nearest sixteenth */
+                                                 * beat on, it starts on the same beat of the two-bar pattern (the
+                                                 * next boundary at its first note's position, within two bars) and
+                                                 * keeps its exact grid rhythm; played with the beat off, the next
+                                                 * sixteenth starts it and each note snaps to its nearest sixteenth */
             uint32_t d = 0;
             int recorded = 1;
             pm->rep_grid = 1;
@@ -1108,7 +1108,7 @@ void pm_tick(pm_t *pm, uint32_t n)
                     recorded = 0;
             if (recorded) {
                 uint32_t g0 = pm->rep[0].gstep;
-                d = (g0 - pm->n_step - 1u) & (PM_NSTEP / 2u - 1u);   /* forward to the same beat of the bar */
+                d = (g0 - pm->n_step - 1u) & (PM_NSTEP - 1u);   /* forward to the same beat of the pattern */
                 pm->rep_nstep0 = pm->n_step + 1u + d;
                 for (i = 0; i < pm->rep_n; i++)
                     pm->rep_q[i] = (uint16_t)(pm->rep[i].gstep - g0);

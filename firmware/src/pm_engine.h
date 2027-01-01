@@ -11,9 +11,9 @@
  *          nothing plays itself over them). When the playing stops for PM_REPEAT_WAIT the pet sings back what it
  *          just heard, softly (the repeat: it yields at once to any new press, and sings once) — with the phrase's
  *          own timing, or, with the beat on, on the grid: a phrase played with the beat on starts on the same beat
- *          of the bar it was played on (the next boundary at that position) and keeps its exact grid rhythm, riding
- *          the step clock (BOUNCE's swing included); a phrase played with the beat off starts on the next sixteenth,
- *          each note snapped to its nearest.
+ *          of the two-bar pattern it was played on (the next boundary at that position, within two bars) and keeps
+ *          its exact grid rhythm, riding the step clock (BOUNCE's swing included); a phrase played with the beat
+ *          off starts on the next sixteenth, each note snapped to its nearest.
  *   SONG   with the beat on, a chord a bar goes round (PM_PROG: the pet's own four bars of I, IV, V, vi), and a
  *          bass note plays its root on beats 1 and 3: every key of the scale fits whatever bar it lands in
  *   STYLE  what the keys are in SYNTH (pm_set_style): KEYS as above; TUNE: any key plays the next note of a

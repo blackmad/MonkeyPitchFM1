@@ -41,7 +41,7 @@ expect led PLAY on
 expect sound
 wait 1200
 shot build/emu/pm/beat.ppm
-knob KNOB2 +3                          # SYNTH + beat: KNOB 2 is the groove's BUSY now
+knob KNOB4 +3                          # SYNTH + beat: KNOB 4 is the groove's BUSY now (KNOB 2 its PATTERN)
 wait 100
 shot build/emu/pm/busy.ppm
 # DRUMS over the beat: turn PET to Octopus (-2 from Cat: Cat -> Monkey -> Octopus)

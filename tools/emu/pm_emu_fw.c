@@ -227,20 +227,21 @@ void emu_fw_dump(void)
     for (c = 0; c < FM1_NCOL; c++)
         printf(" %02X/%02X", fm1_led[c], fm1_led_dim[c]);
     printf("  (lit/dim per column)\n");
-    printf("  pm: mode %s pet %s eng %u scale %u beat %u step %u bpm %u style %u knobs speed %d busy %d bounce %d squish %d sound %d tone %d wobble %d space %d length %d world %d click %d pattern %d\n",
+    printf("  pm: mode %s pet %s eng %u scale %u beat %u step %u bpm %u style %u knobs speed %d busy %d bounce %d squish %d sound %d tone %d wobble %d space %d length %d world %d click %d pattern %d groove %d\n",
            pm.mode == PM_DRUMS ? "drums" : "synth", PET[pm.pet % PM_NPET], (unsigned)trk[PM_PART].engine,
            (unsigned)pm.scale, (unsigned)pm.beat, (unsigned)pm.step,
            (unsigned)pm_bpm(&pm), (unsigned)pm.style, pm.knob[0], pm.knob[1], pm.knob[2], pm.knob[3], pm.knob[4], pm.knob[5], pm.knob[6], pm.knob[7], pm.knob[8], pm.knob[9],
-           pm.knob[PM_K_CLICK], pm.knob[PM_K_PATTERN]);
+           pm.knob[PM_K_CLICK], pm.knob[PM_K_PATTERN], pm.knob[PM_K_GROOVE]);
     {
         uint32_t i, sv = 0, dv = 0;
         for (i = 0; i < NVOICE; i++)
             sv += trk[PM_PART].v[i].active;
         for (i = 0; i < PM_NDRUM; i++)
             dv += pmd.on[i];
-        printf("  pm: held %07X voiced %07X notes-on %u (engine holds %u) phrase %u  synth voices %u drum voices %u\n",
+        printf("  pm: held %07X voiced %07X notes-on %u (engine holds %u) phrase %u  synth voices %u drum voices %u grid %u wait %u short %u\n",
                (unsigned)pm.held, (unsigned)pm.voiced, (unsigned)pm.n_note_on, (unsigned)pm_notes_on(&pm),
-               (unsigned)(pm.ph_bass | (pm.rep_playing ? 0x80u : 0u)), (unsigned)sv, (unsigned)dv);
+               (unsigned)(pm.ph_bass | (pm.rep_playing ? 0x80u : 0u)), (unsigned)sv, (unsigned)dv,
+               (unsigned)pm.rep_grid, (unsigned)pm.qp_n, (unsigned)pm.qoff_n);
     }
     printf("  pm: drum hits %u (voices taken %u) steps %u  events lost %u  ui: frames %u tiles %u (most in a frame %u)\n",
            (unsigned)pm.n_drum, (unsigned)pmd.steals, (unsigned)pm.n_step, (unsigned)pm_evq_lost, (unsigned)pu.frames,

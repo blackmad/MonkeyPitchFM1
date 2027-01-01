@@ -5,10 +5,13 @@
  * runs it in the audio ISR (pm_out.c: pm_tick at the top of every block); tests/pm_engine_test.c runs it on a host.
  *
  *   SYNTH  a key plays its note of a pentatonic scale (white keys rising, a black key the note of the white key left
- *          of it) at once. Two or more keys held for PM_PHRASE_MS open a bass an octave under the lowest held note
- *          (the bloom: a drone under the fingers, nothing plays itself over them). When the playing stops for
- *          PM_REPEAT_WAIT the pet sings back what it just heard, softly, with the phrase's own timing (the repeat:
- *          it yields at once to any new press, and sings once).
+ *          of it) at once — with the beat on, a press within PM_QUANT_MS before a sixteenth waits for that
+ *          sixteenth (a light snap to the grid; every other press sounds at once). Two or more keys held for
+ *          PM_PHRASE_MS open a bass an octave under the lowest held note (the bloom: a drone under the fingers,
+ *          nothing plays itself over them). When the playing stops for PM_REPEAT_WAIT the pet sings back what it
+ *          just heard, softly (the repeat: it yields at once to any new press, and sings once) — with the phrase's
+ *          own timing, or, with the beat on, on the grid: the phrase starts on the next sixteenth and each note
+ *          sounds on its nearest sixteenth, riding the step clock (BOUNCE's swing included).
  *   SONG   with the beat on, a chord a bar goes round (PM_PROG: the pet's own four bars of I, IV, V, vi), and a
  *          bass note plays its root on beats 1 and 3: every key of the scale fits whatever bar it lands in
  *   STYLE  what the keys are in SYNTH (pm_set_style): KEYS as above; TUNE: any key plays the next note of a
@@ -18,17 +21,18 @@
  *          letter (out->say: pm_speech.c), the last key "yay"; no notes. STRUM: the white keys are the strings
  *          of a chord harp — each press plucks the chord tone nearest the key's own pitch (pm_strum.c: the
  *          pet's own chord, voiced after FoMni), so a finger running across the keys strums it upward
- *   DRUMS  a key hits its sound of a small kit at once; held past PM_REPEAT_MS it repeats on the step clock with its
- *          lane's own rhythm (kick on the beats, snare on 2 and 4, hats between ..), so several held keys make a
- *          groove, not a roll
+ *   DRUMS  a key hits its sound of a small kit at once (the same light snap to the grid while the beat plays);
+ *          held past PM_REPEAT_MS it repeats on the step clock with its lane's own rhythm (kick on the beats,
+ *          snare on 2 and 4, hats between ..), so several held keys make a groove, not a roll
  *   BEAT   a backing on the same clock, in either mode; BOUNCE swings the clock, SPEED is its tempo. In SYNTH it
- *          is the pet's groove, BUSY picking how much of it plays; in DRUMS it is a click track — one voice
- *          (CLICK) playing a rhythm (PATTERN: STEADY, ROCK, LATIN, FOLK), or BREAK, the octopus's own groove at
- *          full density
+ *          is one of the pet's PM_NGROOVE grooves (the PATTERN knob picks the groove, BUSY how much of it plays);
+ *          in DRUMS it is a click track — one voice (CLICK) playing a rhythm (PATTERN: STEADY, ROCK, LATIN, FOLK),
+ *          or BREAK / DEEP / EIGHT, the octopus's three grooves at full density
  * Bounds: at most PM_MAX_HELD synth notes sound from the keys (plus the bloom's bass), the repeat sounds at most
  * PM_REP_VOICES notes at once and only while no key is held, a lane hits once a step whatever asks for it, at most
- * PM_STEP_HITS hits a step (the click track's one hit a step sits outside those caps); every counter saturates or
- * wraps safely. */
+ * PM_STEP_HITS hits a step (the click track's one hit a step sits outside those caps), at most PM_QPEND presses
+ * wait for the next sixteenth and at most PM_QOFF_MAX of their short notes sound at once; every counter saturates
+ * or wraps safely. */
 #ifndef PM_ENGINE_H
 #define PM_ENGINE_H
 #include <stdint.h>
@@ -50,15 +54,19 @@
 #define PM_REP_N 16u             /* the notes the repeat remembers (older ones drop out) */
 #define PM_REP_SPAN 8000u        /* ms: the phrase is only the last this long */
 #define PM_REP_VOICES 8u         /* the repeat's notes sounding at once (the oldest lets go for a newer) */
+#define PM_NGROOVE 3u            /* the grooves each pet has (the PATTERN knob in SYNTH while the beat plays) */
+#define PM_QUANT_MS 50u          /* with the beat on, a press this close before a sixteenth waits for it */
+#define PM_QPEND 8u              /* presses waiting for the next sixteenth (the rest sound at once) */
+#define PM_QOFF_MAX 2u           /* short notes of presses released before their sixteenth, sounding at once */
 
 enum { PM_SYNTH, PM_DRUMS };
 enum { PM_MONKEY, PM_CAT, PM_DOG, PM_LLAMA, PM_BIRD, PM_STORK, PM_FROG, PM_OWL, PM_TURTLE, PM_OCTOPUS, PM_NPET };   /* append only */
 #define PM_NKIT 7u                           /* synthesised drum kits (VINTAGE, LATIN, 808, JAZZ, JUNGLE, DARBUKA, TOYBOX) */
 /* the DRUMS backing track's click voices (pm_out.c's PM_CLICK_KIT, one fixed sound each, at the lanes of
- * pm_engine.c's PM_CLICK_LANE) and its patterns (pm_engine.c's PM_CLICK_STEPS; BREAK is no string: the octopus's
- * own groove) */
+ * pm_engine.c's PM_CLICK_LANE) and its patterns (pm_engine.c's PM_CLICK_STEPS; BREAK .. EIGHT are no strings:
+ * the octopus's own PM_NGROOVE grooves at full density) */
 enum { PM_CLICK_METRONOME, PM_CLICK_BEEP, PM_CLICK_CLAVE, PM_CLICK_COWBELL, PM_CLICK_RIM, PM_NCLICK };   /* append only */
-enum { PM_PAT_STEADY, PM_PAT_ROCK, PM_PAT_LATIN, PM_PAT_FOLK, PM_PAT_BREAK, PM_NPAT };                    /* append only */
+enum { PM_PAT_STEADY, PM_PAT_ROCK, PM_PAT_LATIN, PM_PAT_FOLK, PM_PAT_BREAK, PM_PAT_BREAK2, PM_PAT_BREAK3, PM_NPAT };   /* append only */
 #define pm_is_drum_pet(pet) (((pet) % PM_NPET) == PM_OCTOPUS)
 extern uint8_t pm_startup_pet;               /* the power-on pet (pm_ui.c picks it from ADC noise; pm_init reads it) */
 enum { PM_SRC_KEY, PM_SRC_REPEAT, PM_SRC_BEAT, PM_SRC_CLICK };      /* who asked for a drum hit (CLICK: the DRUMS
@@ -69,10 +77,11 @@ enum { PM_L_KICK, PM_L_SNARE, PM_L_CLAP, PM_L_CHH, PM_L_OHH, PM_L_TOMLO, PM_L_TO
 
 /* the knobs: detents within a bounded range, the middle of it the familiar setting (HOME). The four KNOBs are
  * SPEED, CLICK, BOUNCE and SQUISH in DRUMS (PATTERN in SQUISH's place while the beat plays) and TONE .. LENGTH in
- * SYNTH (the UI's map); SOUND (PRESETS) picks the preset, WORLD (ALGORITHM) the environment, both round and round
- * (wrap): their HOME is the pet's own, not PM_KNOB's def. CLICK and PATTERN wrap too */
+ * SYNTH (the UI's map; while the beat plays there: SPEED, the groove's PATTERN, BOUNCE and BUSY); SOUND (PRESETS)
+ * picks the preset, WORLD (ALGORITHM) the environment, both round and round (wrap): their HOME is the pet's own,
+ * not PM_KNOB's def. CLICK, PATTERN and GROOVE wrap too */
 enum { PM_K_SPEED, PM_K_BUSY, PM_K_BOUNCE, PM_K_SQUISH, PM_K_SOUND, PM_K_TONE, PM_K_WOBBLE, PM_K_SPACE, PM_K_LENGTH,
-       PM_K_WORLD, PM_K_CLICK, PM_K_PATTERN, PM_NKNOB };
+       PM_K_WORLD, PM_K_CLICK, PM_K_PATTERN, PM_K_GROOVE, PM_NKNOB };
 typedef struct { int8_t min, max, def, wrap; } pm_knob_t;
 extern const pm_knob_t PM_KNOB[PM_NKNOB];
 #define pm_preset_home(pet) (pm_is_drum_pet(pet) ? 0u : ((uint32_t)((pet) % PM_NPET) * 4u))
@@ -106,6 +115,9 @@ typedef struct {
  * press and release in t_samples (the release clamped to a singable length) */
 typedef struct { uint8_t key, note; uint32_t on, off; } pm_rep_note_t;
 
+/* a press waiting for the next sixteenth (the light snap): a synth key's note or a drum hit, fired by pm_step */
+typedef struct { uint8_t key, note, vel, lane; int8_t semi; uint8_t drum; } pm_qpend_t;
+
 typedef struct {
     const pm_out_t *out;
     void *ud;
@@ -120,21 +132,36 @@ typedef struct {
     /* the synth's notes */
     uint8_t cnt[128];            /* who sounds a note: keys, the bloom's bass and the repeat (off at 0) */
     uint32_t voiced;             /* bit k: key k's note is on */
+    uint32_t sounded;            /* bit k: key k's note_on has fired (a press waiting for the grid has not yet) */
     uint8_t knote[PM_NKEY];      /* the note each key pressed (pm_key_note at the press): a release or an
                                   * eviction lets go THAT note, even if the scale changed while held */
+    uint8_t snote[PM_NKEY];      /* the note key k actually has sounding (when sounded's bit is set) — knote can
+                                  * move on to a newer press while an older queued note still sounds */
     uint32_t multi_age;          /* samples with two or more keys held, saturating */
     uint8_t ph_bass;             /* the bass: the bloom's (the lowest held note an octave down, while the keys stay) or,
                                   * with the beat on, the song's (the bar's chord root on beats 1 and 3); 0 = none */
     uint8_t bass_song;           /* 1: ph_bass is the song's */
     uint8_t bar;                 /* bars since the beat began (the chord: PM_PROG[pet][bar % 4]) */
-    /* the repeat: what the keys played lately, sung back after PM_REPEAT_WAIT of quiet with its own timing */
+    /* the repeat: what the keys played lately, sung back after PM_REPEAT_WAIT of quiet — with its own timing,
+     * or on the step clock's grid while the beat plays */
     pm_rep_note_t rep[PM_REP_N]; /* the phrase, in played order (the oldest drops out) */
     uint8_t rep_n, rep_i;        /* how many are recorded, the next to sound */
     uint32_t rep_idle;           /* samples since the last press, and while no key is held (saturating) */
     uint8_t rep_playing, rep_nsnd;/* the repeat sounding; how many of its notes are on */
     uint32_t rep_t0, rep_base;   /* t_samples the repeat began; the phrase's first onset */
+    uint8_t rep_grid;            /* 1: riding the step clock (the beat was on at the start) */
+    uint32_t rep_nstep0;         /* the n_step of the phrase's first grid step */
+    uint32_t rep_step;           /* a straight sixteenth in samples at the start's tempo */
+    uint16_t rep_q[PM_REP_N];    /* each note's onset, in sixteenths from the phrase's first (nearest) */
     uint8_t rep_snd[PM_REP_VOICES];       /* the repeat's sounding notes, oldest first */
     uint32_t rep_snd_off[PM_REP_VOICES];  /* .. their note-offs, in samples since the repeat began */
+    /* presses waiting for the next sixteenth (the light snap while the beat plays), and the short notes of
+     * the ones released before their sixteenth came */
+    pm_qpend_t qp[PM_QPEND];
+    uint8_t qp_n;
+    uint8_t qoff_note[PM_QOFF_MAX];
+    uint32_t qoff_at[PM_QOFF_MAX];
+    uint8_t qoff_n;
     /* the tune (TUNE style) */
     uint8_t tune_i, tune_pos;    /* which of the pet's tunes, where in it */
     uint8_t song_note;           /* the tune note sounding, 0 = none */
@@ -146,6 +173,7 @@ typedef struct {
     uint8_t step;                /* 0..PM_NSTEP-1: the step sounding */
     uint8_t busy;                /* BUSY as the pattern plays it (taken at each beat) */
     uint8_t click, pat;          /* the click track's voice and pattern as they play (taken at each beat) */
+    uint8_t groove;              /* the pet's groove as it plays (taken at each beat) */
     uint8_t lane_rr[PM_NLANE];   /* a lane with several held keys: which plays next */
     /* what happened, for whoever looks (the UI's snapshot, the tests): counters that wrap */
     uint32_t n_note_on, n_note_off, n_drum, n_step, n_say;

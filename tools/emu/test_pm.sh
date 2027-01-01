@@ -74,11 +74,11 @@ sed -n '/^screenshot: .*hold.ppm/,/^screenshot: .*beat.ppm/p' "$OUT/slice.log" |
     && ok "slice: 6 s after the held keys' release: no note on, no synth voice" || bad "slice: a note outlived its keys"
 echo "the backing takes the four KNOBs while PLAY is on (pm_beatknobs.txt)"
 run beatknobs tools/emu/scripts/pm_beatknobs.txt
-grep -q 'mode synth pet cat .*beat 1 .*bpm 136 .*speed 8 busy 6 bounce 0 squish 2 .*wobble 0 .*length 0 ' "$OUT/beatknobs.log" \
-    && ok "beatknobs: SYNTH+beat: K1 tempo, K2 BUSY, K4 SQUISH (WOBBLE/LENGTH untouched)" \
+grep -q 'mode synth pet cat .*beat 1 .*bpm 136 .*speed 8 busy 6 bounce 0 squish 0 .*wobble 0 .*length 0 .*groove 1' "$OUT/beatknobs.log" \
+    && ok "beatknobs: SYNTH+beat: K1 tempo, K2 the groove's PATTERN, K4 BUSY (WOBBLE/LENGTH/SQUISH untouched)" \
     || bad "beatknobs: SYNTH+beat mapping wrong (see $OUT/beatknobs.log)"
-grep -q 'beat 0 .*busy 6 .*squish 2 .*wobble 1 .*length 1 ' "$OUT/beatknobs.log" \
-    && ok "beatknobs: beat off: K2/K4 are WOBBLE/LENGTH again (BUSY/SQUISH kept)" \
+grep -q 'beat 0 .*busy 6 .*squish 0 .*wobble 1 .*length 1 .*groove 1' "$OUT/beatknobs.log" \
+    && ok "beatknobs: beat off: K2/K4 are WOBBLE/LENGTH again (GROOVE/BUSY kept)" \
     || bad "beatknobs: beat-off mapping wrong (see $OUT/beatknobs.log)"
 grep -q 'mode drums pet octopus .*beat 1 .*sound 1 .*pattern 1' "$OUT/beatknobs.log" \
     && ok "beatknobs: DRUMS+beat: K2 PATTERN, K4 KITS" \

@@ -9,7 +9,9 @@
  *
  * Controls (the printed names): FX = DRUMS, SEL = SYNTH, PLAY = BEAT, HOME = the familiar sound and groove;
  * SELECT = PET, PRESETS = SOUND, ALGORITHM = WORLD, KNOB 1..4 = SPEED, BUSY, BOUNCE, SQUISH in DRUMS and TONE,
- * WOBBLE, SPACE, LENGTH in SYNTH; ENV = KEYS, LFO = TUNE, EDIT = TALK, GLO = STRUM (what the keys do in SYNTH);
+ * WOBBLE, SPACE, LENGTH in SYNTH (while the beat plays: SPEED, the groove's PATTERN, BOUNCE, BUSY in SYNTH;
+ * SPEED, the click PATTERN, BOUNCE, the KITS in DRUMS); ENV = KEYS, LFO = TUNE, EDIT = TALK, GLO = STRUM (what
+ * the keys do in SYNTH);
  * SEQ = 12-TONE chromatic toggle (dim = pentatonic/scale, lit = chromatic F3..G5). Every other button
  * does nothing here (OCT- + OCT+ held stays the platform's update entry, main.c). No menus, nothing to save.
  *
@@ -789,10 +791,24 @@ static void pm_pet_move(uint32_t now)
 }
 
 static const char *const PM_KNOB_NAME[PM_NKNOB] = {"SPEED", "BUSY", "BOUNCE", "SQUISH", "SOUND", "TONE", "WOBBLE", "SPACE", "LENGTH", "WORLD",
-                                                   "CLICK", "PATTERN"};
+                                                   "CLICK", "PATTERN", "PATTERN"};
 /* the DRUMS backing track's click voices and patterns (the engine's PM_CLICK_* / PM_PAT_*, in order) */
 static const char *const PM_CLICK_NAME[PM_NCLICK] = {"METRONOME", "BEEP", "CLAVE", "COWBELL", "RIM"};
-static const char *const PM_PAT_NAME[PM_NPAT] = {"STEADY", "ROCK", "LATIN", "FOLK", "BREAK"};
+static const char *const PM_PAT_NAME[PM_NPAT] = {"STEADY", "ROCK", "LATIN", "FOLK", "BREAK", "DEEP", "EIGHT"};
+/* each pet's three grooves (pm_engine.c's PM_PATTERN, in order; the octopus's double as the DRUMS PATTERN's
+ * BREAK .. EIGHT) */
+static const char *const PM_GROOVE_NAME[PM_NPET][PM_NGROOVE] = {
+    [PM_MONKEY]  = {"CLAVE", "BOUNCE", "CALL"},
+    [PM_CAT]     = {"NIGHT", "PURR", "POUNCE"},
+    [PM_DOG]     = {"CHIP", "WALKIES", "ZOOM"},
+    [PM_LLAMA]   = {"RIDE", "ORBIT", "SPIT"},
+    [PM_BIRD]    = {"TOYBOX", "CHIRP", "NEST"},
+    [PM_STORK]   = {"DARBUKA", "MAKAM", "ZILS"},
+    [PM_FROG]    = {"SWAMP", "LILY", "CROAK"},
+    [PM_OWL]     = {"LULLABY", "HOOT", "NIGHT"},
+    [PM_TURTLE]  = {"PLOD", "BRUSHES", "SWIM"},
+    [PM_OCTOPUS] = {"BREAK", "DEEP", "EIGHT"},
+};
 /* the planet's ring: 20 points round an ellipse (28 x 9) */
 static const int8_t PM_RING[20][2] = {{28, 0}, {27, 3}, {23, 5}, {17, 7}, {9, 9}, {0, 9}, {-9, 9}, {-17, 7}, {-23, 5}, {-27, 3},
                                        {-28, 0}, {-27, -3}, {-23, -5}, {-17, -7}, {-9, -9}, {0, -9}, {9, -9}, {17, -7}, {23, -5}, {27, -3}};
@@ -1235,6 +1251,8 @@ static void pm_scene_paint(int32_t x0, int32_t y0, int32_t w, int32_t h, uint32_
                 lbl = PM_CLICK_NAME[pu.knob[PM_K_CLICK] % PM_NCLICK];
             } else if (pu.gauge_id == PM_K_PATTERN) {
                 lbl = PM_PAT_NAME[pu.knob[PM_K_PATTERN] % PM_NPAT];
+            } else if (pu.gauge_id == PM_K_GROOVE) {
+                lbl = PM_GROOVE_NAME[pu.pet % PM_NPET][pu.knob[PM_K_GROOVE] % PM_NGROOVE];
             } else {
                 lbl = PM_KNOB_NAME[pu.gauge_id];
             }
@@ -1343,13 +1361,14 @@ static void pm_ui_input(void)
                                                 * SPEED: the tune's pace while a key is held). While the beat plays
                                                 * they are the backing's — in DRUMS: KNOB 2 the click PATTERN, KNOB 4
                                                 * the KITS (SOUND; the click voice stays on KNOB 2 with the beat off);
-                                                * in SYNTH the groove's (KNOB 2 its BUSY density, KNOB 4 its SQUISH;
-                                                * the groove and the song's bass keep playing) */
+                                                * in SYNTH the groove's (KNOB 2 its PATTERN — which of the pet's three
+                                                * grooves, KNOB 4 its BUSY density; the groove and the song's bass keep
+                                                * playing) */
         [PM_SYNTH] = {[EN_PRESET] = PM_K_SOUND, [EN_ALGO] = PM_K_WORLD, [EN_K1] = PM_K_TONE, [EN_K2] = PM_K_WOBBLE, [EN_K3] = PM_K_SPACE, [EN_K4] = PM_K_LENGTH},
         [PM_DRUMS] = {[EN_PRESET] = PM_K_SOUND, [EN_ALGO] = PM_K_WORLD, [EN_K1] = PM_K_SPEED, [EN_K2] = PM_K_CLICK, [EN_K3] = PM_K_BOUNCE, [EN_K4] = PM_K_SQUISH},
         [2] = {[EN_PRESET] = PM_K_SOUND, [EN_ALGO] = PM_K_WORLD, [EN_K1] = PM_K_SPEED, [EN_K2] = PM_K_WOBBLE, [EN_K3] = PM_K_SPACE, [EN_K4] = PM_K_LENGTH},
         [3] = {[EN_PRESET] = PM_K_SOUND, [EN_ALGO] = PM_K_WORLD, [EN_K1] = PM_K_SPEED, [EN_K2] = PM_K_PATTERN, [EN_K3] = PM_K_BOUNCE, [EN_K4] = PM_K_SOUND},
-        [4] = {[EN_PRESET] = PM_K_SOUND, [EN_ALGO] = PM_K_WORLD, [EN_K1] = PM_K_SPEED, [EN_K2] = PM_K_BUSY, [EN_K3] = PM_K_BOUNCE, [EN_K4] = PM_K_SQUISH}};
+        [4] = {[EN_PRESET] = PM_K_SOUND, [EN_ALGO] = PM_K_WORLD, [EN_K1] = PM_K_SPEED, [EN_K2] = PM_K_GROOVE, [EN_K3] = PM_K_BOUNCE, [EN_K4] = PM_K_BUSY}};
     uint32_t pe = fm1_input_edges(0), now, k;
     int32_t d;
     pu.pend_down |= fm1_input_note_edges() & ((1u << PM_NKEY) - 1u);

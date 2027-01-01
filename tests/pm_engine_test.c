@@ -10,6 +10,8 @@
 static int fails, checks;
 #define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("  FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
 
+static pm_t pm;                   /* the engine under test (declared here: the callbacks record against it) */
+
 /* what the engine sent */
 static int sounding[128];            /* 1: a note-on without its note-off yet */
 static uint32_t n_on, n_off, n_hit, hit_src[4], lane_n[PM_NLANE];
@@ -18,6 +20,7 @@ static uint8_t last_lane, last_vel;
 static int8_t last_semi;
 static uint32_t step_hits, step_hits_max, step_lane_mask, lane_twice;   /* per step: hits not from a key */
 static uint32_t n_click, step_clicks, click_twice;                     /* the click track: one hit a step, outside the caps */
+static uint32_t on_step[64], on_note[64], on_vel[64], on_n;             /* every note-on: the step, note, velocity */
 
 static void t_on(void *ud, uint8_t note, uint8_t vel)
 {
@@ -25,6 +28,12 @@ static void t_on(void *ud, uint8_t note, uint8_t vel)
     n_on++;
     sounding[note] = 1;
     last_vel = vel;
+    if (on_n < 64u) {
+        on_step[on_n] = pm.n_step;
+        on_note[on_n] = note;
+        on_vel[on_n] = vel;
+        on_n++;
+    }
 }
 static void t_off(void *ud, uint8_t note)
 {
@@ -58,13 +67,13 @@ static void t_drum(void *ud, uint8_t lane, int8_t semi, uint8_t vel, uint8_t src
 static uint32_t n_say; static uint8_t last_said;
 static void t_say(void *ud, uint8_t word) { (void)ud; n_say++; last_said = word; }
 static const pm_out_t OUT = {t_on, t_off, t_drum, t_say};
-static pm_t pm;
 
 static void reset(void)
 {
     memset(sounding, 0, sizeof sounding);
     n_on = n_off = n_hit = off_unsounded = step_hits = step_hits_max = step_lane_mask = lane_twice = 0;
     n_click = step_clicks = click_twice = 0;
+    on_n = 0;
     memset(hit_src, 0, sizeof hit_src);
     memset(lane_n, 0, sizeof lane_n);
     pm_init(&pm, &OUT, 0);
@@ -433,7 +442,7 @@ static void test_drum_keys(void)
 
 static void test_beat(void)
 {
-    uint32_t pet, b, a;
+    uint32_t pet, b, a, g;
     printf("beat: starts at once, keeps its phase, BUSY adds to the anchors\n");
     reset();
     pm_set_beat(&pm, 1);
@@ -464,28 +473,29 @@ static void test_beat(void)
     pm_key(&pm, 3, 1);
     pm_key(&pm, 3, 0);
     CHECK(n_on + n_hit > 0, "the keys do not play with the beat stopped");
-    /* per pet: the rows are two bars long; each BUSY level plays what the one below it does, and more */
-    for (pet = 0; pet < PM_NPET; pet++) {
-        uint32_t prev = 0, r;
-        for (r = 0; r < PM_ROWS; r++)
-            CHECK(strlen(PM_PATTERN[pet][r].steps) == PM_NSTEP, "pet %u row %u is not %u steps", pet, r, PM_NSTEP);
-        for (b = 0; b <= (uint32_t)PM_KNOB[PM_K_BUSY].max; b++) {
-            uint32_t n = 0, s;
-            for (s = 0; s < PM_NSTEP; s++)
-                for (r = 0; r < PM_ROWS; r++) {
-                    char c = PM_PATTERN[pet][r].steps[s];
-                    n += c >= '1' && c <= '9' && (uint32_t)(c - '0') <= b + 1u;
-                }
-            CHECK(n > prev, "pet %u: BUSY %u plays %u hits, the level below %u", pet, b, n, prev);
-            if (b == 0)
-                CHECK(n >= 6u, "pet %u: the quietest groove has %u hits", pet, n);
-            prev = n;
+    /* per pet, per groove: the rows are two bars long; each BUSY level plays what the one below it does, and more */
+    for (pet = 0; pet < PM_NPET; pet++)
+        for (g = 0; g < PM_NGROOVE; g++) {
+            uint32_t prev = 0, r;
+            for (r = 0; r < PM_ROWS; r++)
+                CHECK(strlen(PM_PATTERN[pet][g][r].steps) == PM_NSTEP, "pet %u groove %u row %u is not %u steps", pet, g, r, PM_NSTEP);
+            for (b = 0; b <= (uint32_t)PM_KNOB[PM_K_BUSY].max; b++) {
+                uint32_t n = 0, s;
+                for (s = 0; s < PM_NSTEP; s++)
+                    for (r = 0; r < PM_ROWS; r++) {
+                        char c = PM_PATTERN[pet][g][r].steps[s];
+                        n += c >= '1' && c <= '9' && (uint32_t)(c - '0') <= b + 1u;
+                    }
+                CHECK(n > prev, "pet %u groove %u: BUSY %u plays %u hits, the level below %u", pet, g, b, n, prev);
+                if (b == 0)
+                    CHECK(n >= 6u, "pet %u groove %u: the quietest groove has %u hits", pet, g, n);
+                prev = n;
+            }
+            {   /* the anchors: a kick on each bar's first beat at every level */
+                CHECK(PM_PATTERN[pet][g][0].lane == PM_L_KICK && PM_PATTERN[pet][g][0].steps[0] == '1' &&
+                      PM_PATTERN[pet][g][0].steps[16] == '1', "pet %u groove %u: no kick on the bar at level 1", pet, g);
+            }
         }
-        {   /* the anchors: a kick on each bar's first beat at every level */
-            CHECK(PM_PATTERN[pet][0].lane == PM_L_KICK && PM_PATTERN[pet][0].steps[0] == '1' &&
-                  PM_PATTERN[pet][0].steps[16] == '1', "pet %u: no kick on the bar at level 1", pet);
-        }
-    }
     /* BUSY waits for the beat */
     reset();
     pm_set_beat(&pm, 1);
@@ -496,9 +506,31 @@ static void test_beat(void)
     CHECK(pm.busy == 6, "BUSY was not taken at the beat");
 }
 
+/* the hits a groove plays over one 32-step pass at full density (BUSY 6 / BREAK), with the engine's per-step
+ * caps: a lane hits once a step, at most PM_STEP_HITS hits a step */
+static uint32_t groove_hits(uint32_t pet, uint32_t g)
+{
+    uint32_t want = 0, s, r;
+    for (s = 0; s < PM_NSTEP; s++) {
+        uint32_t fired = 0, nh = 0;
+        for (r = 0; r < PM_ROWS; r++) {
+            char c = PM_PATTERN[pet][g][r].steps[s];
+            uint32_t lane = PM_PATTERN[pet][g][r].lane;
+            if (c < '1' || c > '9' || (uint32_t)(c - '0') > 7u)
+                continue;
+            if (((fired >> lane) & 1u) || nh >= PM_STEP_HITS)
+                continue;
+            fired |= 1u << lane;
+            nh++;
+            want++;
+        }
+    }
+    return want;
+}
+
 static void test_click(void)
 {
-    uint32_t a, s, r;
+    uint32_t a, s, g;
     printf("drums: the beat is a click track — one voice playing the pattern's rhythm; BREAK is the old groove\n");
     for (s = 0; s < PM_NPAT; s++)               /* the pattern strings are two bars long */
         CHECK(strlen(PM_CLICK_STEPS[s]) == PM_NSTEP, "pattern %u is not %u steps", s, PM_NSTEP);
@@ -550,21 +582,21 @@ static void test_click(void)
             CHECK(acc == want[i][1], "pattern %u: %u accented clicks (want %u)", pats[i], acc, want[i][1]);
         }
     }
-    /* BREAK: the octopus's own groove at full density, as beat hits — and no clicks */
-    pm_set_knob(&pm, PM_K_PATTERN, PM_PAT_BREAK);
-    run_ms(600);
-    CHECK(pm.pat == PM_PAT_BREAK, "BREAK was not taken at the beat");
-    {
-        uint32_t s0 = pm.n_step, want = 0, c0 = n_click;
+    /* BREAK .. EIGHT: the octopus's three grooves at full density, as beat hits — and no clicks */
+    for (g = 0; g < PM_NGROOVE; g++) {
+        uint32_t s0, c0, want = groove_hits(PM_OCTOPUS, g);
+        pm_set_knob(&pm, PM_K_PATTERN, (int32_t)(PM_PAT_BREAK + g));
+        run_ms(600);
+        CHECK(pm.pat == PM_PAT_BREAK + g, "pattern BREAK+%u was not taken at the beat", g);
+        s0 = pm.n_step;
+        c0 = n_click;
         a = hit_src[PM_SRC_BEAT];
-        for (r = 0; r < PM_ROWS; r++)
-            for (s = 0; s < PM_NSTEP; s++)
-                want += PM_PATTERN[PM_OCTOPUS][r].steps[s] != '.';
+        step_hits = 0; step_lane_mask = 0; step_clicks = 0;
         while (pm.n_step - s0 < 32u)
-            run_ms(20);
-        CHECK(n_click == c0, "BREAK also clicked %u times", n_click - c0);
-        CHECK(hit_src[PM_SRC_BEAT] - a == want, "BREAK played %u hits in 32 steps (the whole groove: %u)",
-              hit_src[PM_SRC_BEAT] - a, want);
+            pm_tick(&pm, 32);
+        CHECK(n_click == c0, "BREAK+%u also clicked %u times", g, n_click - c0);
+        CHECK(hit_src[PM_SRC_BEAT] - a == want, "BREAK+%u played %u hits in 32 steps (the groove: %u)",
+              g, hit_src[PM_SRC_BEAT] - a, want);
     }
     /* the voice knob: each voice its own lane, and it wraps round */
     pm_set_knob(&pm, PM_K_PATTERN, PM_PAT_STEADY);
@@ -600,6 +632,146 @@ static void test_click(void)
     CHECK(pm.pat == PM_PAT_STEADY, "PATTERN changed inside a beat");
     run_ms(600);
     CHECK(pm.pat == PM_PAT_ROCK, "PATTERN was not taken at the beat");
+}
+
+static void test_grooves(void)
+{
+    uint32_t pet, g, a;
+    printf("beat: each pet has three grooves; SYNTH's PATTERN knob picks one, taken at the beat, and wraps\n");
+    reset();
+    pm_set_beat(&pm, 1);
+    CHECK(pm.groove == 0u, "the first groove at HOME");
+    pm_set_knob(&pm, PM_K_GROOVE, PM_NGROOVE);
+    CHECK(pm.knob[PM_K_GROOVE] == 0, "GROOVE did not wrap from %u to 0: %d", PM_NGROOVE, pm.knob[PM_K_GROOVE]);
+    pm_set_knob(&pm, PM_K_GROOVE, -1);
+    CHECK(pm.knob[PM_K_GROOVE] == (int32_t)PM_NGROOVE - 1, "GROOVE did not wrap below 0: %d", pm.knob[PM_K_GROOVE]);
+    pm_set_knob(&pm, PM_K_GROOVE, 0);
+    run_ms(160);                                 /* inside the first beat */
+    pm_set_knob(&pm, PM_K_GROOVE, 1);
+    CHECK(pm.groove == 0u, "GROOVE changed inside a beat");
+    run_ms(600);
+    CHECK(pm.groove == 1u, "GROOVE was not taken at the beat");
+    /* every synth pet, every groove: the hits over 32 steps are the table's (at full density) */
+    for (pet = 0; pet < PM_NPET; pet++) {
+        if (pm_is_drum_pet(pet))
+            continue;                            /* the octopus's grooves are its BREAK .. EIGHT (test_click) */
+        pm_set_pet(&pm, pet);
+        pm_set_knob(&pm, PM_K_BUSY, 6);
+        for (g = 0; g < PM_NGROOVE; g++) {
+            uint32_t s0, want = groove_hits(pet, g);
+            pm_set_knob(&pm, PM_K_GROOVE, (int32_t)g);
+            run_ms(600);
+            CHECK(pm.groove == g, "pet %u groove %u not taken at the beat", pet, g);
+            s0 = pm.n_step;
+            a = hit_src[PM_SRC_BEAT];
+            step_hits = 0; step_lane_mask = 0; step_clicks = 0;
+            while (pm.n_step - s0 < 32u)
+                pm_tick(&pm, 32);
+            CHECK(hit_src[PM_SRC_BEAT] - a == want, "pet %u groove %u played %u hits in 32 steps (the table: %u)",
+                  pet, g, hit_src[PM_SRC_BEAT] - a, want);
+        }
+    }
+    pm_set_beat(&pm, 0);
+}
+
+static void test_quant(void)
+{
+    uint32_t a, len;
+    printf("beat on: a press within 50 ms before a sixteenth waits for it; the rest sound at once\n");
+    reset();
+    pm_set_knob(&pm, PM_K_SPEED, -8);           /* 72 BPM: a sixteenth = 208 ms */
+    pm_set_beat(&pm, 1);
+    len = pm_step_len(&pm, pm.step);
+    pm.pos = 0;                                 /* just after a boundary: far from the next */
+    a = n_on;
+    pm_key(&pm, 3, 1);
+    CHECK(n_on == a + 1u && pm.qp_n == 0u, "a press far from the sixteenth did not sound at once");
+    pm_key(&pm, 3, 0);
+    pm.pos = len - PM_MS(30u) * pm_bpm(&pm);     /* 30 ms before the boundary: within the window */
+    a = n_on;
+    pm_key(&pm, 5, 1);
+    CHECK(n_on == a && pm.qp_n == 1u, "a press 30 ms before the sixteenth did not wait (%u on, %u queued)",
+          n_on - a, pm.qp_n);
+    a = n_on;
+    run_ms(40);                                 /* the boundary comes: the note sounds on it */
+    CHECK(n_on == a + 1u && pm.qp_n == 0u, "the waiting press did not sound on the sixteenth");
+    CHECK((pm.sounded >> 5u) & 1u, "the fired note is not marked sounded");
+    pm_key(&pm, 5, 0);
+    /* a tap released before its sixteenth still sounds on the grid, briefly */
+    len = pm_step_len(&pm, pm.step);
+    pm.pos = len - PM_MS(30u) * pm_bpm(&pm);
+    a = n_on;
+    pm_key(&pm, 7, 1);
+    CHECK(pm.qp_n == 1u, "the tap was not queued");
+    pm_key(&pm, 7, 0);                           /* released before the grid */
+    CHECK(n_on == a, "the released tap sounded before the grid");
+    a = n_on;
+    run_ms(40);
+    CHECK(n_on == a + 1u, "the released tap did not sound on the grid");
+    CHECK(pm.qoff_n == 1u, "the short note's off was not scheduled (%u)", pm.qoff_n);
+    run_ms(200);                                 /* PM_REP_MIN (120 ms) later: off */
+    CHECK(pm.qoff_n == 0u, "the short note did not end");
+    /* beat off: nothing waits */
+    pm_set_beat(&pm, 0);
+    a = n_on;
+    pm_key(&pm, 9, 1);
+    CHECK(n_on == a + 1u && pm.qp_n == 0u, "a press with the beat off waited");
+    pm_key(&pm, 9, 0);
+    /* DRUMS: a hit near the sixteenth waits too */
+    pm_set_pet(&pm, PM_OCTOPUS);
+    pm_set_beat(&pm, 1);
+    len = pm_step_len(&pm, pm.step);
+    pm.pos = len - PM_MS(30u) * pm_bpm(&pm);
+    a = n_hit;
+    pm_key(&pm, 0, 1);
+    CHECK(n_hit == a && pm.qp_n == 1u, "a drum hit near the sixteenth did not wait");
+    a = n_hit;
+    run_ms(40);
+    CHECK(n_hit == a + 1u, "the waiting drum hit did not fire on the sixteenth");
+    pm_key(&pm, 0, 0);
+    pm_set_beat(&pm, 0);
+    run_ms(300);
+    CHECK(nsounding() == 0 && pm.qp_n == 0u && pm.qoff_n == 0u, "something left sounding or waiting");
+}
+
+static void test_gridrep(void)
+{
+    uint32_t i, n0, reps = 0, first = 0, second = 0, k;
+    printf("beat on: the repeat sings back on the grid — the phrase starts on a sixteenth, notes snapped to sixteenths\n");
+    reset();
+    pm_set_knob(&pm, PM_K_SPEED, -8);           /* 72 BPM: a sixteenth = 208 ms */
+    pm_key(&pm, 3, 1); run_ms(60); pm_key(&pm, 3, 0);   /* two taps 300 ms apart, recorded free (beat off) */
+    run_ms(240);
+    pm_key(&pm, 9, 1); run_ms(60); pm_key(&pm, 9, 0);
+    pm_set_beat(&pm, 1);
+    n0 = on_n;
+    for (i = 0; i < 300u && !pm.rep_playing; i++)
+        run_ms(10);
+    CHECK(pm.rep_playing && pm.rep_grid, "the repeat did not start on the grid (playing %u grid %u)",
+          pm.rep_playing, pm.rep_grid);
+    run_ms(1500);                               /* the phrase sings (the song's bass plays too: filter by velocity) */
+    for (k = n0; k < on_n; k++)
+        if (on_vel[k] == PM_REP_VEL) {
+            if (reps == 0u) {
+                first = on_step[k];
+                CHECK(on_note[k] == pm_key_note(&pm, 3), "the first repeated note is %u, not key 3's %u",
+                      on_note[k], pm_key_note(&pm, 3));
+            } else if (reps == 1u) {
+                second = on_step[k];
+                CHECK(on_note[k] == pm_key_note(&pm, 9), "the second repeated note is %u, not key 9's %u",
+                      on_note[k], pm_key_note(&pm, 9));
+            }
+            reps++;
+        }
+    CHECK(reps == 2u, "the grid repeat played %u notes (two taps)", reps);
+    if (reps == 2u)
+        CHECK(second - first == 1u, "the taps 300 ms apart sang %u sixteenths apart (snapped to one)", second - first);
+    if (reps >= 1u)
+        CHECK(first == pm.rep_nstep0, "the phrase did not start on its first sixteenth (%u vs %u)", first, pm.rep_nstep0);
+    run_ms(2000);
+    CHECK(!pm.rep_playing && pm.rep_n == 0u, "the grid repeat did not finish");
+    CHECK(!sounding[pm_key_note(&pm, 3)] && !sounding[pm_key_note(&pm, 9)], "a repeat note left on");
+    pm_set_beat(&pm, 0);
 }
 
 static void test_knobs(void)
@@ -780,7 +952,8 @@ static void test_mash(void)
         run_ms(PM_REP_SPAN + 3000u);
         CHECK(nsounding() == 0 && pm_notes_on(&pm) == 0, "%u notes stuck after random playing", nsounding());
         CHECK(n_hit == a, "%u hits with nothing held and the beat off", n_hit - a);
-        CHECK(pm.held == 0 && pm.voiced == 0 && pm.norder == 0, "a key still held with every key up");
+        CHECK(pm.held == 0 && pm.voiced == 0 && pm.sounded == 0 && pm.norder == 0, "a key still held with every key up");
+        CHECK(pm.qp_n == 0 && pm.qoff_n == 0, "presses still waiting for the grid");
         CHECK(!pm.rep_playing && pm.rep_n == 0, "the repeat still running or holding a phrase");
     }
     printf("  (most notes on at once %u, most pattern + repeat hits in a step %u, %u note-ons, %u hits)\n", worst,
@@ -827,6 +1000,9 @@ int main(void)
     test_drum_keys();
     test_beat();
     test_click();
+    test_grooves();
+    test_quant();
+    test_gridrep();
     test_knobs();
     test_transitions();
     test_mash();

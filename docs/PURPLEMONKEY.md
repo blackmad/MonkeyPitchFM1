@@ -31,11 +31,11 @@ ready at `build/purplemonkey.fwsc`; the owner deferred that flash.
 | FX | DRUMS | lit in DRUMS, a glow otherwise |
 | SEL | SYNTH | lit in SYNTH, a glow otherwise |
 | PLAY | BEAT: the backing on / off (the pet's groove in SYNTH, the click track in DRUMS) | orange LED lit while it plays, the green one on each beat |
-| HOME | every knob but WORLD back to its familiar setting | pet, mode, beat and world stay |
+| HOME | every knob but WORLD back to its familiar setting; **held 2 s: the hidden dad** (see below) | pet, mode, beat and world stay |
 | SELECT | PET: Monkey, Cat, Dog, Llama, Bird, Stork, Frog, Owl, Turtle, round and round | its name shows for a second |
 | ENV | KEYS | the keys play the scale (the bloom's bass, the repeat): lit when so |
 | LFO | TUNE | any key plays the next note of a nursery tune; lit when so. Pressed again: the next of the three tunes the pet has in this world |
-| PRESETS | SOUND | the synth's sound: a bank of 36, nine groups of four (nine pets; each pet plays only its own four — the SOUND knob wraps within the group); its name shows; HOME and a pet change go to the pet's own |
+| PRESETS | SOUND | the synth's sound: a bank of 53 — nine groups of four (nine pets; each pet plays only its own four — the SOUND knob wraps within the group), then the hidden dad's seventeen; its name shows; HOME and a pet change go to the pet's own |
 | ALGORITHM | WORLD | the environment: night, sea, balloons, space, meadow, snow, canyon, candy, jungle, storm, spooky, circus, radio, round and round; neither HOME nor a pet change touches it |
 | KNOB 1 | SPEED in DRUMS, in TUNE and while the beat plays, TONE in SYNTH keys with the beat off | 72 .. 136 BPM, 104 at HOME; the sound's own morph (soft .. bright, dry .. wide ..), 17 steps |
 | KNOB 2 | PATTERN in DRUMS while the beat plays, CLICK in DRUMS with it off, the groove's PATTERN in SYNTH while the beat plays, WOBBLE otherwise | the click rhythm: STEADY, ROCK, LATIN, FOLK, BREAK, DEEP, EIGHT; the click voice: METRONOME, BEEP, CLAVE, COWBELL, RIM; the pet's three grooves (their names on the gauge); vibrato, none .. a lot |
@@ -49,7 +49,7 @@ ready at `build/purplemonkey.fwsc`; the owner deferred that flash.
 | a MIDI keyboard on USB or the TRS jack | plays the pet's synth voice chromatically; channel 10 plays its kit (GM map) | changes nothing else; CC 120 / 123 let go |
 | USB audio to a computer | records the master (channels 1-2) and the synth alone (3-4) | upstream's recording device, still named "ChoralRoot In" |
 
-It powers on as the Cat in SYNTH with the beat stopped. There is no menu, nothing to save, nothing to erase.
+It powers on as the Cat in SYNTH with the beat stopped (never the hidden dad — he is only summoned). There is no menu, nothing to save, nothing to erase.
 
 **SYNTH.** The white keys climb C major pentatonic from C3 to C6 (16 notes, three octaves); a black key plays the
 note of the white key on its left. A press is a note at once — with the beat on, a press within 50 ms before a
@@ -187,6 +187,34 @@ fireflies) drift in a few particle slots the sounds' notes and pops never take.
 
 **LEDs.** White, three levels as the hardware has them (off, glow, lit): every key glows and is lit while it is held
 and playing; the mode's button is lit; PLAY as above; unassigned buttons are dark.
+
+## The hidden dad (easter egg, added 0.23)
+
+Hold **HOME for 2 seconds** (the press itself still resets the knobs at once, as ever) and a secret eleventh
+pet appears: **the dad** — a millennial dad in a sage polo shirt, khaki cargo shorts, cream crew socks worn
+with brown leather sandals, a BBQ spatula in his right hand (`assets/purplemonkey/rig/dad/`, 18 parts, drawn
+procedurally by `tools/make_rig_dad.py` on `tools/rig_art_lib.py`; his title sprite is the eleventh name in
+`tools/gen_pm_sprites.py`). He is `PM_DAD` in `firmware/src/pm_engine.h`, last in the append-only pet enum.
+
+- **Summoning** (`pm_ui.c` `pm_dad_summon`): posts PET PM_DAD, CHROM 1 and WORLD canyon (6); his SOUND goes to
+  his own first preset. **Leaving** (`pm_dad_gone`): hold HOME 2 s again, or turn PET at all — he goes back to
+  the pet, the 12-TONE setting and the world he came from (remembered in `pu.dad_prev_*`).
+- **Never picked**: the PET wheel cycles `PM_NPET - 1` pets (he is last, so he is skipped), and the power-on
+  pick is `seed % (PM_NPET - 1)`. Only an emulator `PM_STARTUP_PET_OVERRIDE` can boot him.
+- **Silent**: his name shows as a title sprite but is never *said* — `PM_W_MONKEY + PM_DAD` would be
+  `PM_W_HELLO`, so the name-say is guarded (`pm_ui.c`) and no word of his is generated.
+- **His defaults**: a real grand piano (FM6, preset 36 = `PM_DAD_PRESET_HOME`), 12-TONE chromatic, the canyon
+  world, chord C major, progression I–V–vi–IV, grooves COOKOUT / DADBOP / SLIPPY, tunes automatic.
+- **His stash**: SOUND wraps within his own seventeen presets (`PM_NDAD_PRESETS`, bank indices 36..52) — his
+  piano, then sixteen synthesized homages of classic timbres: CHIME, WINDOW, KIDS, ELECFEEL, ROYGBIV,
+  SLIPPERY, ONDES, PROPHET, AXEL, CARS, CLOUDS, BLADER, RDYFLOOR (the ladder engine's fifth patch), DPIPAMH,
+  CAFEMAR, TAKONME. Timbres only — no sample of any record (the Orb's interview voice, Lansky's "Mild und
+  Leise" and the like stay out; a timbre is not copyrightable, a recording is). Grit is baked into the
+  patches (ANALOG's in-engine DRV), so no world changes sound for him.
+- **Deliberately off the GitHub Pages site**: the landing page, its labels and the web emulator's legend do
+  not mention him (the wheel still honestly says ten animals); this section, `docs/releases/0.23.md` and the
+  AGENTS.md deviation note are the documentation. The web emulator bundle builds from the same firmware, so
+  the gesture works there too — unlabeled.
 
 ## Architecture
 

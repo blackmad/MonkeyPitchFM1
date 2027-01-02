@@ -5,10 +5,11 @@
 
   tools/gen_pm_patches.py OUT.h
 
-The bank is nine groups of four: nine pets (the pet's own sound first in its group, pm_engine.h
-pm_preset_home: pet * 4). Each pet only plays its own four (pm_set_knob wraps SOUND within the group).
-SOUND (the PRESETS knob) steps through all
-thirty-six, HOME and a pet change go to the pet's own (the environment is WORLD's, the ALGORITHM knob:
+The bank is nine groups of four (nine pets, the pet's own sound first in its group, pm_engine.h
+pm_preset_home: pet * 4), then the hidden dad's stash of seventeen classic timbres (PM_DAD_PRESET_HOME..,
+pm_engine.h PM_NDAD_PRESETS) — synthesized homages only, no sample of any record. Each pet only plays its
+own four (pm_set_knob wraps SOUND within the group; the dad within his stash). SOUND (the PRESETS knob)
+steps through all fifty-three, HOME and a pet change go to the pet's own (the environment is WORLD's, the ALGORITHM knob:
 pm_ui.c). Each preset carries its ENGINE (the sound
 follows the preset, not the pet: stepping SOUND across pets switches engine, through voice.c's fade):
   Monkey and Bird play FM6 (a 128-byte packed voice, as before);
@@ -82,6 +83,7 @@ MOOG_PATCHES = {
     "BASS":   moog_patch(r=(2, 1, 2), w=(2, 3, 0), l=(110, 85, 0, 0), sw1=0x43, dc2=-5),          # saw + sub-octave square
     "SOLO":   moog_patch(r=(3, 3, 4), w=(1, 2, 4), l=(95, 70, 35, 0), sw2=1, glid=26, dc2=8),     # shark + saw + high pulse, gentle glide
     "ACID":   moog_patch(r=(2, 2, 2), w=(2, 3, 2), l=(115, 65, 0, 0), sw1=0x43, dc2=4),           # punchy 303 saw + square bite
+    "RDYFLOOR": moog_patch(r=(3, 2, 3), w=(2, 4, 0), l=(100, 70, 0, 0), sw1=0x43, dc2=6),         # bouncy saw + sub-octave pulse
 }
 
 # the scales (pm_engine.h PM_SC_*): every preset but the stork's plays today's C pentatonic; the stork's
@@ -291,11 +293,85 @@ BANK = [
      ENGI_PHYS, (0, 100, 60, 120, 10, 80, 60, 0), (30, 100, 127, 90), 0, (0, 0, 3, 0, 0, 0, 0, 0)),
     ("BOWBELL", "a bowed bell that blooms and rings on",
      ENGI_PHYS, (0, 70, 80, 110, 10, 85, 45, 0), (20, 90, 127, 100), 0, (0, 0, 4, 2, 0, 0, 0, 0)),
+
+    # ---- DAD: the hidden easter-egg pet's stash (pm_engine.h PM_DAD, reached only by long-pressing HOME).
+    # Seventeen classic timbres, synthesized homages only — no sample of any record (the Orb's interview
+    # voice, Lansky's "Mild und Leise" and the like stay out; a timbre is not copyrightable, a recording is).
+    # The names are nods to the tracks that made each sound famous. The dad's own sound is the first: a real
+    # piano, and he defaults to 12-TONE (pm_ui.c forces chrom on when he is summoned). Engines follow the
+    # preset as always: FM6 for the piano, bells and plucks, ANALOG for the detuned-saw and driven homages
+    # (its DRV bakes the grit in, so no world has to change sound), the LADDER for one bouncy bass.
+    ("PIANO", "a real grand piano: hammer knock, warm strings, a long ring — the dad's own sound",
+     voice("PM PIANO", 5, [
+         op(r=(99, 34, 22, 40), l=(99, 78, 34, 0), ol=99, kvs=2, rs=2),
+         op(r=(99, 99, 70, 80), l=(99, 18, 0, 0), ol=50, fc=1, kvs=3, rs=4),       # the hammer's knock, gone fast
+         op(r=(99, 40, 26, 44), l=(99, 62, 24, 0), ol=72, fc=2, det=5, kvs=2, rs=2),
+         op(r=(99, 92, 75, 85), l=(99, 12, 0, 0), ol=36, fc=7, ff=2, kvs=5, rs=5),  # the tine's ping, gone faster
+         op(r=(99, 30, 20, 38), l=(99, 70, 30, 0), ol=85, fc=0, det=3, kvs=1, rs=1),
+         op(r=(99, 60, 40, 55), l=(99, 20, 0, 0), ol=40, fc=1, kvs=2, rs=3)],
+         fb=2),
+     morph(mlvl=2, len=2)),   # mellow upright .. bright concert grand, and how long it rings
+    ("CHIME", "a bright inharmonic bell for sparkling arps, Orbital-style",
+     voice("PM CHIME", 5, [
+         op(r=(99, 46, 30, 42), l=(99, 60, 0, 0), ol=99, kvs=2, rs=3),
+         op(r=(99, 78, 55, 62), l=(99, 32, 0, 0), ol=58, fc=3, ff=5, kvs=4, rs=4),
+         op(r=(99, 42, 28, 40), l=(99, 52, 0, 0), ol=84, fc=2, det=8, kvs=2, rs=3),
+         op(r=(99, 88, 65, 70), l=(99, 22, 0, 0), ol=44, fc=7, kvs=5, rs=5),
+         op(r=(99, 38, 26, 38), l=(99, 58, 0, 0), ol=78, fc=0, kvs=1, rs=2),
+         op(r=(99, 70, 50, 58), l=(99, 26, 0, 0), ol=48, fc=1, kvs=3, rs=3)],
+         fb=3),
+     morph(mlvl=3, mrat=1, len=1)),   # soft .. bright and ringing, and the ping's ratio
+    ("WINDOW", "a soaring glassy lead with a wide chorus spread, the Windowlicker manner",
+     voice("PM WINDOW", 5, [
+         op(r=(99, 36, 26, 48), l=(99, 90, 86, 0), ol=99, kvs=1, rs=1),
+         op(r=(99, 50, 36, 54), l=(99, 42, 38, 0), ol=48, fc=1, kvs=2, rs=2),
+         op(r=(99, 40, 28, 50), l=(99, 82, 78, 0), ol=74, fc=2, det=9, kvs=1, rs=1),
+         op(r=(99, 58, 42, 56), l=(99, 30, 26, 0), ol=38, fc=3, ff=2, kvs=3, rs=3),
+         op(r=(99, 34, 24, 46), l=(99, 86, 82, 0), ol=86, fc=0, det=6, kvs=1, rs=1),
+         op(r=(99, 46, 34, 52), l=(99, 36, 32, 0), ol=44, fc=1, kvs=2, rs=2)],
+         fb=3, lfs=32, lfd=38, lpmd=5),
+     morph(mlvl=2, dtun=3, len=1)),   # narrow .. wide and chorused
+    ("KIDS", "two wide-detuned saws like a Juno-106 with its chorus on, the playground anthem",
+     ENGI_ANALOG, (0, 45, 64, 0, 58, 8, 4, 64), (5, 70, 105, 55), 22, (0, 3, 0, 0, 4, 1, 0, 0)),
+    ("ELECFEEL", "a warm round bass, the filter opening under the finger",
+     ENGI_ANALOG, (0, 8, 64, 0, 34, 16, 14, 64), (2, 62, 92, 38), 42, (0, 1, 0, 0, 4, 2, 2, 0)),
+    ("ROYGBIV", "a warm worn tape-memory pad with a little hiss; pair it with the JUNGLE world's tape delay",
+     ENGI_ANALOG, (0, 18, 56, 8, 42, 6, 3, 40), (16, 80, 100, 75), 14, (0, 2, 0, 1, 3, 1, 0, 0)),
+    ("SLIPPERY", "a driven delay-soaked stab with the grit baked in; TONE pushes it further",
+     ENGI_ANALOG, (0, 12, 64, 0, 50, 22, 55, 64), (1, 48, 72, 28), 38, (0, 0, 0, 0, 5, 3, 5, 0)),
+    ("ONDES", "a reedy ondes-style lead, WOBBLE its ribbon vibrato",
+     ENGI_ANALOG, (3, 4, 52, 6, 64, 10, 10, 56), (8, 72, 106, 68), 20, (0, 1, 0, 1, 3, 1, 1, 0)),
+    ("PROPHET", "a five-voice poly stab in the Prophet-5 manner, brass with the filter opening",
+     ENGI_ANALOG, (0, 14, 64, 0, 54, 14, 10, 64), (3, 66, 96, 44), 32, (0, 2, 0, 0, 5, 2, 1, 0)),
+    ("AXEL", "a brassy 80s cop-show lead, the filter blinking on every press",
+     ENGI_ANALOG, (0, 10, 64, 0, 46, 12, 8, 64), (2, 56, 92, 34), 58, (0, 0, 0, 0, 5, 2, 0, 0)),
+    ("CARS", "a thin nasal saw riff with the resonance high, very 1979",
+     ENGI_ANALOG, (0, 6, 64, 0, 40, 34, 12, 64), (1, 46, 82, 26), 48, (0, 0, 0, 0, 4, 4, 1, 0)),
+    ("CLOUDS", "a soft wide pad that blooms slowly — the sky does the talking (no voice sample, ever)",
+     ENGI_ANALOG, (0, 24, 60, 3, 38, 5, 0, 32), (30, 88, 112, 92), 10, (0, 2, 0, 1, 2, 1, 0, 0)),
+    ("BLADER", "a soaring detuned lament lead, slow to bloom and long to let go",
+     ENGI_ANALOG, (0, 20, 64, 2, 52, 9, 5, 48), (12, 78, 106, 72), 26, (0, 3, 0, 1, 3, 1, 0, 0)),
+    ("RDYFLOOR", "a bouncy modular bass, the ladder filter snapping per note",
+     ENGI_MOOG, (34, 44, 80, 3, 42, 22, 5, 64), (1, 52, 64, 24), 0, (3, 3, 2, 0, 0, 0, 2, 0)),
+    ("DPIPAMH", "a bright plucky loop, the house-party riff",
+     voice("PM DPIPAMH", 5, [
+         op(r=(99, 52, 36, 48), l=(99, 44, 0, 0), ol=99, kvs=2, rs=3),
+         op(r=(99, 82, 60, 66), l=(99, 26, 0, 0), ol=54, fc=2, kvs=4, rs=4),
+         op(r=(99, 48, 34, 44), l=(99, 48, 0, 0), ol=84, fc=1, det=7, kvs=2, rs=3),
+         op(r=(99, 90, 68, 72), l=(99, 18, 0, 0), ol=40, fc=5, ff=2, kvs=5, rs=5),
+         op(r=(99, 44, 30, 42), l=(99, 52, 0, 0), ol=78, fc=0, kvs=1, rs=2),
+         op(r=(99, 74, 54, 60), l=(99, 24, 0, 0), ol=46, fc=3, kvs=3, rs=3)],
+         fb=2),
+     morph(mlvl=2, len=1)),   # round .. bright and plucky
+    ("CAFEMAR", "a dreamy wide-detuned trance lead, pure sunset terrace",
+     ENGI_ANALOG, (0, 28, 64, 0, 50, 10, 6, 64), (10, 74, 104, 66), 24, (0, 3, 0, 0, 4, 1, 0, 0)),
+    ("TAKONME", "a bright quick 80s riff lead, the filter blinking",
+     ENGI_ANALOG, (0, 12, 64, 0, 64, 18, 5, 64), (1, 54, 76, 30), 44, (0, 1, 0, 0, 5, 2, 0, 0)),
 ]
 
 
 def main(path):
-    assert len(BANK) == 36, "the bank is nine groups of four (pm_engine.h PM_NPRESET): nine pets"
+    assert len(BANK) == 53, "the bank is nine groups of four plus the dad's seventeen (pm_engine.h PM_NPRESET)"
     moog_names = [e[0] for e in BANK if len(e) == 7 and e[2] == ENGI_MOOG]
     assert moog_names == list(MOOG_PATCHES), "the ladder group's order must match MOOG_PATCHES"
     homes = ["KALIMBA", "MOOG", "CHIPLEAD", "BOWL", "BLORP", "HICAZ", "LADDER", "CLOUDPAD", "MONK"]           # each pet's own sound: first in its group
@@ -310,7 +386,8 @@ def main(path):
             assert len(e) == 7 and len(e[3]) == 8 and len(e[4]) == 4 and len(e[6]) == 8, name
             assert all(-128 <= v <= 127 for v in e[3]), name      # (preset_t.e is int8)
     L = ["/* generated by tools/gen_pm_patches.py: PurpleMonkey's sounds (FM6 voices packed, the other engines'",
-         " * preset values), PM_NPRESET of them, four a pet (the pet's own first: pm_preset_home), each with its",
+         " * preset values), PM_NPRESET of them, four a pet (the pet's own first: pm_preset_home) then the dad's",
+         " * hidden stash, each with its",
          " * TONE recipe. The engine follows the preset (pm_sound.c): MONKEY and BIRD play FM6, CAT ANALOG,",
          " * DOG TRIO, LLAMA PHYS, FROG the ladder (engine 14), then the VA group (engine 13) and the drones;",
          " * engines.c ENGINES[]: ANALOG 0, TRIO 6, PHYS 9, FM6 12,",

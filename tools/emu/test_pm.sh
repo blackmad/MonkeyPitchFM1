@@ -227,6 +227,20 @@ then ok "storm: thunder sounds in the gaps between presses (low-band energy foun
 else bad "storm: no thunder found in the gaps"
 fi
 
+# the HIDDEN DAD (pm_engine.h PM_DAD): hold HOME 2 s summons him — his piano, 12-TONE, his canyon,
+# silent; SOUND wraps his 17-preset stash; hold again or turn PET sends him back (pet, 12-TONE, world
+# restored); the PET wheel skips him
+run dad tools/emu/scripts/pm_dad.txt
+got=$(grep '  pm: mode' "$OUT/dad.log" | sed 's/.*pet \([a-z]*\).*sound \([0-9]*\).*world \([0-9]*\).*/\1:\2:\3/' | tr '\n' ' ')
+want="cat:4:0 dad:36:6 dad:37:6 dad:36:6 cat:4:0 monkey:0:0 dad:36:6 monkey:0:0 "
+[ "$got" = "$want" ] \
+    && ok "the hidden dad: hold HOME summons him (piano 36, canyon 6), SOUND wraps his stash, hold or PET sends him back, the wheel skips him" \
+    || bad "dad: got $got, want $want"
+[ "$(grep -c '^expect led SEQ on .*: ok' "$OUT/dad.log")" = 1 ] && [ "$(grep -c '^expect led SEQ dim .*: ok' "$OUT/dad.log")" = 1 ] \
+    && ok "dad: 12-TONE lights on him and goes dim when he leaves" || bad "dad: the 12-TONE LED did not follow"
+[ "$(grep -c '^expect sound .*: ok' "$OUT/dad.log")" = 1 ] \
+    && ok "dad: his piano sounds" || bad "dad: his piano did not sound"
+
 echo "every key, both modes, the beat off and on (pm_keys.txt)"
 run keys "$OUT/pm_keys.txt"
 n=$(grep -c '^expect sound .*: ok' "$OUT/keys.log")

@@ -23,7 +23,7 @@ static const uint8_t PM_STRUM_CHORD[PM_NPET][2] = {
     [PM_MONKEY] = {0, PM_CH_MAJ}, [PM_CAT] = {9, PM_CH_MIN7}, [PM_DOG] = {5, PM_CH_MAJ},
     [PM_LLAMA] = {2, PM_CH_ADD9}, [PM_BIRD] = {7, PM_CH_SUS4}, [PM_STORK] = {2, PM_CH_MAJ},
     [PM_FROG] = {0, PM_CH_ADD9}, [PM_OWL] = {5, PM_CH_MAJ7}, [PM_TURTLE] = {0, PM_CH_MAJ7},
-    [PM_OCTOPUS] = {0, PM_CH_MAJ}};
+    [PM_OCTOPUS] = {0, PM_CH_MAJ}, [PM_DAD] = {0, PM_CH_MAJ}};   /* the dad strums a plain C major, of course */
 
 /* a white key's natural pitch (F3 = 53 .. G5 = 79) */
 static uint32_t pm_strum_natural(uint32_t white)

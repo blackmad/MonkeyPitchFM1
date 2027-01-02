@@ -1,0 +1,453 @@
+{
+ "note": "The hidden millennial dad: sage polo, cargo shorts, socks with sandals, BBQ spatula.",
+ "feet": 78,
+ "parts": [
+  {
+   "name": "body",
+   "file": "body.png",
+   "pivot": [
+    32,
+    5
+   ],
+   "parent": null,
+   "at": null
+  },
+  {
+   "name": "neck",
+   "file": "neck.png",
+   "pivot": [
+    6,
+    8
+   ],
+   "parent": "body",
+   "at": [
+    32,
+    3
+   ]
+  },
+  {
+   "name": "head_shape",
+   "file": "head_shape.png",
+   "pivot": [
+    22,
+    36
+   ],
+   "parent": "neck",
+   "at": [
+    6,
+    7
+   ]
+  },
+  {
+   "name": "eyes",
+   "file": "eyes_open.png",
+   "pivot": [
+    22,
+    36
+   ],
+   "parent": "head_shape",
+   "at": [
+    22,
+    36
+   ]
+  },
+  {
+   "name": "mouth",
+   "file": "mouth_smile.png",
+   "pivot": [
+    22,
+    36
+   ],
+   "parent": "head_shape",
+   "at": [
+    22,
+    36
+   ]
+  },
+  {
+   "name": "upper_arm_l",
+   "file": "upper_arm_l.png",
+   "pivot": [
+    7,
+    4
+   ],
+   "parent": "body",
+   "at": [
+    15,
+    15
+   ]
+  },
+  {
+   "name": "forearm_l",
+   "file": "forearm_l.png",
+   "pivot": [
+    6,
+    3
+   ],
+   "parent": "upper_arm_l",
+   "at": [
+    7,
+    14
+   ]
+  },
+  {
+   "name": "hand_l",
+   "file": "hand_l.png",
+   "pivot": [
+    6,
+    3
+   ],
+   "parent": "forearm_l",
+   "at": [
+    6,
+    10
+   ]
+  },
+  {
+   "name": "upper_arm_r",
+   "file": "upper_arm_r.png",
+   "pivot": [
+    6,
+    4
+   ],
+   "parent": "body",
+   "at": [
+    49,
+    15
+   ]
+  },
+  {
+   "name": "forearm_r",
+   "file": "forearm_r.png",
+   "pivot": [
+    5,
+    3
+   ],
+   "parent": "upper_arm_r",
+   "at": [
+    6,
+    14
+   ]
+  },
+  {
+   "name": "hand_r",
+   "file": "hand_r.png",
+   "pivot": [
+    5,
+    3
+   ],
+   "parent": "forearm_r",
+   "at": [
+    5,
+    10
+   ]
+  },
+  {
+   "name": "spatula",
+   "file": "spatula.png",
+   "pivot": [
+    6,
+    4
+   ],
+   "parent": "hand_r",
+   "at": [
+    5,
+    6
+   ]
+  },
+  {
+   "name": "upper_leg_l",
+   "file": "upper_leg_l.png",
+   "pivot": [
+    9,
+    3
+   ],
+   "parent": "body",
+   "at": [
+    22,
+    44
+   ]
+  },
+  {
+   "name": "lower_leg_l",
+   "file": "lower_leg_l.png",
+   "pivot": [
+    7,
+    3
+   ],
+   "parent": "upper_leg_l",
+   "at": [
+    9,
+    17
+   ]
+  },
+  {
+   "name": "foot_l",
+   "file": "foot_l.png",
+   "pivot": [
+    10,
+    3
+   ],
+   "parent": "lower_leg_l",
+   "at": [
+    7,
+    20
+   ]
+  },
+  {
+   "name": "upper_leg_r",
+   "file": "upper_leg_r.png",
+   "pivot": [
+    8,
+    3
+   ],
+   "parent": "body",
+   "at": [
+    42,
+    44
+   ]
+  },
+  {
+   "name": "lower_leg_r",
+   "file": "lower_leg_r.png",
+   "pivot": [
+    6,
+    3
+   ],
+   "parent": "upper_leg_r",
+   "at": [
+    8,
+    17
+   ]
+  },
+  {
+   "name": "foot_r",
+   "file": "foot_r.png",
+   "pivot": [
+    9,
+    3
+   ],
+   "parent": "lower_leg_r",
+   "at": [
+    6,
+    20
+   ]
+  }
+ ],
+ "order": [
+  "upper_leg_l",
+  "upper_leg_r",
+  "lower_leg_l",
+  "lower_leg_r",
+  "foot_l",
+  "foot_r",
+  "body",
+  "neck",
+  "head_shape",
+  "eyes",
+  "mouth",
+  "upper_arm_l",
+  "upper_arm_r",
+  "forearm_l",
+  "forearm_r",
+  "hand_l",
+  "hand_r",
+  "spatula"
+ ],
+ "anims": {
+  "idle": [
+   {
+    "ms": 1400,
+    "root": [
+     0,
+     0
+    ],
+    "a": {
+     "body": -1.5,
+     "neck": 1,
+     "head_shape": 1.5,
+     "upper_arm_l": 5,
+     "upper_arm_r": -5,
+     "forearm_l": 3,
+     "forearm_r": -3,
+     "spatula": 4
+    }
+   },
+   {
+    "ms": 1400,
+    "root": [
+     0,
+     -2
+    ],
+    "a": {
+     "body": 1.5,
+     "neck": -1,
+     "head_shape": -1.5,
+     "upper_arm_l": 8,
+     "upper_arm_r": -8,
+     "forearm_l": 5,
+     "forearm_r": -5,
+     "spatula": -4
+    }
+   }
+  ],
+  "play": [
+   {
+    "ms": 220,
+    "root": [
+     -2,
+     0
+    ],
+    "a": {
+     "body": -4,
+     "neck": -2,
+     "head_shape": -5,
+     "upper_arm_l": 14,
+     "forearm_l": 8,
+     "upper_arm_r": -34,
+     "forearm_r": -26,
+     "hand_r": -10,
+     "spatula": -18,
+     "upper_leg_l": 3,
+     "upper_leg_r": -3
+    }
+   },
+   {
+    "ms": 220,
+    "root": [
+     0,
+     -4
+    ],
+    "a": {
+     "body": 0,
+     "neck": 1,
+     "head_shape": 3,
+     "upper_arm_l": 20,
+     "forearm_l": 12,
+     "upper_arm_r": -52,
+     "forearm_r": -38,
+     "hand_r": 6,
+     "spatula": 14,
+     "upper_leg_l": -2,
+     "upper_leg_r": 2
+    }
+   },
+   {
+    "ms": 220,
+    "root": [
+     2,
+     0
+    ],
+    "a": {
+     "body": 4,
+     "neck": 2,
+     "head_shape": 5,
+     "upper_arm_l": 14,
+     "forearm_l": 8,
+     "upper_arm_r": -34,
+     "forearm_r": -26,
+     "hand_r": -10,
+     "spatula": -18,
+     "upper_leg_l": -3,
+     "upper_leg_r": 3
+    }
+   },
+   {
+    "ms": 220,
+    "root": [
+     0,
+     -4
+    ],
+    "a": {
+     "body": 0,
+     "neck": -1,
+     "head_shape": -3,
+     "upper_arm_l": 20,
+     "forearm_l": 12,
+     "upper_arm_r": -52,
+     "forearm_r": -38,
+     "hand_r": 6,
+     "spatula": 14,
+     "upper_leg_l": 2,
+     "upper_leg_r": -2
+    }
+   }
+  ],
+  "dance": [
+   {
+    "ms": 200,
+    "root": [
+     -3,
+     0
+    ],
+    "a": {
+     "body": -6,
+     "head_shape": -6,
+     "upper_arm_l": 34,
+     "forearm_l": 18,
+     "upper_arm_r": -18,
+     "forearm_r": -10,
+     "spatula": 10,
+     "upper_leg_l": 8,
+     "lower_leg_l": -6,
+     "upper_leg_r": -4
+    }
+   },
+   {
+    "ms": 200,
+    "root": [
+     0,
+     -6
+    ],
+    "a": {
+     "body": 0,
+     "head_shape": 0,
+     "upper_arm_l": 48,
+     "forearm_l": 26,
+     "upper_arm_r": -48,
+     "forearm_r": -26,
+     "spatula": -12,
+     "upper_leg_l": -4,
+     "upper_leg_r": 4
+    }
+   },
+   {
+    "ms": 200,
+    "root": [
+     3,
+     0
+    ],
+    "a": {
+     "body": 6,
+     "head_shape": 6,
+     "upper_arm_l": 18,
+     "forearm_l": 10,
+     "upper_arm_r": -34,
+     "forearm_r": -18,
+     "spatula": 10,
+     "upper_leg_l": -8,
+     "upper_leg_r": 4,
+     "lower_leg_r": -6
+    }
+   },
+   {
+    "ms": 200,
+    "root": [
+     0,
+     -6
+    ],
+    "a": {
+     "body": 0,
+     "head_shape": 0,
+     "upper_arm_l": 48,
+     "forearm_l": 26,
+     "upper_arm_r": -48,
+     "forearm_r": -26,
+     "spatula": -12,
+     "upper_leg_l": 4,
+     "upper_leg_r": -4
+    }
+   }
+  ]
+ }
+}

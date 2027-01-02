@@ -664,7 +664,8 @@
   "stork":   [["upper_leg_l", "lower_leg_l", "foot_l"], ["upper_leg_r", "lower_leg_r", "foot_r"]],
   "frog":    [["upper_leg_l", "lower_leg_l", "foot_l"], ["upper_leg_r", "lower_leg_r", "foot_r"]],
   "owl":     [["upper_leg_l", "lower_leg_l", "foot_l"], ["upper_leg_r", "lower_leg_r", "foot_r"]],
-  "turtle":  [["upper_leg_l", "lower_leg_l", "foot_l"], ["upper_leg_r", "lower_leg_r", "foot_r"]]
+  "turtle":  [["upper_leg_l", "lower_leg_l", "foot_l"], ["upper_leg_r", "lower_leg_r", "foot_r"]],
+  "dad":     [["upper_leg_l", "lower_leg_l", "foot_l"], ["upper_leg_r", "lower_leg_r", "foot_r"]]
  },
  "reactions": {
   "bird": {

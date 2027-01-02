@@ -92,7 +92,7 @@ static void pm_sound_apply(uint32_t pet, int32_t preset, int32_t tone, int32_t w
                            int32_t world)
 {
     static const uint8_t REV[PM_NPET] = {[PM_MONKEY] = 26, [PM_CAT] = 30, [PM_DOG] = 44, [PM_LLAMA] = 56, [PM_BIRD] = 34,
-        [PM_STORK] = 40, [PM_FROG] = 38, [PM_OWL] = 50, [PM_TURTLE] = 60, [PM_OCTOPUS] = 36};
+        [PM_STORK] = 40, [PM_FROG] = 38, [PM_OWL] = 50, [PM_TURTLE] = 60, [PM_OCTOPUS] = 36, [PM_DAD] = 30};
     track_t *t = &trk[PM_PART];
     const int8_t *w;
     int32_t len, morph = tone, rev_off, dly_off, chor_off, dist_off;

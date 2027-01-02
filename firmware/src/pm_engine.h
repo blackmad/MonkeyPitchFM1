@@ -46,9 +46,12 @@
 #define PM_STEP_HITS 5u          /* drum hits a step, the backing pattern's and the repeats' together */
 #define PM_PHRASE_MS 500u        /* two or more keys held this long: the bloom's bass opens */
 #define PM_REPEAT_MS 280u        /* a drum key held this long: its repeat */
-#define PM_NPRESET 36u           /* the sounds (tools/gen_pm_patches.py): nine groups of four — six pets
+#define PM_NPRESET 53u           /* the sounds (tools/gen_pm_patches.py): nine groups of four — six pets
                                    * (the pet's own first) + the VA group (engine 13, PM_PRESET_VA) + the
-                                   * drones + the ladder (engine 14, PM_PRESET_MOOG) */
+                                   * drones + the ladder (engine 14, PM_PRESET_MOOG) — then the dad's hidden
+                                   * stash of PM_NDAD_PRESETS classic timbres (PM_DAD_PRESET_HOME..) */
+#define PM_NDAD_PRESETS 17u      /* the dad's hidden stash: his piano first, then sixteen classic timbres */
+#define PM_DAD_PRESET_HOME 36u   /* where his stash starts in the bank (after the nine groups of four) */
 #define PM_NWORLD 13u            /* the environments (pm_ui.c PM_WORLDS): night, sea, balloons, space, meadow, snow,
                                   * canyon, candy, jungle, storm, spooky, circus, radio */
 #define PM_REP_VEL 46u           /* the repeat's velocity (a key's is 104 .. 76) */
@@ -63,7 +66,7 @@
 #define PM_QOFF_MAX 2u           /* short notes of presses released before their sixteenth, sounding at once */
 
 enum { PM_SYNTH, PM_DRUMS };
-enum { PM_MONKEY, PM_CAT, PM_DOG, PM_LLAMA, PM_BIRD, PM_STORK, PM_FROG, PM_OWL, PM_TURTLE, PM_OCTOPUS, PM_NPET };   /* append only */
+enum { PM_MONKEY, PM_CAT, PM_DOG, PM_LLAMA, PM_BIRD, PM_STORK, PM_FROG, PM_OWL, PM_TURTLE, PM_OCTOPUS, PM_DAD, PM_NPET };   /* append only; PM_DAD is the hidden easter-egg pet (long-press HOME), skipped by the PET knob */
 #define PM_NKIT 7u                           /* synthesised drum kits (VINTAGE, LATIN, 808, JAZZ, JUNGLE, DARBUKA, TOYBOX) */
 /* the DRUMS backing track's click voices (pm_out.c's PM_CLICK_KIT, one fixed sound each, at the lanes of
  * pm_engine.c's PM_CLICK_LANE) and its patterns (pm_engine.c's PM_CLICK_STEPS; BREAK .. EIGHT are no strings:
@@ -71,6 +74,7 @@ enum { PM_MONKEY, PM_CAT, PM_DOG, PM_LLAMA, PM_BIRD, PM_STORK, PM_FROG, PM_OWL, 
 enum { PM_CLICK_METRONOME, PM_CLICK_BEEP, PM_CLICK_CLAVE, PM_CLICK_COWBELL, PM_CLICK_RIM, PM_NCLICK };   /* append only */
 enum { PM_PAT_STEADY, PM_PAT_ROCK, PM_PAT_LATIN, PM_PAT_FOLK, PM_PAT_BREAK, PM_PAT_BREAK2, PM_PAT_BREAK3, PM_NPAT };   /* append only */
 #define pm_is_drum_pet(pet) (((pet) % PM_NPET) == PM_OCTOPUS)
+#define pm_is_dad_pet(pet) (((pet) % PM_NPET) == PM_DAD)   /* the hidden easter-egg pet: his own stash, 12-TONE default */
 extern uint8_t pm_startup_pet;               /* the power-on pet (pm_ui.c picks it from ADC noise; pm_init reads it) */
 enum { PM_SRC_KEY, PM_SRC_REPEAT, PM_SRC_BEAT, PM_SRC_CLICK };      /* who asked for a drum hit (CLICK: the DRUMS
                                                                      * backing track's click voice) */
@@ -81,13 +85,14 @@ enum { PM_L_KICK, PM_L_SNARE, PM_L_CLAP, PM_L_CHH, PM_L_OHH, PM_L_TOMLO, PM_L_TO
 /* the knobs: detents within a bounded range, the middle of it the familiar setting (HOME). The four KNOBs are
  * SPEED, CLICK, BOUNCE and SQUISH in DRUMS (PATTERN in SQUISH's place while the beat plays) and TONE .. LENGTH in
  * SYNTH (the UI's map; while the beat plays there: SPEED, the groove's PATTERN, BOUNCE and BUSY); SOUND (PRESETS)
- * picks the preset, WORLD (ALGORITHM) the environment, both round and round (wrap): their HOME is the pet's own,
- * not PM_KNOB's def. CLICK, PATTERN and GROOVE wrap too */
+ * picks the preset — each pet wraps within its own four, the dad within his PM_NDAD_PRESETS stash — WORLD
+ * (ALGORITHM) the environment, both round and round (wrap): their HOME is the pet's own, not PM_KNOB's def.
+ * CLICK, PATTERN and GROOVE wrap too */
 enum { PM_K_SPEED, PM_K_BUSY, PM_K_BOUNCE, PM_K_SQUISH, PM_K_SOUND, PM_K_TONE, PM_K_WOBBLE, PM_K_SPACE, PM_K_LENGTH,
        PM_K_WORLD, PM_K_CLICK, PM_K_PATTERN, PM_K_GROOVE, PM_NKNOB };
 typedef struct { int8_t min, max, def, wrap; } pm_knob_t;
 extern const pm_knob_t PM_KNOB[PM_NKNOB];
-#define pm_preset_home(pet) (pm_is_drum_pet(pet) ? 0u : ((uint32_t)((pet) % PM_NPET) * 4u))
+#define pm_preset_home(pet) (pm_is_drum_pet(pet) ? 0u : pm_is_dad_pet(pet) ? PM_DAD_PRESET_HOME : ((uint32_t)((pet) % PM_NPET) * 4u))
 extern const uint8_t PM_WORLD_HOME[PM_NPET];   /* pm_engine.c: Monkey MEADOW, Cat NIGHT, Dog BALLOONS, Llama SPACE,
                                                  * Bird, Stork and Frog MEADOW (shared) */
 #define pm_world_home(pet) (PM_WORLD_HOME[(pet) % PM_NPET])

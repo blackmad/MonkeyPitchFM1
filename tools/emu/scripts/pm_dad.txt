@@ -1,0 +1,39 @@
+# the hidden dad (pm_engine.h PM_DAD): hold HOME 2 s to summon him — his piano (sound 36), 12-TONE
+# (SEQ lit), his canyon (world 6), silent (no spoken name); SOUND steps through his 17-preset stash and
+# wraps; hold HOME again — or turn PET — to send him back to the pet, 12-TONE and world he came from.
+# The PET wheel and power-on never pick him (tools/emu/test_pm.sh greps the dumps).
+wait 400
+dump                                   # cat:4:0
+btn HOME down
+wait 2100
+btn HOME up
+wait 300
+dump                                   # dad:36:6
+expect led SEQ on                      # 12-TONE lit
+knob PRESETS +1
+wait 250
+dump                                   # dad:37:6 (CHIME)
+knob PRESETS +16
+wait 250
+dump                                   # dad:36:6 (wraps round his stash to the piano)
+btn C4 300
+wait 200
+expect sound                           # his piano sounds
+btn HOME down
+wait 2100
+btn HOME up
+wait 300
+dump                                   # cat:4:0 (pet, sound and world restored)
+expect led SEQ dim                     # 12-TONE off again
+knob SELECT +9
+wait 250
+dump                                   # monkey:0:0 (the wheel skips the dad: cat +9 = monkey, not dad)
+btn HOME down
+wait 2100
+btn HOME up
+wait 300
+dump                                   # dad:36:6 again
+knob SELECT +1
+wait 250
+dump                                   # monkey:0:0 (any PET turn on the dad sends him back to where he came from)
+wait 1200

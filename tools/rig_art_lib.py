@@ -128,6 +128,12 @@ class ArtCanvas:
         a = np.asarray(self.grid)
         self._masks[name] = (a > 0)
 
+    def mask_subtract(self, name, a, b):
+        """Save as `name` the pixels of mask `a` that are not in mask `b` (e.g. the hair
+        over a head: save_mask snapshots everything opaque so far, so a shape drawn over
+        earlier ones needs its own mask carved out of the whole)."""
+        self._masks[name] = self._masks[a] & ~self._masks[b]
+
     def fill_poly(self, pts, color, clip=None):
         idx = self._idx(color)
         if clip is None:

@@ -41,7 +41,7 @@ static uint32_t kb_out_tick;                     /* (audio.c: seq.c's key latenc
 #endif
 /* a pet's kit (tools/build.py: pm_drumkits.h = VINTAGE, LATIN, 808, JAZZ, JUNGLE, DARBUKA, TOYBOX) */
 static const uint8_t PM_PET_KIT[PM_NPET] = {[PM_MONKEY] = 1, [PM_CAT] = 0, [PM_DOG] = 2, [PM_LLAMA] = 3, [PM_BIRD] = 6,
-    [PM_STORK] = 5, [PM_FROG] = 4, [PM_OWL] = 0, [PM_TURTLE] = 3, [PM_OCTOPUS] = 0};   /* octopus picks any kit via SOUND */
+    [PM_STORK] = 5, [PM_FROG] = 4, [PM_OWL] = 0, [PM_TURTLE] = 3, [PM_OCTOPUS] = 0, [PM_DAD] = 0};   /* octopus picks any kit via SOUND; the dad keeps VINTAGE */
 static struct {
     dsv_t ds[PM_NDRUM];
     uint8_t on[PM_NDRUM], lane[PM_NDRUM];

@@ -21,7 +21,7 @@ const pm_knob_t PM_KNOB[PM_NKNOB] = {{-8, 8, 0, 0}, {0, 6, 2, 0}, {0, 8, 0, 0}, 
                                      {-8, 8, 0, 0}, {0, 8, 0, 0}, {-8, 8, 0, 0}, {-8, 8, 0, 0}, {0, PM_NWORLD - 1, 0, 1},
                                      {0, PM_NCLICK - 1, 0, 1}, {0, PM_NPAT - 1, 0, 1}, {0, PM_NGROOVE - 1, 0, 1}};
 const uint8_t PM_WORLD_HOME[PM_NPET] = {[PM_MONKEY] = 4, [PM_CAT] = 0, [PM_DOG] = 2, [PM_LLAMA] = 3, [PM_BIRD] = 4,
-    [PM_STORK] = 4, [PM_FROG] = 8, [PM_OWL] = 3, [PM_TURTLE] = 4, [PM_OCTOPUS] = 1};   /* octopus in SEA */
+    [PM_STORK] = 4, [PM_FROG] = 8, [PM_OWL] = 3, [PM_TURTLE] = 4, [PM_OCTOPUS] = 1, [PM_DAD] = 6};   /* octopus in SEA, dad in CANYON */
 uint8_t pm_startup_pet = PM_CAT;       /* the power-on pet; pm_ui_init picks it from ADC noise before pm_out_init */
 
 /* the scales: the white keys climb them from the root (pm_key_note). The makams sit on D so one tonic drone
@@ -150,7 +150,8 @@ static const uint8_t PM_PROG[PM_NPET][4] = {[PM_MONKEY] = {0, 5, 0, 7}, [PM_CAT]
     [PM_FROG] = {0, 5, 9, 7},                  /* the frog bounces I..IV..vi..V */
     [PM_OWL] = {9, 5, 0, 7},                   /* the owl opens on vi: a moody nocturnal progression */
     [PM_TURTLE] = {0, 0, 5, 5},                /* the turtle plods I..I..IV..IV, slow and steady */
-    [PM_OCTOPUS] = {0, 5, 7, 0}};              /* (octopus plays drums; unused in DRUMS mode) */
+    [PM_OCTOPUS] = {0, 5, 7, 0},              /* (octopus plays drums; unused in DRUMS mode) */
+    [PM_DAD] = {0, 7, 9, 5}};                 /* the dad's anthem: I..V..vi..IV, the four-chord dad progression */
 uint32_t pm_chord_root(const pm_t *pm)
 {
     if (pm->style == PM_ST_TUNE)
@@ -474,6 +475,32 @@ static const pm_row_t PM_PATTERN[PM_NPET][PM_NGROOVE][PM_ROWS] = {
             {PM_L_TOMHI,    72, "..3...3...3...3...3...3...3...3."},
             {PM_L_TOMLO,    74, "............4.............5.6..."},
             {PM_L_CRASH,    70, "7...............7..............."},
+        },
+    },
+    [PM_DAD] = {                               /* the hidden dad's three grooves: cookout, dad-bop, breakbeat */
+        {   /* COOKOUT: four-on-the-floor barbecue */
+            {PM_L_KICK,    100, "1...2...1...2...1...2...1...2.3."},
+            {PM_L_CLAP,     88, "....1.......1.......1.......1..."},
+            {PM_L_CHH,      60, "..3...3...3...3...3...3...3...3."},
+            {PM_L_SHAKER,   46, "2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2."},
+            {PM_L_COWBELL,  54, "7.......7.......7.......7...6..."},
+            {PM_L_TOMLO,    72, "........4...5.......4...5......."},
+        },
+        {   /* DADBOP: boom-bap, the dad nod */
+            {PM_L_KICK,     98, "1..2....1..2....1..2....1..2.3.."},
+            {PM_L_SNARE,    90, "....1.......1.......1.......1..."},
+            {PM_L_RIDE,     52, "..3...3...3...3...3...3...3...3."},
+            {PM_L_SHAKER,   42, ".4.4.4.4.4.4.4.4.4.4.4.4.4.4.4.4"},
+            {PM_L_CONGA,    70, "......5...6.......5...6...5...7."},
+            {PM_L_TOMHI,    66, "............4...............4..."},
+        },
+        {   /* SLIPPY: the breakbeat, after hours */
+            {PM_L_KICK,    100, "1....2..1..3....1....2..1..3.4.."},
+            {PM_L_SNARE,    92, "....1..2....1..5....1..2....1.67"},
+            {PM_L_CHH,      62, "2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2."},
+            {PM_L_OHH,      56, "..............4...............4."},
+            {PM_L_TOMLO,    74, "............3.............5.6..."},
+            {PM_L_CRASH,    68, "7...............7..............."},
         },
     },
 };
@@ -824,9 +851,13 @@ void pm_set_knob(pm_t *pm, uint32_t id, int32_t v)
     if (id >= PM_NKNOB)
         return;
     k = &PM_KNOB[id];
-    if (id == PM_K_SOUND) {                        /* drum pet cycles all 7 kits; synth pets cycle their own 4 presets */
+    if (id == PM_K_SOUND) {                        /* drum pet cycles all 7 kits; synth pets cycle their own 4
+                                                 * presets; the dad cycles his whole hidden stash */
         if (pm_is_drum_pet(pm->pet)) {
             v = (v % (int32_t)PM_NKIT + (int32_t)PM_NKIT) % (int32_t)PM_NKIT;
+        } else if (pm_is_dad_pet(pm->pet)) {
+            v = (int32_t)PM_DAD_PRESET_HOME +
+                ((v - (int32_t)PM_DAD_PRESET_HOME) % (int32_t)PM_NDAD_PRESETS + (int32_t)PM_NDAD_PRESETS) % (int32_t)PM_NDAD_PRESETS;
         } else {
             int32_t home = (int32_t)pm_preset_home(pm->pet);
             v = ((v - home) % 4 + 4) % 4 + home;

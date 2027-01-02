@@ -251,7 +251,8 @@ static void test_song(void)
         CHECK(pm.knob[PM_K_SOUND] == (int8_t)pm_preset_home(i), "pet %u: SOUND %d, not its own %u", i, pm.knob[PM_K_SOUND], pm_preset_home(i));
         CHECK(pm.knob[PM_K_WORLD] == w0, "pet %u changed the world to %d", i, pm.knob[PM_K_WORLD]);
         {
-            int32_t span = pm_is_drum_pet(i) ? (int32_t)PM_NKIT : 4;
+            int32_t span = pm_is_drum_pet(i) ? (int32_t)PM_NKIT
+                           : pm_is_dad_pet(i) ? (int32_t)PM_NDAD_PRESETS : 4;   /* the dad wraps his whole stash */
             int32_t home = (int32_t)pm_preset_home(i);
             pm_set_knob(&pm, PM_K_SOUND, home + span);     /* wraps within the pet's own group (4 presets or 7 drum kits) */
             CHECK(pm.knob[PM_K_SOUND] == (int8_t)home, "SOUND past the group: %d, not round to own %d", pm.knob[PM_K_SOUND], home);

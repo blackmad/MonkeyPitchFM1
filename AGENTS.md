@@ -8,6 +8,7 @@
 - Browser emulator labels/legend (if controls change): `tools/emu/web/pm_keymap.js`, `tools/emu/web/pm_index.html`
 - Release notes (when releasing): `docs/releases/<version>.md`
 - Always keep the page concise, straightforward, and 100% GPL-3.0 / third-party attribution compliant (`LICENSING.md`, `LICENSE`, `LICENSES/`).
+- **Deliberate exception (0.23, the owner's explicit call)**: the hidden dad easter egg (`PM_DAD`, hold HOME 2 s) is documented only in repo docs (`docs/PURPLEMONKEY.md` "The hidden dad", `docs/releases/0.23.md`) and is **not** added to the Pages site or the web emulator's labels — don't "fix" that by listing him in `web/pm_site/`; the PET wheel honestly still has ten animals.
 
 ## Repository & Build Facts
 - **Repo**: `blackmad/MonkeyPitchFM1` (expanded fork of `Quixotic7/PurpleMonkeyFM1`, GPL-3.0-only)

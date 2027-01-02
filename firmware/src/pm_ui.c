@@ -67,6 +67,8 @@ static struct {
     uint8_t next_row;                             /* where the next frame starts looking (no starved rows) */
     uint8_t s_pet, s_mode, s_beat, s_pose, s_beatdot, s_world, s_style, s_tune, style, s_talking, s_chrom;
     uint32_t n_say, say_t0, name_due;             /* letters said (seen); when the last was; when the pet's name is due */
+    uint32_t home_t0;                             /* HOME pressed at (0 = not armed): a long hold summons the hidden dad */
+    uint8_t dad_prev_pet, dad_prev_chrom, dad_prev_world;   /* the pet, 12-tone and world the dad came from */
     char say_ch;                                  /* the letter shown big, 0 = none */
     int8_t s_hop;
     /* the pet's motion (pm_pet_move): a spring on its height (squash on a hit, stretch after), a lean that swaps
@@ -253,6 +255,7 @@ static const pm_sprite_t *pm_title_sprite(void) { return &PM_SPR[PM_SPR_NAME + p
 #define PM_LETTER_Y 30
 #define PM_LETTER_MS 700u
 #define PM_NAME_SETTLE_MS 250u                    /* a pet change: its name is said this long after the last turn */
+#define PM_DAD_HOLD_MS 2000u                      /* HOME held this long: the hidden dad (pm_engine.h PM_DAD) */
 static void pm_title_dirty(void)
 {
     const pm_sprite_t *s = pm_title_sprite();
@@ -808,6 +811,7 @@ static const char *const PM_GROOVE_NAME[PM_NPET][PM_NGROOVE] = {
     [PM_OWL]     = {"LULLABY", "HOOT", "NIGHT"},
     [PM_TURTLE]  = {"PLOD", "BRUSHES", "SWIM"},
     [PM_OCTOPUS] = {"BREAK", "DEEP", "EIGHT"},
+    [PM_DAD]     = {"COOKOUT", "DADBOP", "SLIPPY"},   /* the hidden dad's three grooves (pm_engine.c PM_PATTERN) */
 };
 /* the planet's ring: 20 points round an ellipse (28 x 9) */
 static const int8_t PM_RING[20][2] = {{28, 0}, {27, 3}, {23, 5}, {17, 7}, {9, 9}, {0, 9}, {-9, 9}, {-17, 7}, {-23, 5}, {-27, 3},
@@ -1240,6 +1244,10 @@ static void pm_scene_paint(int32_t x0, int32_t y0, int32_t w, int32_t h, uint32_
                     n = (int32_t)PM_NKIT - 1;
                     v = ((int32_t)pu.knob[PM_K_SOUND] % (int32_t)PM_NKIT + (int32_t)PM_NKIT) % (int32_t)PM_NKIT;
                     lbl = PM_KIT_NAME[v];
+                } else if (pm_is_dad_pet(pu.pet)) {   /* the dad: his whole hidden stash, his piano first */
+                    n = (int32_t)PM_NDAD_PRESETS - 1;
+                    v = pu.knob[PM_K_SOUND] - (int32_t)PM_DAD_PRESET_HOME;
+                    lbl = PM_PRESET_NAME[pu.knob[PM_K_SOUND] % PM_NPRESET];
                 } else {
                     n = 3;
                     v = pu.knob[PM_K_SOUND] - (int32_t)pm_preset_home(pu.pet);
@@ -1337,9 +1345,13 @@ static void pm_knob_turn(uint32_t id, int32_t d)
     int32_t v;
     if (!d)
         return;
-    if (id == PM_K_SOUND) {                     /* drum pet cycles all 7 kits; synth pets wrap inside their own 4 */
+    if (id == PM_K_SOUND) {                     /* drum pet cycles all 7 kits; synth pets wrap inside their own 4;
+                                                 * the dad inside his whole hidden stash */
         if (pm_is_drum_pet(pu.pet)) {
             v = ((pu.knob[id] + d) % (int32_t)PM_NKIT + (int32_t)PM_NKIT) % (int32_t)PM_NKIT;
+        } else if (pm_is_dad_pet(pu.pet)) {
+            int32_t home = (int32_t)PM_DAD_PRESET_HOME, n = (int32_t)PM_NDAD_PRESETS;
+            v = ((pu.knob[id] + d - home) % n + n) % n + home;
         } else {
             int32_t home = (int32_t)pm_preset_home(pu.pet);
             v = ((pu.knob[id] + d - home) % 4 + 4) % 4 + home;
@@ -1353,6 +1365,44 @@ static void pm_knob_turn(uint32_t id, int32_t d)
     pu.gauge_t0 = fm1_ms | 1u;
     if (v != pu.knob[id] && pm_post(PME_KNOB, id, v))
         pu.knob[id] = (int8_t)v;
+}
+
+/* the hidden dad (pm_engine.h PM_DAD): hold HOME PM_DAD_HOLD_MS to summon him; hold again, or turn PET, to send
+ * him back. He is not on the PET wheel and never picked at power-on. He arrives in his canyon, on his piano, in
+ * 12-TONE; leaving restores the pet, the 12-tone and the world he came from. His name is shown but never said
+ * (no word of his is generated: PM_W_MONKEY + PM_DAD would be PM_W_HELLO). */
+static int pm_dad_summon(void)
+{
+    uint8_t pp = pu.pet, pc = pu.chrom, pw = (uint8_t)pu.knob[PM_K_WORLD];
+    if (!pm_post(PME_PET, PM_DAD, 0))
+        return 0;
+    pm_post(PME_CHROM, 1, 0);
+    pm_post(PME_KNOB, PM_K_WORLD, PM_WORLD_HOME[PM_DAD]);
+    pu.dad_prev_pet = pp;
+    pu.dad_prev_chrom = pc;
+    pu.dad_prev_world = pw;
+    pu.pet = PM_DAD;
+    pu.mode = PM_SYNTH;
+    pu.chrom = 1;
+    pu.knob[PM_K_SOUND] = (int8_t)PM_DAD_PRESET_HOME;   /* (pm_set_pet did the engine's) */
+    pu.knob[PM_K_WORLD] = (int8_t)PM_WORLD_HOME[PM_DAD];
+    pu.name_due = 0;                                   /* silent */
+    return 1;
+}
+static int pm_dad_gone(void)
+{
+    uint32_t pet = pu.dad_prev_pet % (PM_NPET - 1u);   /* (never himself: the wheel has no dad) */
+    if (!pm_post(PME_PET, pet, 0))
+        return 0;
+    pm_post(PME_CHROM, pu.dad_prev_chrom, 0);
+    pm_post(PME_KNOB, PM_K_WORLD, pu.dad_prev_world);
+    pu.pet = (uint8_t)pet;
+    pu.mode = pm_is_drum_pet(pet) ? PM_DRUMS : PM_SYNTH;
+    pu.chrom = pu.dad_prev_chrom;
+    pu.knob[PM_K_SOUND] = (int8_t)pm_preset_home(pet);
+    pu.knob[PM_K_WORLD] = (int8_t)pu.dad_prev_world;
+    pu.name_due = (fm1_ms + PM_NAME_SETTLE_MS) | 1u;   /* the old pet's name, said once he is back */
+    return 1;
 }
 
 static void pm_ui_input(void)
@@ -1394,13 +1444,25 @@ static void pm_ui_input(void)
             if (pm_post(PME_CHROM, !pu.chrom, 0))
                 pu.chrom = !pu.chrom;
     }
-    if ((pe >> panel.btn[B_HOME]) & 1u)
+    if ((pe >> panel.btn[B_HOME]) & 1u) {
+        pu.home_t0 = fm1_ms | 1u;                  /* armed: a hold of PM_DAD_HOLD_MS toggles the hidden dad */
         if (pm_post(PME_HOME, 0, 0)) {
             for (k = 0; k < PM_NKNOB; k++)
                 if (k != PM_K_WORLD)
                     pu.knob[k] = (int8_t)pm_knob_def(k, pu.pet);
             pu.gauge_t0 = 0;
         }
+    } else if (pu.home_t0) {
+        if (!(fm1_in.buttons & (1u << panel.btn[B_HOME])))
+            pu.home_t0 = 0;                        /* let go before the hold: just the knob reset, as ever */
+        else if ((uint32_t)(fm1_ms - pu.home_t0) >= PM_DAD_HOLD_MS) {
+            pu.home_t0 = 0;
+            if (pm_is_dad_pet(pu.pet))
+                pm_dad_gone();
+            else
+                pm_dad_summon();
+        }
+    }
     /* keys: a press is posted before its release, and neither is dropped when the ring is full (a lost key-up would
      * be a note that never ends): it is tried again at the next scan */
     for (k = 0; k < PM_NKEY; k++) {
@@ -1421,12 +1483,17 @@ static void pm_ui_input(void)
     /* knobs: a detent a step, each within its own short range */
     d = panel_enc(EN_SELECT);
     if (d) {
-        uint32_t pet = (uint32_t)((int32_t)pu.pet + d % (int32_t)PM_NPET + (int32_t)PM_NPET) % PM_NPET;   /* round and round */
-        if (pm_post(PME_PET, pet, 0)) {
-            pu.pet = (uint8_t)pet;
-            pu.mode = pm_is_drum_pet(pet) ? PM_DRUMS : PM_SYNTH;
-            pu.knob[PM_K_SOUND] = (int8_t)pm_preset_home(pet);   /* (the engine does the same; the world stays) */
-            pu.name_due = (fm1_ms + PM_NAME_SETTLE_MS) | 1u;      /* its name, once the turning stops */
+        if (pm_is_dad_pet(pu.pet)) {
+            pm_dad_gone();                          /* any turn of PET sends the hidden dad back */
+        } else {
+            uint32_t n = PM_NPET - 1u, pet;         /* the wheel: everyone but the hidden dad */
+            pet = (uint32_t)((int32_t)pu.pet + d % (int32_t)n + (int32_t)n) % n;   /* round and round */
+            if (pm_post(PME_PET, pet, 0)) {
+                pu.pet = (uint8_t)pet;
+                pu.mode = pm_is_drum_pet(pet) ? PM_DRUMS : PM_SYNTH;
+                pu.knob[PM_K_SOUND] = (int8_t)pm_preset_home(pet);   /* (the engine does the same; the world stays) */
+                pu.name_due = (fm1_ms + PM_NAME_SETTLE_MS) | 1u;      /* its name, once the turning stops */
+            }
         }
     }
     for (k = EN_ALGO; k < NE; k++)
@@ -1473,7 +1540,7 @@ static void pm_ui_init(void)
         seed *= 0x7FEB352Du;
         seed ^= seed >> 15;
         pm_boot_ent[seed & 7u] = seed;
-        pm_startup_pet = (uint8_t)(seed % PM_NPET);
+        pm_startup_pet = (uint8_t)(seed % (PM_NPET - 1u));   /* never the hidden dad: he is only summoned */
     }
 #endif
     pm_sound_init();
@@ -1482,6 +1549,13 @@ static void pm_ui_init(void)
     pu.mode = pm_is_drum_pet(pu.pet) ? PM_DRUMS : PM_SYNTH;
     for (i = 0; i < PM_NKNOB; i++)
         pu.knob[i] = (int8_t)pm_knob_def(i, pu.pet);
+    if (pm_is_dad_pet(pu.pet)) {                 /* (only an emulator override boots him: his own defaults) */
+        pu.dad_prev_pet = PM_CAT;
+        pu.dad_prev_chrom = 0;
+        pu.dad_prev_world = (uint8_t)pu.knob[PM_K_WORLD];
+        pu.chrom = 1;
+        pm_post(PME_CHROM, 1, 0);
+    }
     pm_fx_init((uint32_t)pu.knob[PM_K_WORLD]);   /* the world's audio chain (after pm_sound_init's defaults) */
     pm_sound_apply(pu.pet, pu.knob[PM_K_SOUND], pu.knob[PM_K_TONE], pu.knob[PM_K_WOBBLE], pu.knob[PM_K_SPACE],
                    pu.knob[PM_K_LENGTH], pu.knob[PM_K_WORLD]);
@@ -1545,7 +1619,7 @@ static void pm_ui_frame(void)
     }
     if (pu.name_due && (int32_t)(now - pu.name_due) >= 0) {   /* the pet's name, the turning over */
         pu.name_due = 0;
-        if (pm_post(PME_SAY, PM_W_MONKEY + (pu.pet % PM_NPET), 0))
+        if (!pm_is_dad_pet(pu.pet) && pm_post(PME_SAY, PM_W_MONKEY + (pu.pet % PM_NPET), 0))
             ;
     }
     if (pm_snap.n_say != pu.n_say) {              /* a letter said: shown big for a moment; the face sings it */

@@ -35,7 +35,7 @@ ready at `build/purplemonkey.fwsc`; the owner deferred that flash.
 | SELECT | PET: Monkey, Cat, Dog, Llama, Bird, Stork, Frog, Owl, Turtle, round and round | its name shows for a second |
 | ENV | KEYS | the keys play the scale (the bloom's bass, the repeat): lit when so |
 | LFO | TUNE | any key plays the next note of a nursery tune; lit when so. Pressed again: the next of the three tunes the pet has in this world |
-| PRESETS | SOUND | the synth's sound: a bank of 53 — nine groups of four (nine pets; each pet plays only its own four — the SOUND knob wraps within the group), then the hidden dad's seventeen; its name shows; HOME and a pet change go to the pet's own |
+| PRESETS | SOUND | the synth's sound: a bank of 70 — nine groups of four (nine pets; each pet plays only its own four — the SOUND knob wraps within the group), then the hidden dad's thirty-four; its name shows; HOME and a pet change go to the pet's own |
 | ALGORITHM | WORLD | the environment: night, sea, balloons, space, meadow, snow, canyon, candy, jungle, storm, spooky, circus, radio, round and round; neither HOME nor a pet change touches it |
 | KNOB 1 | SPEED in DRUMS, in TUNE and while the beat plays, TONE in SYNTH keys with the beat off | 72 .. 136 BPM, 104 at HOME; the sound's own morph (soft .. bright, dry .. wide ..), 17 steps |
 | KNOB 2 | PATTERN in DRUMS while the beat plays, CLICK in DRUMS with it off, the groove's PATTERN in SYNTH while the beat plays, WOBBLE otherwise | the click rhythm: STEADY, ROCK, LATIN, FOLK, BREAK, DEEP, EIGHT; the click voice: METRONOME, BEEP, CLAVE, COWBELL, RIM; the pet's three grooves (their names on the gauge); vibrato, none .. a lot |
@@ -210,10 +210,16 @@ procedurally by `tools/make_rig_dad.py` on `tools/rig_art_lib.py`; his title spr
   `PM_W_HELLO`, so the name-say is guarded (`pm_ui.c`) and no word of his is generated.
 - **His defaults**: a real grand piano (FM6, preset 36 = `PM_DAD_PRESET_HOME`), 12-TONE chromatic, the dry
   night world, chord C major, progression I–V–vi–IV, grooves COOKOUT / DADBOP / SLIPPY, tunes automatic.
-- **His stash**: SOUND wraps within his own seventeen presets (`PM_NDAD_PRESETS`, bank indices 36..52) — his
-  piano, then sixteen synthesized homages of classic timbres: CHIME, WINDOW, KIDS, ELECFEEL, ROYGBIV,
+- **His stash**: SOUND wraps within his own thirty-four presets (`PM_NDAD_PRESETS`, bank indices 36..69) — his
+  piano, then thirty-three synthesized homages of classic timbres: CHIME, WINDOW, KIDS, ELECFEEL, ROYGBIV,
   SLIPPERY, ONDES, PROPHET, AXEL, CARS, CLOUDS, BLADER, RDYFLOOR (the ladder engine's fifth patch), DPIPAMH,
-  CAFEMAR, TAKONME. Timbres only — no sample of any record (the Orb's interview voice, Lansky's "Mild und
+  CAFEMAR, TAKONME (0.23), then JUSTCANT, ITSASIN, RESPECT, ENOLAGAY, WANTME, EUROEXP, ROBOTS, ONEMORE,
+  DANCE, NITECALL, REMINDME, FEMME, PRETEND, FRIENDS, HALCYON, BLUEMON, FEELLOVE (0.25: the 80s synthpop,
+  French touch and reserves packs). BLUEMON and FEELLOVE approximate the Blue Monday / I Feel Love basses on
+  the LOFI chip arpeggiator (ARP OCT = root-octave-root; the arp runs at its own chip rate, not synced to the
+  beat), NITECALL cycles a minor triad (ARP MIN), and ROBOTS plays the Robots melody as a plain chip pulse —
+  no vocoder. The gauge draws smaller dots past twenty presets so the dense stash still reads. Timbres only
+  — no sample of any record (the Orb's interview voice, Lansky's "Mild und
   Leise" and the like stay out; a timbre is not copyrightable, a recording is). Grit is baked into the
   patches (ANALOG's in-engine DRV), so no world changes sound for him.
 - **Deliberately off the GitHub Pages site**: the landing page, its labels and the web emulator's legend do

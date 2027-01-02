@@ -1266,7 +1266,7 @@ static void pm_scene_paint(int32_t x0, int32_t y0, int32_t w, int32_t h, uint32_
             }
             cv_text_on(10 - x0, PM_DOTS_Y - 9 - y0, &AF_M, lbl, PM_C_CREAM, pu.hill_near);
             for (i = 0; i <= n; i++)
-                pg_disc(bx + i * bw / n, PM_DOTS_Y, i == v ? 6 : 2, 0, 8,
+                pg_disc(bx + i * bw / n, PM_DOTS_Y, i == v ? (n > 20 ? 4 : 6) : (n > 20 ? 1 : 2), 0, 8,
                         i <= v ? PM_C_NOTE[pu.gauge_id % 5u] : pm_mix(pu.hill_near, PM_C_CREAM, 90));
         } else {
             for (i = 0; i < 4; i++) {

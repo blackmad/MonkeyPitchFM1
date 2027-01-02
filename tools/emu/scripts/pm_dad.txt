@@ -1,7 +1,7 @@
 # the hidden dad (pm_engine.h PM_DAD): hold HOME 2 s to summon him — his piano (sound 36), 12-TONE
 # (SEQ lit), dry NIGHT (world 0: no insert, no offsets, his reverb send 0), silent (no spoken name), and
 # no auto-repeat (he never sings a phrase back — the notes-on counter must not move after the pause).
-# SOUND steps through his 17-preset stash and wraps; hold HOME again — or turn PET — to send him back to
+# SOUND steps through his 34-preset stash and wraps; hold HOME again — or turn PET — to send him back to
 # the pet, 12-TONE and world he came from. The PET wheel and power-on never pick him.
 wait 400
 dump                                   # cat:4:0, notes-on 0
@@ -14,9 +14,9 @@ expect led SEQ on                      # 12-TONE lit
 knob PRESETS +1
 wait 250
 dump                                   # dad:37:0 (CHIME)
-knob PRESETS +16
+knob PRESETS +33
 wait 250
-dump                                   # dad:36:0 (wraps round his stash to the piano)
+dump                                   # dad:36:0 (wraps round his 34-preset stash to the piano)
 btn C4 300
 wait 200
 expect sound                           # his piano sounds

@@ -46,11 +46,11 @@
 #define PM_STEP_HITS 5u          /* drum hits a step, the backing pattern's and the repeats' together */
 #define PM_PHRASE_MS 500u        /* two or more keys held this long: the bloom's bass opens */
 #define PM_REPEAT_MS 280u        /* a drum key held this long: its repeat */
-#define PM_NPRESET 53u           /* the sounds (tools/gen_pm_patches.py): nine groups of four — six pets
+#define PM_NPRESET 70u           /* the sounds (tools/gen_pm_patches.py): nine groups of four — six pets
                                    * (the pet's own first) + the VA group (engine 13, PM_PRESET_VA) + the
                                    * drones + the ladder (engine 14, PM_PRESET_MOOG) — then the dad's hidden
                                    * stash of PM_NDAD_PRESETS classic timbres (PM_DAD_PRESET_HOME..) */
-#define PM_NDAD_PRESETS 17u      /* the dad's hidden stash: his piano first, then sixteen classic timbres */
+#define PM_NDAD_PRESETS 34u      /* the dad's hidden stash: his piano first, then thirty-three classic timbres */
 #define PM_DAD_PRESET_HOME 36u   /* where his stash starts in the bank (after the nine groups of four) */
 #define PM_NWORLD 13u            /* the environments (pm_ui.c PM_WORLDS): night, sea, balloons, space, meadow, snow,
                                   * canyon, candy, jungle, storm, spooky, circus, radio */

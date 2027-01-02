@@ -6,10 +6,10 @@
   tools/gen_pm_patches.py OUT.h
 
 The bank is nine groups of four (nine pets, the pet's own sound first in its group, pm_engine.h
-pm_preset_home: pet * 4), then the hidden dad's stash of seventeen classic timbres (PM_DAD_PRESET_HOME..,
+pm_preset_home: pet * 4), then the hidden dad's stash of thirty-four classic timbres (PM_DAD_PRESET_HOME..,
 pm_engine.h PM_NDAD_PRESETS) — synthesized homages only, no sample of any record. Each pet only plays its
 own four (pm_set_knob wraps SOUND within the group; the dad within his stash). SOUND (the PRESETS knob)
-steps through all fifty-three, HOME and a pet change go to the pet's own (the environment is WORLD's, the ALGORITHM knob:
+steps through all seventy, HOME and a pet change go to the pet's own (the environment is WORLD's, the ALGORITHM knob:
 pm_ui.c). Each preset carries its ENGINE (the sound
 follows the preset, not the pet: stepping SOUND across pets switches engine, through voice.c's fade):
   Monkey and Bird play FM6 (a 128-byte packed voice, as before);
@@ -295,7 +295,7 @@ BANK = [
      ENGI_PHYS, (0, 70, 80, 110, 10, 85, 45, 0), (20, 90, 127, 100), 0, (0, 0, 4, 2, 0, 0, 0, 0)),
 
     # ---- DAD: the hidden easter-egg pet's stash (pm_engine.h PM_DAD, reached only by long-pressing HOME).
-    # Seventeen classic timbres, synthesized homages only — no sample of any record (the Orb's interview
+    # Thirty-four classic timbres, synthesized homages only — no sample of any record (the Orb's interview
     # voice, Lansky's "Mild und Leise" and the like stay out; a timbre is not copyrightable, a recording is).
     # The names are nods to the tracks that made each sound famous. The dad's own sound is the first: a real
     # piano, and he defaults to 12-TONE (pm_ui.c forces chrom on when he is summoned). Engines follow the
@@ -367,11 +367,51 @@ BANK = [
      ENGI_ANALOG, (0, 28, 64, 0, 50, 10, 6, 64), (10, 74, 104, 66), 24, (0, 3, 0, 0, 4, 1, 0, 0)),
     ("TAKONME", "a bright quick 80s riff lead, the filter blinking",
      ENGI_ANALOG, (0, 12, 64, 0, 64, 18, 5, 64), (1, 54, 76, 30), 44, (0, 1, 0, 0, 5, 2, 0, 0)),
+
+    # ---- DAD, part two (0.25): three more packs the owner picked — 80s synthpop, French touch, and the
+    # reserves plus two bass classics approximated on the LOFI chip arpeggiator (e = {CHIP, WAVE, DUTY,
+    # CRSH, SWP, VIB, ARP, TONE}; ARP: OCT = root-octave-root, the Blue Monday jump; MIN = a minor triad
+    # cycle, the Nightcall feel; the arp runs at its own chip rate, not synced to the beat). Same rules:
+    # synthesized homages only, no samples; the names are nods to the tracks.
+    ("JUSTCANT", "a bright bouncy square lead, the Just Can't Get Enough riff",
+     ENGI_ANALOG, (1, 8, 64, 0, 66, 14, 4, 64), (1, 50, 80, 30), 40, (0, 1, 0, 0, 5, 2, 0, 0)),
+    ("ITSASIN", "a dramatic minor synth bass with orchestral weight, It's a Sin",
+     ENGI_ANALOG, (0, 6, 64, 0, 30, 20, 10, 64), (1, 55, 85, 30), 45, (0, 0, 0, 0, 4, 3, 1, 0)),
+    ("RESPECT", "a bright detuned saw riff, A Little Respect",
+     ENGI_ANALOG, (0, 10, 64, 0, 70, 12, 3, 64), (1, 48, 78, 28), 42, (0, 1, 0, 0, 5, 2, 0, 0)),
+    ("ENOLAGAY", "a soft narrow pulse melody over the drum machine, Enola Gay",
+     ENGI_ANALOG, (1, 6, 56, 0, 58, 10, 2, 56), (4, 60, 90, 40), 25, (0, 1, 0, 1, 3, 1, 0, 0)),
+    ("WANTME", "a plucky mid lead, the Don't You Want Me hook",
+     ENGI_ANALOG, (1, 6, 60, 0, 52, 14, 4, 60), (1, 45, 65, 22), 35, (0, 1, 0, 0, 4, 2, 0, 0)),
+    ("EUROEXP", "a tight dry mechanical pulse, Trans-Europe Express",
+     ENGI_ANALOG, (1, 0, 64, 0, 54, 8, 0, 64), (0, 40, 75, 20), 30, (0, 0, 0, 0, 3, 1, 0, 0)),
+    ("ROBOTS", "a stiff chip pulse playing the Robots melody (no vocoder)",
+     ENGI_LOFI, (2, 0, 64, 20, 0, 0, 0, 100), (0, 50, 90, 30), 0, (0, 0, 0, 2, 0, 0, 0, 3)),
+    ("ONEMORE", "a euphoric filtered chord stab, One More Time",
+     ENGI_ANALOG, (0, 16, 64, 0, 40, 10, 6, 64), (2, 60, 95, 40), 55, (0, 2, 0, 0, 5, 1, 1, 0)),
+    ("DANCE", "a bright 25% pulse chip riff, D.A.N.C.E.",
+     ENGI_LOFI, (2, 0, 32, 15, 0, 0, 0, 110), (0, 45, 80, 25), 0, (0, 0, 4, 2, 0, 0, 0, 4)),
+    ("NITECALL", "a minor chip arpeggio cycling root-minor-fifth, Nightcall",
+     ENGI_LOFI, (2, 2, 64, 20, 0, 0, 3, 95), (0, 55, 75, 30), 0, (0, 0, 0, 2, 0, 0, 0, 3)),
+    ("REMINDME", "a bright detuned saw lead, the Remind Me riff",
+     ENGI_ANALOG, (0, 14, 64, 0, 62, 12, 5, 64), (2, 55, 88, 35), 35, (0, 1, 0, 0, 4, 2, 0, 0)),
+    ("FEMME", "a warm detuned saw theme, Le Femme d'Argent",
+     ENGI_ANALOG, (0, 22, 60, 2, 44, 8, 3, 48), (10, 75, 105, 70), 18, (0, 2, 0, 1, 3, 1, 0, 0)),
+    ("PRETEND", "an anthemic detuned saw riff, Time to Pretend",
+     ENGI_ANALOG, (0, 30, 64, 0, 60, 10, 5, 64), (3, 65, 100, 45), 30, (0, 2, 0, 0, 4, 1, 0, 0)),
+    ("FRIENDS", "a warm building lead, All My Friends",
+     ENGI_ANALOG, (0, 18, 64, 0, 52, 10, 8, 56), (14, 70, 100, 60), 22, (0, 2, 0, 1, 3, 1, 1, 0)),
+    ("HALCYON", "a euphoric wide supersaw lead, pure trance",
+     ENGI_ANALOG, (0, 60, 64, 0, 66, 8, 4, 64), (6, 70, 105, 55), 28, (0, 3, 0, 0, 4, 1, 0, 0)),
+    ("BLUEMON", "a chip bass jumping root-octave-root, the Blue Monday feel",
+     ENGI_LOFI, (2, 0, 40, 25, 0, 0, 1, 95), (0, 40, 70, 20), 0, (0, 0, 4, 3, 0, 0, 0, 3)),
+    ("FEELLOVE", "a dark saw chip bass on the octave jump, the I Feel Love pulse",
+     ENGI_LOFI, (2, 2, 64, 15, 0, 0, 1, 70), (0, 35, 65, 18), 0, (0, 0, 2, 2, 0, 0, 0, 4)),
 ]
 
 
 def main(path):
-    assert len(BANK) == 53, "the bank is nine groups of four plus the dad's seventeen (pm_engine.h PM_NPRESET)"
+    assert len(BANK) == 70, "the bank is nine groups of four plus the dad's thirty-four (pm_engine.h PM_NPRESET)"
     moog_names = [e[0] for e in BANK if len(e) == 7 and e[2] == ENGI_MOOG]
     assert moog_names == list(MOOG_PATCHES), "the ladder group's order must match MOOG_PATCHES"
     homes = ["KALIMBA", "MOOG", "CHIPLEAD", "BOWL", "BLORP", "HICAZ", "LADDER", "CLOUDPAD", "MONK"]           # each pet's own sound: first in its group

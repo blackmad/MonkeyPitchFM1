@@ -228,7 +228,7 @@ else bad "storm: no thunder found in the gaps"
 fi
 
 # the HIDDEN DAD (pm_engine.h PM_DAD): hold HOME 2 s summons him — his piano, 12-TONE, dry NIGHT, silent,
-# no auto-repeat; SOUND wraps his 17-preset stash; hold again or turn PET sends him back (pet, 12-TONE,
+# no auto-repeat; SOUND wraps his 34-preset stash; hold again or turn PET sends him back (pet, 12-TONE,
 # world restored); the PET wheel skips him
 run dad tools/emu/scripts/pm_dad.txt
 got=$(grep '  pm: mode' "$OUT/dad.log" | sed 's/.*pet \([a-z]*\).*sound \([0-9]*\).*world \([0-9]*\).*/\1:\2:\3/' | tr '\n' ' ')

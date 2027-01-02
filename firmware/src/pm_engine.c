@@ -21,7 +21,7 @@ const pm_knob_t PM_KNOB[PM_NKNOB] = {{-8, 8, 0, 0}, {0, 6, 2, 0}, {0, 8, 0, 0}, 
                                      {-8, 8, 0, 0}, {0, 8, 0, 0}, {-8, 8, 0, 0}, {-8, 8, 0, 0}, {0, PM_NWORLD - 1, 0, 1},
                                      {0, PM_NCLICK - 1, 0, 1}, {0, PM_NPAT - 1, 0, 1}, {0, PM_NGROOVE - 1, 0, 1}};
 const uint8_t PM_WORLD_HOME[PM_NPET] = {[PM_MONKEY] = 4, [PM_CAT] = 0, [PM_DOG] = 2, [PM_LLAMA] = 3, [PM_BIRD] = 4,
-    [PM_STORK] = 4, [PM_FROG] = 8, [PM_OWL] = 3, [PM_TURTLE] = 4, [PM_OCTOPUS] = 1, [PM_DAD] = 6};   /* octopus in SEA, dad in CANYON */
+    [PM_STORK] = 4, [PM_FROG] = 8, [PM_OWL] = 3, [PM_TURTLE] = 4, [PM_OCTOPUS] = 1, [PM_DAD] = 0};   /* octopus in SEA, the dad in dry NIGHT */
 uint8_t pm_startup_pet = PM_CAT;       /* the power-on pet; pm_ui_init picks it from ADC noise before pm_out_init */
 
 /* the scales: the white keys climb them from the root (pm_key_note). The makams sit on D so one tonic drone
@@ -737,7 +737,8 @@ static void pm_voice_key(pm_t *pm, uint32_t key, uint32_t note)
     pm_note_on(pm, pm->knote[key], vel);
     pm->snote[key] = (uint8_t)note;
     pm->sounded |= bit;
-    pm_rep_record(pm, key, note, pm->t_samples, 0);
+    if (!pm_is_dad_pet(pm->pet))               /* the dad never sings back: he plays only what you play */
+        pm_rep_record(pm, key, note, pm->t_samples, 0);
 }
 
 void pm_key(pm_t *pm, uint32_t key, int down)
@@ -823,6 +824,8 @@ void pm_set_pet(pm_t *pm, uint32_t pet)
 {
     uint32_t next = pet % PM_NPET;
     uint32_t want_mode = pm_is_drum_pet(next) ? PM_DRUMS : PM_SYNTH;
+    if (pm_is_dad_pet(next))
+        pm_repeat_stop(pm);                    /* the dad keeps no phrase: nothing stale sings after him */
     pm->pet = (uint8_t)next;
     pm->knob[PM_K_SOUND] = (int8_t)pm_preset_home(pm->pet);   /* (the world stays: the pet and the world are independent) */
     pm->tune_i = 0;
@@ -1118,7 +1121,8 @@ void pm_tick(pm_t *pm, uint32_t n)
         pm->step = (uint8_t)((pm->step + 1u) % PM_NSTEP);
         pm_step(pm);
     }
-    if (!pm->rep_playing && pm->mode == PM_SYNTH && (pm->style == PM_ST_KEYS || pm->style == PM_ST_STRUM) &&
+    if (!pm->rep_playing && !pm_is_dad_pet(pm->pet) && pm->mode == PM_SYNTH &&
+        (pm->style == PM_ST_KEYS || pm->style == PM_ST_STRUM) &&
         pm->rep_n && !pm->norder && pm->rep_idle >= PM_MS(PM_REPEAT_WAIT)) {
         uint32_t i;
         pm->rep_playing = 1;                    /* the pause is over: the pet sings back */

@@ -1368,7 +1368,8 @@ static void pm_knob_turn(uint32_t id, int32_t d)
 }
 
 /* the hidden dad (pm_engine.h PM_DAD): hold HOME PM_DAD_HOLD_MS to summon him; hold again, or turn PET, to send
- * him back. He is not on the PET wheel and never picked at power-on. He arrives in his canyon, on his piano, in
+ * him back. He is not on the PET wheel and never picked at power-on. He arrives in dry NIGHT (no insert, no
+ * offsets, his own reverb send 0), on his piano, in
  * 12-TONE; leaving restores the pet, the 12-tone and the world he came from. His name is shown but never said
  * (no word of his is generated: PM_W_MONKEY + PM_DAD would be PM_W_HELLO). */
 static int pm_dad_summon(void)

@@ -196,15 +196,20 @@ with brown leather sandals, a BBQ spatula in his right hand (`assets/purplemonke
 procedurally by `tools/make_rig_dad.py` on `tools/rig_art_lib.py`; his title sprite is the eleventh name in
 `tools/gen_pm_sprites.py`). He is `PM_DAD` in `firmware/src/pm_engine.h`, last in the append-only pet enum.
 
-- **Summoning** (`pm_ui.c` `pm_dad_summon`): posts PET PM_DAD, CHROM 1 and WORLD canyon (6); his SOUND goes to
-  his own first preset. **Leaving** (`pm_dad_gone`): hold HOME 2 s again, or turn PET at all — he goes back to
-  the pet, the 12-TONE setting and the world he came from (remembered in `pu.dad_prev_*`).
+- **Summoning** (`pm_ui.c` `pm_dad_summon`): posts PET PM_DAD, CHROM 1 and WORLD night (0) — **dry**: NIGHT
+  has no insert and no offsets, and his own reverb send is 0 (`pm_sound.c` REV), so he starts with no echo,
+  reverb or chorus at all; his SOUND goes to his own first preset. **Leaving** (`pm_dad_gone`): hold HOME 2 s
+  again, or turn PET at all — he goes back to the pet, the 12-TONE setting and the world he came from
+  (remembered in `pu.dad_prev_*`).
+- **No auto-repeat** (0.24): he never sings a phrase back — the repeat's trigger and its recording are gated
+  on `!pm_is_dad_pet` (`pm_engine.c`), and entering him clears any stale phrase (`pm_set_pet` calls
+  `pm_repeat_stop`). He plays only what you play.
 - **Never picked**: the PET wheel cycles `PM_NPET - 1` pets (he is last, so he is skipped), and the power-on
   pick is `seed % (PM_NPET - 1)`. Only an emulator `PM_STARTUP_PET_OVERRIDE` can boot him.
 - **Silent**: his name shows as a title sprite but is never *said* — `PM_W_MONKEY + PM_DAD` would be
   `PM_W_HELLO`, so the name-say is guarded (`pm_ui.c`) and no word of his is generated.
-- **His defaults**: a real grand piano (FM6, preset 36 = `PM_DAD_PRESET_HOME`), 12-TONE chromatic, the canyon
-  world, chord C major, progression I–V–vi–IV, grooves COOKOUT / DADBOP / SLIPPY, tunes automatic.
+- **His defaults**: a real grand piano (FM6, preset 36 = `PM_DAD_PRESET_HOME`), 12-TONE chromatic, the dry
+  night world, chord C major, progression I–V–vi–IV, grooves COOKOUT / DADBOP / SLIPPY, tunes automatic.
 - **His stash**: SOUND wraps within his own seventeen presets (`PM_NDAD_PRESETS`, bank indices 36..52) — his
   piano, then sixteen synthesized homages of classic timbres: CHIME, WINDOW, KIDS, ELECFEEL, ROYGBIV,
   SLIPPERY, ONDES, PROPHET, AXEL, CARS, CLOUDS, BLADER, RDYFLOOR (the ladder engine's fifth patch), DPIPAMH,
